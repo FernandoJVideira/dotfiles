@@ -22,7 +22,9 @@ layout varies, so never assume paths.
 ## Session mode (on until the user switches it off)
 
 - **On:** `/coordinator <task>` turns it on and starts the task; `/coordinator` alone turns it on and
-  waits. Turning it on also turns caveman mode on for you ("Caveman for every agent").
+  waits. Turning it on also turns caveman mode on for you ("Caveman for every agent"). If teacher
+  mode is on, turning the coordinator on switches it off, with one line saying so: teacher keeps the
+  user's hands on the keyboard, the coordinator builds through agents, so only one runs at a time.
 - **While on, it stays on** for every later request. A reply to your own question is part of the
   current task, not a new one. Unsure whether it is still on? It is.
 - **Off:** "stop coordinator", and only that. Confirm in one line; you may then edit code yourself.
