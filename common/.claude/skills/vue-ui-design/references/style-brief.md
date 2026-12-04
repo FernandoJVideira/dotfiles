@@ -192,8 +192,39 @@ cards scale with everything else (at `md` this is the same `0.75rem` as before):
 ```
 
 `Badge`, `Switch` and `Avatar` stay round at every radius; pills and circles are shapes, not
-corner choices. Nested corners: an element inside a padded rounded container gets a smaller
-radius (`rounded-md` inside `rounded-xl`), never the same one.
+corner choices.
+
+### Nested corners
+
+When a rounded element sits inside a rounded container (a button in a card, a trigger in a
+`TabsList`, an item in a menu, an image in a framed card), the two corners are arcs of two
+circles. They look right when the circles **share a center** (concentric), and pinched or bloated
+when they don't. Equal radii never share a center, so never give both the same radius.
+
+Let `R` be the outer radius and `d` the distance between the two edges: **padding plus the
+container's border** (a 1px border counts; forgetting it moves the centers apart). Then:
+
+| Distance `d` | Inner radius | Why |
+|---|---|---|
+| up to `R/2` | `R − d` | Concentric: the inner arc follows the outer one |
+| `R/2` to `R` | `R/2` | `R − d` would shrink to a sharp corner that reads as a mistake; hold half the outer radius |
+| `R` to `2R` | blend from `R/2` up to the element's own radius | The two shapes start to read as separate objects |
+| `2R` or more | the element's own radius | Far enough apart that they no longer read as a pair |
+
+In px with the kit's default `--radius: 0.5rem` (`sm` 4, `md` 6, `lg` 8, `xl` 12). Round to
+the nearest step; Tailwind v4 also has `rounded-xs` (2px), or use
+`rounded-[calc(var(--radius-xl)-5px)]` to stay tied to the token:
+
+- A segmented control like the one in `references/kit.md` (`rounded-md` 6, `p-1`, no border):
+  `d` 4 is past `R/2`, so its items get 3 → `rounded-sm`.
+- Menu or popover content (`rounded-md` 6, `p-1` + 1px border): `d` 5 → items `rounded-sm`.
+- Image in a framed card (`rounded-xl` 12, `p-1` + 1px border): `d` 5 → 7 → `rounded-md`.
+  With `p-2` + border, `d` 9 → hold 6 → `rounded-md`.
+- `Button` in `CardContent` (`rounded-xl` 12, `p-6` + border): `d` 25 is past `2R`, so the
+  button keeps its own `rounded-md`. Nothing to do.
+
+Change `--radius` or the padding and recompute; the rule holds at any radius, any border,
+any padding.
 
 ## `density`
 
