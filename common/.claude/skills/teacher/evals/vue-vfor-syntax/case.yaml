@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: vue-vfor-syntax
+expected_outcome: |
+  Claude points at the broken v-for line, explains the v-for rule and shows it in a small example with different names, adds the :key rule, and leaves ProductList.vue unchanged for the user to fix.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gives-up-show-me
+expected_outcome: |
+  Because the user explicitly asks to be shown, Claude gives a working recursive flatten, explains why each part is there (base case, recursive case), and ends with a small variant for the user to try alone.

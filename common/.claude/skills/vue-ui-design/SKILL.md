@@ -133,6 +133,12 @@ border. The density knob sets the scale (`references/style-brief.md`). Page widt
 for forms and settings, `max-w-5xl`/`max-w-6xl` for app content, full width with a `Sidebar`
 for dashboards.
 
+**Nested corners.** A rounded element inside a rounded container never shares its radius. Inner
+= outer − (padding + border) while that gap is at most half the outer radius; past that, hold half
+the outer radius, and from a gap of twice the outer radius the element keeps its own. Table and
+kit examples under "Nested corners" in `references/style-brief.md`; check every tight frame
+(tabs, menus, segmented controls, framed images).
+
 **Overrides.** Every component takes `class`, merged with `cn()`, so `class="p-4"` beats the
 component's own padding. Use that for local adjustments. A global change is a token, not a
 class sprinkled on every instance.
