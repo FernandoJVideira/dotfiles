@@ -131,8 +131,8 @@ sketchybar --add item skein left \
     popup.align=left \
     click_script="$PLUGIN_DIR/popup_toggle.sh skein"
 popup_entry skein skein.theme "󰏘" "Theme" "open -g hammerspoon://theme"
-popup_entry skein skein.wallpaper "󰋩" "Next wallpaper" "theme bg next"
-popup_entry skein skein.update "󰚰" "Update themes" "theme update && osascript -e 'display notification \"Themes updated\" with title \"Skein\"'"
+popup_entry skein skein.wallpaper "󰋩" "Next wallpaper" "~/.local/bin/theme bg next"
+popup_entry skein skein.update "󰚰" "Update themes" "~/.local/bin/theme update && osascript -e 'display notification \"Themes updated\" with title \"Skein\"'"
 popup_entry skein skein.lock "󰌾" "Lock screen" "pmset displaysleepnow"
 popup_entry skein skein.sleep "󰒲" "Sleep" "pmset sleepnow"
 popup_entry skein skein.restart "󰜉" "Restart…" "osascript -e 'display dialog \"Restart now?\" buttons {\"Cancel\", \"Restart\"} default button \"Cancel\" with icon caution' -e 'tell application \"System Events\" to restart'"

@@ -17,7 +17,7 @@ after-startup-command = [
     # Border colors follow the theme (see macos/.config/skein/themed/macos-colors.sh.tpl);
     # the fallbacks are the old Gruvbox ones, used until the first theme is set.
     # Hammerspoon's windows (the theme picker) get no border: it would frame the whole transparent window.
-    'exec-and-forget . ~/.config/skein/current/theme/macos-colors.sh 2>/dev/null; exec /opt/homebrew/opt/borders/bin/borders active_color=${BORDER_ACTIVE:-0xfffe8019} inactive_color=${BORDER_INACTIVE:-0x77ebdbb2} width=3.0 blacklist=Hammerspoon',
+    'exec-and-forget . ~/.config/skein/current/theme/macos-colors.sh 2>/dev/null; exec borders active_color=${BORDER_ACTIVE:-0xfffe8019} inactive_color=${BORDER_INACTIVE:-0x77ebdbb2} width=3.0 blacklist=Hammerspoon',
 ]
 
 exec-on-workspace-change = [
@@ -25,6 +25,10 @@ exec-on-workspace-change = [
     "-c",
     "sketchybar --trigger hyprspace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE PREV_WORKSPACE=$AEROSPACE_PREV_WORKSPACE",
 ]
+
+# Where the commands in this file are looked up: Nix's folder first (sketchybar and borders are there).
+[exec.env-vars]
+PATH = '/run/current-system/sw/bin:/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
 
 [workspace-to-monitor-force-assignment]
 1 = 'main'
@@ -52,7 +56,7 @@ cmd-enter = 'exec-and-forget open -na kitty'
 cmd-shift-w = 'exec-and-forget open -na Search'
 cmd-shift-e = 'exec-and-forget open -na Zed'
 alt-m = 'new-window-or-open Spotify'
-alt-shift-p = 'open-terminal kitty btop'
+alt-shift-p = 'exec-and-forget open -na kitty --args ~/.nix-profile/bin/btop'
 alt-shift-t = 'exec-and-forget open -g hammerspoon://theme'
 alt-shift-m = 'exec-and-forget ~/.config/sketchybar/plugins/menubar.sh'
 
@@ -152,7 +156,7 @@ if.app-id = 'com.officecommun.search'
 run = ['move-node-to-workspace 3']
 
 [[on-window-detected]]
-if.app-id = 'com.anthropic.claudefordesktop'
+if.app-id = 'com.t3tools.t3code'
 run = ['move-node-to-workspace 4']
 
 [[on-window-detected]]

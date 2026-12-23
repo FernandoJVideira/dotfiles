@@ -1,0 +1,59 @@
+# The Mac itself (nix-darwin): settings that apply to every user of this machine.
+{ pkgs, lib, ... }:
+{
+  imports = [
+    ./homebrew.nix
+    ./desktop.nix
+    ./proton-pass.nix
+  ];
+
+  nixpkgs.hostPlatform = "aarch64-darwin";
+
+  # Packages with a non-free licence are refused unless they are named here.
+  nixpkgs.config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) [ "claude-code" ];
+
+  # Which release's defaults to keep. Set once; not a version to bump on updates.
+  system.stateVersion = 7;
+
+  # The account Home Manager configures (see home.nix).
+  users.users.fvideira.home = "/Users/fvideira";
+
+  # The account that runs Homebrew during a switch.
+  system.primaryUser = "fvideira";
+
+  # Keep using Lix. Without this line nix-darwin would install plain Nix over it.
+  nix.package = pkgs.lix;
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
+
+  # nix-darwin does not read /etc/paths.d, so the folders listed there are declared here.
+  # mkAfter puts them last, after the system's own folders.
+  environment.systemPath = lib.mkAfter [
+    "/opt/homebrew/bin"
+    "/Library/TeX/texbin"
+    "/usr/local/share/dotnet"
+  ];
+
+  # Build tools such as Gradle read this to find Java.
+  environment.variables.JAVA_HOME = "${pkgs.temurin-bin-27}";
+
+  programs.zsh = {
+    # Goes into /etc/zshenv: tells zsh that its config is in ~/.config/zsh.
+    shellInit = ''
+      export XDG_CONFIG_HOME="''${XDG_CONFIG_HOME:-$HOME/.config}"
+      if [[ -d "$XDG_CONFIG_HOME/zsh" ]]; then
+        export ZDOTDIR="$XDG_CONFIG_HOME/zsh"
+      fi
+    '';
+    # macOS sets this fallback in the /etc/zprofile that nix-darwin replaces.
+    loginShellInit = ''
+      export LANG="''${LANG:-C.UTF-8}"
+    '';
+    # ~/.config/zsh already sets up completion and the prompt.
+    enableGlobalCompInit = false;
+    enableBashCompletion = false;
+    promptInit = "";
+  };
+}

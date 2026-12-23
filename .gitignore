@@ -16,3 +16,6 @@ common/.config/zsh/TUTORIAL.md
 # Licensed fonts (Dank Mono is paid; this repo is public). lib/fonts.sh installs whatever is here.
 fonts/*
 !fonts/README.md
+
+# `nix build` output
+/result
