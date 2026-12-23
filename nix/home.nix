@@ -7,6 +7,16 @@
 }:
 let
   inherit (osConfig) skein; # this Mac's choices (options.nix)
+
+  # Nix's Claude Code trusts only the certificates of macOS itself plus those in NIX_SSL_CERT_FILE. A shell sets
+  # that variable, but an app opened from the Dock (T3 Code) does not, and then Claude cannot reach its API. This
+  # wrapper adds the certificates that come with Claude, which is also what Claude does outside Nix.
+  claude-code = pkgs.symlinkJoin {
+    inherit (pkgs.claude-code) pname version;
+    paths = [ pkgs.claude-code ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = "wrapProgram $out/bin/claude --set-default CLAUDE_CODE_CERT_STORE bundled,system";
+  };
 in
 {
   imports = [ ./dotfiles.nix ];
@@ -65,7 +75,7 @@ in
     pkgs.libwebp # cwebp, the WebP encoder
   ]
   # Agent apps. T3 Code is a Homebrew app (homebrew.nix).
-  ++ lib.optional (lib.elem "claude-code" skein.ai.clients) pkgs.claude-code
+  ++ lib.optional (lib.elem "claude-code" skein.ai.clients) claude-code
   ++ lib.optional (lib.elem "herdr" skein.ai.clients) pkgs.herdr
   # Language servers for Claude Code; Neovim installs its own.
   ++ lib.optionals (skein.ai.enable && skein.development) [
