@@ -1,15 +1,16 @@
 # The Brain: project memory for Claude
 
-The goal is fewer tokens per project without losing quality. Claude starts every session knowing the
-project's state, what changed and why, so it doesn't re-read and re-discover. The memory is an
+The goal is fewer tokens per project without losing quality. Claude starts every session with only a
+pointer to the project's brief and reads more when past decisions could matter, so it doesn't
+re-discover what was decided. The memory is an
 Obsidian-style vault of plain markdown, `~/Brain` (set `BRAIN_DIR` to move it). It is a git repo, and the
 session hooks keep it in step across machines through your server.
 
 The design is adapted from Karpathy's "LLM wiki"
 ([gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)): instead of re-deriving
 everything each session, Claude keeps a small persistent wiki up to date, so the memory compounds. The
-original has a layer of raw sources; this one leaves it out, because you never write in the vault and the
-conversation itself is the source. Claude owns every file; you read it (Obsidian is the viewer).
+original has a layer of raw sources; this one leaves it out, because the conversation itself is the
+source. Claude writes what is settled; you read it (Obsidian is the viewer).
 
 ## On each machine
 
@@ -48,7 +49,7 @@ Sync happens in the background while you work, as well as at the session boundar
   vault costs it a few milliseconds.
 - **Each prompt**: a `UserPromptSubmit` hook (`brain-prompt.sh`) checks the server in the background at
   most every 2 minutes (`BRAIN_FETCH_INTERVAL` seconds to change it), fast-forwards the vault, and
-  tells Claude with one short line only when notes of the current project changed.
+  tells Claude with one short line only when `INDEX.md`, `knowledge/`, `profile/` or the current project's notes changed.
 - **Force a sync**: the `/sync` skill commits, rebases onto the server and pushes right now, ignoring the
   2-minute throttle. Use it in a session that was open before the hooks were registered (it has no
   prompt hook) or to get the other machine's notes at once. It reports what changed and re-reads the
@@ -62,14 +63,15 @@ Sync happens in the background while you work, as well as at the session boundar
   `SessionEnd` hook only has 1.5 s, and a push can take longer). Start and end are the safety net.
 - **Offline or no SSH**: every step stays quiet and the session uses the local copy. A later sync
   retries and pushes whatever was missed.
-- **Same lines changed on two machines**: `log.md` and `decisions.md` merge by union, so lines added on
+- **Same lines changed on two machines**: `decisions.md` merges by union, so lines added on
   both sides are all kept. Any other clash is resolved by keeping the version committed later
   (`updated:` is the fallback, the local one wins a tie) and saving the other as `<name>.conflict-<host>.<ext>`. Nothing is lost and the vault
-  is never left unmerged; Claude folds the conflict file into the page at its next checkpoint.
-- **Claude Code's auto-memory**: each project's own memory lives in `projects/<slug>/memory/` in the
-  vault, and `~/.claude/projects/<dir>/memory` (where `<dir>` is the project path with every
-  non-alphanumeric character as `-`) is a symlink to it, made at the first session start after the
-  bootstrap, so that first session may still read the old copy. An existing local directory is merged
+  is never left unmerged; Claude folds the conflict file into the page the next time it writes there.
+- **Claude Code's auto-memory**: each project's own memory lives in `memory/` inside its project
+  folder in the vault, and `~/.claude/projects/<dir>/memory` (where `<dir>` is the path with every
+  non-alphanumeric character as `-`) is a symlink to it, made at the first session start in a folder
+  that matches a project. A dangling link into the vault (left by another machine under an old
+  project name) is repointed; a link anywhere else is left alone. An existing local directory is merged
   in (same-name files that differ keep the vault's and save yours as `<name>.from-<host>.<ext>`), so
   memories from this machine appear in the vault, and so in git.
 - One gap: the other machine only sees the notes once the first has pushed. If you switch within seconds
@@ -81,52 +83,60 @@ Sync happens in the background while you work, as well as at the session boundar
 
 ## How a session goes
 
-1. `hdev` opens the project in Herdr and starts `claude /coordinator` in the agent pane
-   (`HDEV_COORDINATOR=0` starts a plain Claude).
-2. A SessionStart hook (`~/.claude/hooks/brain-start.sh`) loads the project's `state.md`, the last five
-   decisions, the topic pages' names with their one-line summaries and the commits since the last
-   checkpoint into the session. About 800 tokens at most.
-3. The coordinator says what it understood, then you talk. It **discusses**: options, trade-offs, a
-   recommendation, the reason. No agent is spawned and no file is edited until you say to implement
-   ("implement", "build it", "go").
-4. Settled decisions are appended to `decisions.md` at once. When a task ends, the topic changes or you
-   say "save", Claude updates the topic pages the conversation touched, keeps `state.md` short and fixes
-   `INDEX.md`. To answer a question about the past it reads `INDEX.md` first, then only the pages it
-   points to.
+1. `hdev` opens the project in Herdr and starts a plain Claude in the agent pane
+   (`HDEV_COORDINATOR=1` starts it with the coordinator on).
+2. A SessionStart hook (`~/.claude/hooks/brain-start.sh`) finds the project (see below) and gives the
+   session a pointer of a few lines: the vault path and, for a match, the project's name, status and
+   `brief.md` path. No notes are loaded. For an unknown folder it says no project matches; for an
+   ambiguous one it names the candidates.
+3. When past decisions could matter to the task, Claude reads the brief, then only the pages it points to.
+   Follow-up requests do not need another look.
+4. Claude writes deliberately: a settled decision, a reusable lesson, or the brief when a finished task
+   changes it. It does not log commits, pushes or test runs, and says in one line what it saved.
 5. `brain-sync.sh` commits and pushes those writes in the background. When the session ends (or is
-   compacted) `brain-end.sh` (no model, no network) appends what git saw to `log.md`.
+   compacted) `brain-end.sh` (no model, no network wait) commits the vault and pushes it. It writes no notes.
+
+### How a folder finds its project
+
+The hook compares the folder's `origin` remote, normalised to lowercase `host/owner/repo` (scp-like,
+`ssh://` and `https://` forms alike, credentials and ports dropped), with the `remotes` of every
+`project.yml` in `projects/` and `archive/projects/`. Only a folder with no remote is compared by name:
+the lowercased name of its git top level (or of the folder itself) against `aliases`. The project's `id`
+never matches by name, and `$HOME` never matches. Exactly one match is a project; none is unknown; more
+than one is ambiguous. Nothing is guessed.
 
 ## The vault
 
 ```
 Brain/
-  INDEX.md                  catalog: one line per page, under Projects and Knowledge; read first
-  projects/<slug>/
-    state.md                goal, status, next, open questions, Project Map (max 60 lines, rewritten)
+  INDEX.md                  catalog: one line per project and page; read first
+  profile/                  current status and preferences
+  knowledge/<name>.md       lessons that hold across projects
+  projects/<id>/            active and dormant projects
+  archive/projects/<id>/    archived projects, same shape
+    project.yml             id, name, status, remotes, aliases
+    brief.md                short: goal, status, next, constraints (frontmatter `updated:`)
     decisions.md            "- date | chose X over Y because Z", one bullet per line, appended
-    log.md                  commits and files per session; written only by the end hook
-    topics/<name>.md        one durable how or why per page (summary, updated, [[wikilinks]])
+    topics/<name>.md        one durable how or why per page; project-map.md holds the Project Map
+    history/                old status pages, not loaded by default
     memory/                 Claude Code's own auto-memory (MEMORY.md index plus notes), symlinked from ~/.claude
-  knowledge/<name>.md       lessons that hold across projects, same page format
-  _agent/                   scratch
 ```
 
-`<slug>` is `owner-repo` from the git remote, so the Mac and Nobara share one folder per project (a
-repo with no remote uses the folder name). Notes are plain and complete sentences, written for a reader
-who hasn't seen the session. **No secrets go in the vault**: it syncs to a server.
+Machines share one folder per project because the match is by git remote, so the Mac and Nobara find
+the same one. Notes are plain and complete sentences, written for a reader who hasn't seen the session.
+**No secrets go in the vault**: it syncs to a server.
 
-The vault is Claude's, written from your conversations. Read it in Obsidian, but write nothing there.
-Claude writes `state.md`, `decisions.md`, the topic and knowledge pages and `INDEX.md`; the hook only
-writes `log.md`. Topic pages cost nothing until Claude opens one. "Lint the brain" makes it check for
-contradictions, orphan pages and a `state.md` over its limit.
+Claude writes the vault from your conversations. Read it in Obsidian, but write nothing there.
+Pages cost nothing until Claude opens one. "Lint the brain" makes it check for contradictions, pages
+missing from `INDEX.md` and stale `project.yml` remotes.
 
 ## What loads every session (the token budget)
 
 | Piece | Cost | Notes |
 |---|---|---|
-| Brain hook | about 800 tokens max | `state.md`, last decisions, topic names with summaries, git summary; silent without a vault or outside a project. Topic pages cost nothing until opened |
+| Brain hook | under 700 bytes | the vault path and, for a matching project, its name, status and brief path; no notes are loaded. Silent without a vault |
 | Dotfiles-behind note | nothing unless the repo is behind, then about 40 tokens | `brain-update.sh`: one line at session start |
-| Prompt hook | nothing unless notes changed, then under 400 bytes | `brain-prompt.sh`: one line naming the changed notes of the current project |
+| Prompt hook | nothing unless notes changed, then under 400 bytes | `brain-prompt.sh`: one line naming the changed notes (`INDEX.md`, `knowledge/`, `profile/`, the current project's) |
 | `coordinator` skill | about 2k tokens | was 6.4k: the workflow and prompt templates now load only on "implement" |
 | Skill listing | names plus descriptions | `common/.claude/skill-overrides.json` lists overlapping third-party skills by name only; `humanizer` is invoked by hand |
 | Plugin skills | per plugin | not affected by `skillOverrides`: turn plugins you don't use for coding off in `/plugin`, and the claude.ai ones in its settings |
@@ -158,9 +168,9 @@ To take it out, delete the `PreToolUse` entry ending in `rtk hook claude` from `
 
 ## Files
 
-`common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks. `lib/claude.sh` creates the vault, merges the
+`common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` tests them). `lib/claude.sh` creates the vault, merges the
 hooks and the skill overrides into `~/.claude/settings.json` (leaving Herdr's hook alone) and holds
 `install_rtk`. `common/.claude/skills/coordinator/` the skill: `SKILL.md` (discuss, memory, the gate),
 `references/implement.md` (workflow, caps, prompts), `memory.md`, `oversight.md`, `frontend.md`, `nuxt.md`.
 `common/.claude/skills/sync/SKILL.md` the `/sync` skill (forced sync of the vault in an open session).
-`common/.claude/CLAUDE.md` holds the standing preferences for every project (linked to `~/.claude/CLAUDE.md` by the bootstrap); a machine that already has its own `~/.claude/CLAUDE.md` loses it to the link, since the bootstrap links with `ln -sf`, so copy anything you want to keep into this file first.
+`common/.agents/AGENTS.md` holds the standing preferences shared by every agent, and `common/.claude/CLAUDE.md` imports it and adds the Claude-only rules (linked to `~/.claude/CLAUDE.md` by the bootstrap); a machine that already has its own `~/.claude/CLAUDE.md` loses it to the link, since the bootstrap links with `ln -sf`, so copy anything you want to keep into this file first.

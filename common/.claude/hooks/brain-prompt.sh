@@ -83,12 +83,12 @@ if [[ $(git -C "$BRAIN_DIR" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)
   GIT_SSH_COMMAND="$(brain_ssh 5)" git -C "$BRAIN_DIR" push -q -u origin HEAD >/dev/null 2>&1 </dev/null || true
 fi
 
-slug=""
-[[ -n ${2:-} ]] && slug="$(brain_slug "$2")"
+proj=""
+[[ -n ${2:-} ]] && proj="$(brain_resolve "$2")" && proj="${proj#"$BRAIN_DIR"/}"
 while IFS= read -r p; do
   case "$p" in
-    INDEX.md | knowledge/*) brain_notice_add "$p" ;;
-    projects/*) [[ -n $slug && $p == "projects/$slug/"* ]] && brain_notice_add "$p" ;;
+    INDEX.md | knowledge/* | profile/*) brain_notice_add "$p" ;;
+    projects/* | archive/projects/*) [[ -n $proj && $p == "$proj/"* ]] && brain_notice_add "$p" ;;
   esac
 done < <(git -C "$BRAIN_DIR" diff --name-only "$old" HEAD 2>/dev/null)
 exit 0

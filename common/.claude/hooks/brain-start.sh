@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# SessionStart: hand Claude the project's memory (state, recent decisions, what changed in git since the last
-# checkpoint), so it starts knowing where the project stands. Capped at about 800 tokens. Wired in
-# ~/.claude/settings.json by common/install.sh. Silent when there is no vault or the event is a subagent's.
+# SessionStart: sync the vault, then give Claude a short pointer: the vault path and, when this folder matches a
+# project, its brief. Nothing else is loaded. Wired in ~/.claude/settings.json by common/install.sh. Silent when
+# there is no vault or the event is a subagent's.
 set -uo pipefail
 
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/brain-lib.sh"
@@ -27,44 +27,23 @@ esac
 
 cwd="$(brain_field cwd)"
 cwd="${cwd:-$PWD}"
-slug="$(brain_slug "$cwd")"
-[[ -n $slug ]] || exit 0
-note_dir="$BRAIN_DIR/projects/$slug"
-state="$note_dir/state.md"
-
-ctx="Project memory (the Brain, an Obsidian vault): project \`$slug\`, notes in $note_dir. Read-only here; the coordinator updates state.md and decisions.md at checkpoints (see the coordinator skill's references/memory.md)."
-
-if [[ -f $state ]]; then
-  brain_link_memory "$cwd" "$slug"
-  ctx="$ctx"$'\n\n'"## state.md"$'\n'"$(brain_body "$state" | head -c 3500)"
-
-  if [[ -s $note_dir/decisions.md ]]; then
-    ctx="$ctx"$'\n\n'"## Recent decisions"$'\n'"$(tail -n 5 "$note_dir/decisions.md")"
-  fi
-
-  if compgen -G "$note_dir/topics/*.md" >/dev/null; then
-    topics="" n=0
-    for f in "$note_dir"/topics/*.md; do
-      [[ $((n += 1)) -le 12 ]] || break
-      topics="$topics"$'\n'"- $(basename "$f" .md): $(brain_front "$f" summary)"
-    done
-    ctx="$ctx"$'\n\n'"## Topics$(printf '%s' "$topics" | head -c 600)"
-  fi
-
-  # what moved in git since the last checkpoint, computed here so it costs no model tokens
-  last="$(brain_front "$state" commit)"
-  if [[ -n $last ]] && git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
-    head="$(git -C "$cwd" rev-parse HEAD 2>/dev/null || true)"
-    if [[ -n $head && $head != "$last" ]] && git -C "$cwd" cat-file -e "$last^{commit}" 2>/dev/null; then
-      count="$(git -C "$cwd" rev-list --count "$last..HEAD" 2>/dev/null || echo 0)"
-      ctx="$ctx"$'\n\n'"## Since the last checkpoint ($count new)"$'\n'"$(git -C "$cwd" log --oneline -8 "$last..HEAD" 2>/dev/null)"
-    fi
-    dirty="$(git -C "$cwd" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
-    [[ $dirty != 0 ]] && ctx="$ctx"$'\n'"Uncommitted changes: $dirty files."
-  fi
-else
-  ctx="$ctx"$'\n\n'"No note for this project yet. Create $state when its first goal or decision is settled (format in references/memory.md)."
-fi
+found="$(brain_resolve "$cwd")"
+case $? in
+  0)
+    brain_link_memory "$cwd" "$found"
+    ctx="Project memory (the Brain, a notes vault): $BRAIN_DIR
+This folder is the project \`$(brain_yml "$found/project.yml" name)\` (id $(brain_yml "$found/project.yml" id), $(brain_yml "$found/project.yml" status)). Brief: $found/brief.md, updated $(brain_front "$found/brief.md" updated).
+When past decisions could matter to the task, read the brief, then only the pages it points to."
+    ;;
+  2)
+    ctx="Project memory (the Brain, a notes vault): $BRAIN_DIR
+More than one project matches this folder: $(printf '%s' "$found" | sed 's#.*/##' | paste -sd, - | sed 's/,/, /g'). Do not assume one; ask the user, or use $BRAIN_DIR/INDEX.md."
+    ;;
+  *)
+    ctx="Project memory (the Brain, a notes vault): $BRAIN_DIR
+No project matches this folder. If history matters, use $BRAIN_DIR/INDEX.md."
+    ;;
+esac
 
 [[ -n ${update_note:-} ]] && ctx="$ctx"$'\n\n'"$update_note"
 [[ -n ${BRAIN_SYNC_NOTE:-} ]] && ctx="$ctx"$'\n\n'"$BRAIN_SYNC_NOTE"

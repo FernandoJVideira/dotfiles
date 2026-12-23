@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Tests for the Brain hooks, against a temporary vault and a temporary HOME. Run: bash tests/brain-hooks.sh
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+hooks="$here/common/.claude/hooks"
+root="$(mktemp -d "${TMPDIR:-/tmp}/brain-test.XXXXXX")"
+# the end hook pushes in the background and may still be writing here
+trap 'rm -rf "$root" 2>/dev/null || { sleep 1; rm -rf "$root"; }' EXIT
+export HOME="$root/home" BRAIN_DIR="$root/Brain"
+mkdir -p "$HOME" "$BRAIN_DIR"
+unset GIT_DIR GIT_WORK_TREE
+
+fail=0
+check() { # check <name> <expected> <actual>
+  if [[ $2 == "$3" ]]; then echo "ok   $1"; else echo "FAIL $1: expected [$2], got [$3]"; fail=1; fi
+}
+has() { # has <name> <text> <needle>
+  if [[ $2 == *"$3"* ]]; then echo "ok   $1"; else echo "FAIL $1: missing [$3] in [$2]"; fail=1; fi
+}
+lacks() {
+  if [[ $2 != *"$3"* ]]; then echo "ok   $1"; else echo "FAIL $1: found [$3]"; fail=1; fi
+}
+
+project() { # project <dir> <id> <status> <remote|-> <alias|->
+  mkdir -p "$BRAIN_DIR/$1/memory"
+  {
+    printf 'id: %s\nname: Name of %s\nstatus: %s\n' "$2" "$2" "$3"
+    if [[ $4 == - ]]; then echo 'remotes: []'; else printf 'remotes:\n  - %s\n' "$4"; fi
+    if [[ $5 == - ]]; then echo 'aliases: []'; else printf 'aliases:\n  - %s\n' "$5"; fi
+  } >"$BRAIN_DIR/$1/project.yml"
+  printf -- '---\nupdated: 2026-01-02\n---\n# %s\n' "$2" >"$BRAIN_DIR/$1/brief.md"
+}
+repo() { # repo <dir> [origin]
+  mkdir -p "$1" && git -C "$1" init -q
+  [[ -z ${2:-} ]] || git -C "$1" remote add origin "$2"
+}
+
+project projects/alpha alpha active github.com/owner/alpha -
+project projects/beta beta active github.com/owner/beta oldbeta
+project projects/twin1 twin1 active - twin
+project projects/twin2 twin2 dormant - twin
+project archive/projects/lk-app lk-app archived github.com/owner/lk-app -
+project projects/nolinks nolinks active - nolinks-alias
+
+# shellcheck source=../common/.claude/hooks/brain-lib.sh
+source "$hooks/brain-lib.sh"
+resolve() { brain_resolve "$1"; echo "rc=$?"; }
+rel() { printf '%s' "${1//$BRAIN_DIR\//}"; }
+
+w="$root/work"
+for url in git@github.com:Owner/Alpha.git ssh://git@github.com:22/owner/alpha.git \
+  https://user:tok@GitHub.com/Owner/Alpha https://github.com/owner/alpha.git/; do
+  repo "$w/r" && git -C "$w/r" remote set-url origin "$url" 2>/dev/null || git -C "$w/r" remote add origin "$url"
+  check "remote form $url" "projects/alpha rc=0" "$(rel "$(resolve "$w/r")" | paste -sd' ' -)"
+  rm -rf "$w/r"
+done
+
+repo "$w/moved-checkout" git@github.com:owner/beta.git
+check "moved folder keeps its remote" "projects/beta rc=0" "$(rel "$(resolve "$w/moved-checkout")" | paste -sd' ' -)"
+mkdir -p "$w/other" && repo "$w/other/oldbeta" git@github.com:owner/elsewhere.git
+check "remote set but unmatched is unknown, alias ignored" "rc=1" "$(resolve "$w/other/oldbeta")"
+repo "$w/archived" git@github.com:owner/lk-app.git
+check "archived project by remote" "archive/projects/lk-app rc=0" "$(rel "$(resolve "$w/archived")" | paste -sd' ' -)"
+
+repo "$w/OldBeta"
+check "no remote: alias, case-insensitive" "projects/beta rc=0" "$(rel "$(resolve "$w/OldBeta")" | paste -sd' ' -)"
+mkdir -p "$w/OldBeta/sub/dir"
+check "no remote: subfolder uses the top level" "projects/beta rc=0" "$(rel "$(resolve "$w/OldBeta/sub/dir")" | paste -sd' ' -)"
+mkdir -p "$w/nolinks-alias"
+check "no remote, not git: folder name vs alias" "projects/nolinks rc=0" "$(rel "$(resolve "$w/nolinks-alias")" | paste -sd' ' -)"
+mkdir -p "$w/lk-app"
+check "folder named like an id does not match" "rc=1" "$(resolve "$w/lk-app")"
+check "\$HOME is unknown" "rc=1" "$(resolve "$HOME")"
+repo "$HOME/home-repo" && mv "$HOME/home-repo/.git" "$HOME/.git" && rmdir "$HOME/home-repo"
+check "\$HOME as a git top level is unknown" "rc=1" "$(resolve "$HOME")"
+rm -rf "$HOME/.git"
+mkdir -p "$w/nothing"
+check "unknown folder" "rc=1" "$(resolve "$w/nothing")"
+mkdir -p "$w/twin"
+amb="$(resolve "$w/twin" | sort | paste -sd' ' -)"
+check "ambiguous aliases" "$BRAIN_DIR/projects/twin1 $BRAIN_DIR/projects/twin2 rc=2" "$amb"
+
+# start: size and content
+export GIT_CONFIG_GLOBAL="$root/gitconfig"
+printf '[user]\n\tname = t\n\temail = t@t\n' >"$GIT_CONFIG_GLOBAL"
+git init -q --bare "$root/server.git"
+git -C "$BRAIN_DIR" init -q -b main && git -C "$BRAIN_DIR" remote add origin "$root/server.git" \
+  && git -C "$BRAIN_DIR" add -A && git -C "$BRAIN_DIR" commit -q -m init
+start() { printf '{"cwd":"%s","source":"clear"}' "$1" | bash "$hooks/brain-start.sh" | jq -r '.hookSpecificOutput.additionalContext'; }
+out="$(start "$w/moved-checkout")"
+has "start names the project" "$out" "Name of beta"
+has "start gives status" "$out" "active"
+has "start gives the brief path" "$out" "$BRAIN_DIR/projects/beta/brief.md"
+has "start gives the updated date" "$out" "2026-01-02"
+has "start gives the vault path" "$out" "$BRAIN_DIR"
+lacks "start has no read-only wording" "$out" "ead-only"
+(( ${#out} < 700 )) && echo "ok   start size ${#out} bytes" || { echo "FAIL start size ${#out}"; fail=1; }
+out="$(start "$w/nothing")"
+has "start unknown says no project" "$out" "No project matches"
+has "start unknown points to INDEX.md" "$out" "INDEX.md"
+out="$(start "$w/twin")"
+has "start ambiguous names candidates" "$out" "twin1, twin2"
+has "start ambiguous says not to assume" "$out" "Do not assume"
+
+# memory link
+enc() { printf '%s' "${1//[^A-Za-z0-9]/-}"; }
+link="$HOME/.claude/projects/$(enc "$w/moved-checkout")/memory"
+start "$w/moved-checkout" >/dev/null
+check "memory link created" "$BRAIN_DIR/projects/beta/memory" "$(readlink "$link")"
+link2="$HOME/.claude/projects/$(enc "$w/OldBeta")/memory"
+mkdir -p "$(dirname "$link2")" && ln -s "$BRAIN_DIR/projects/gone-name/memory" "$link2"
+start "$w/OldBeta" >/dev/null
+check "dangling link inside the vault repointed" "$BRAIN_DIR/projects/beta/memory" "$(readlink "$link2")"
+link3="$HOME/.claude/projects/$(enc "$w/archived")/memory"
+mkdir -p "$(dirname "$link3")" "$root/elsewhere" && ln -s "$root/missing" "$link3"
+start "$w/archived" >/dev/null
+check "foreign dangling link untouched" "$root/missing" "$(readlink "$link3")"
+rm -f "$link3" && ln -s "$root/elsewhere" "$link3"
+start "$w/archived" >/dev/null
+check "foreign live link untouched" "$root/elsewhere" "$(readlink "$link3")"
+start "$w/nothing" >/dev/null
+[[ ! -e $HOME/.claude/projects/$(enc "$w/nothing") ]] && echo "ok   no link for an unknown folder" || { echo "FAIL link for unknown folder"; fail=1; }
+
+# end: commits the vault, writes no log.md
+echo note >"$BRAIN_DIR/projects/beta/decisions.md"
+printf '{"cwd":"%s"}' "$w/nothing" | bash "$hooks/brain-end.sh"
+check "end commits the vault" "" "$(git -C "$BRAIN_DIR" status --porcelain)"
+check "end creates no log.md" "" "$(find "$BRAIN_DIR" -name log.md -not -path '*/.git/*')"
+
+exit "$fail"
