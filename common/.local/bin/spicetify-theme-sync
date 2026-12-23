@@ -5,13 +5,13 @@
 # renders from common/.config/skein/themed/spicetify-color.ini.tpl (Linux's skeinctl and
 # macOS's `theme` command alike). This copies them into the Spicetify theme "skein" (a
 # colors-only theme: Spotify's own layout), points Spicetify at it, and applies:
-#   first run / --force   `spicetify backup apply`, falling back to `restore backup apply`
-#                         when Spotify has updated itself since the backup
+#   first run, --force,   `spicetify backup apply`, falling back to `restore backup apply`
+#   or Spotify updated    when Spotify has updated itself since the backup
 #   after that            `spicetify refresh`, which only reloads the colors
 # A Spotify that is running is restarted afterwards to show the new colors (playback
 # stops; THEME_SKIP=spotify leaves it running instead). One that isn't running stays
-# closed on a normal theme switch: `refresh` never launches it. (The full apply does, once.) Spotify updates undo Spicetify's patch: run this with
-# --force afterwards.
+# closed on a normal theme switch: `refresh` never launches it. (The full apply does, once.)
+# Spotify updates undo Spicetify's patch; the next theme switch notices and applies it again.
 #
 # Needs Spotify started at least once (it creates the prefs file Spicetify patches
 # against). Spicetify itself is installed by lib/spicetify.sh. Called by the theme-set
@@ -99,12 +99,20 @@ cmp -s "$SRC" "$theme_dir/color.ini" 2>/dev/null || { cp "$SRC" "$theme_dir/colo
 [[ $(cfg inject_css) == 1 ]] || "$spice" config inject_css 1 >/dev/null
 [[ $(cfg replace_colors) == 1 ]] || "$spice" config replace_colors 1 >/dev/null
 
+# Spicetify unpacks Spotify's xpui.spa into a folder; without the folder an update has undone the patch.
+[[ -d $spotify_path/Apps/xpui ]] || force=1
+
 if (( force )) || [[ ! -f $STATE_DIR/applied ]]; then
   if ! "$spice" -q backup apply >/dev/null 2>"$STATE_DIR/error.log"; then
     # a backup of an older Spotify is in the way: rebuild it from the current one
     "$spice" -q restore backup apply >/dev/null 2>"$STATE_DIR/error.log" || {
       echo "spicetify-theme-sync: spicetify apply failed:" >&2
-      cat "$STATE_DIR/error.log" >&2
+      # -q hides the reason too, so try the last step again without it
+      "$spice" -n apply </dev/null >"$STATE_DIR/error.log" 2>&1 || true
+      grep -aE 'fatal|error' "$STATE_DIR/error.log" >&2 || true
+      if [[ $(uname -s) == Darwin ]] && grep -qaE 'not permitted|permission denied' "$STATE_DIR/error.log"; then
+        echo "Allow your terminal in System Settings > Privacy & Security > App Management, then run it again" >&2
+      fi
       exit 1
     }
   fi
