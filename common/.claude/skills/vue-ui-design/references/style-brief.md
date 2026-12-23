@@ -13,7 +13,7 @@ the "Design" section of its `CLAUDE.md`), or the default below. A preset sets se
 once; knobs written next to it override the preset.
 
 All CSS below goes in the project's main CSS file **after** `@import
-'@fernandojvideira/vue-ui-kit/theme.css'`. Tokens are `H S% L%` triplets with no `hsl()`
+'@fernandojvideira/vanta/theme.css'`. Tokens are `H S% L%` triplets with no `hsl()`
 wrapper. When a project sticks with a brief, put it at the top of that file:
 
 ```css
@@ -24,11 +24,11 @@ wrapper. When a project sticks with a brief, put it at the top of that file:
 
 | Knob | Default | Why |
 |---|---|---|
-| `accent` | `mono` | The kit's near-black primary (white in dark mode). One accent only when the brief has one |
-| `neutral` | `zinc` | The kit's own grays |
+| `accent` | `violet` | The kit's own Vanta primary: violet in light, lavender with dark labels in dark. `mono` gives a near-black primary. One accent only |
+| `neutral` | `graphite` | The kit's own grays (hue 260, a faint violet tint) |
 | `radius` | `md` | The kit's `0.5rem` |
 | `density` | `comfortable` | The kit's own paddings |
-| `font` | `system` | The OS face (SF on Apple, Segoe on Windows): native, fast, no dependency |
+| `font` | `Geist` | Declared by the kit, not shipped: load it (`@fontsource-variable/geist`) or it falls back to the OS face. `font=system` for no font dependency |
 | `type` | `quiet` | An app scale; headlines get larger only on flagship surfaces |
 | `mode` | `light` | Designed light first, dark checked too; the app follows the OS |
 | `motion` | `subtle` | State changes only |
@@ -69,8 +69,9 @@ Aesop's warm off-white as token overrides (`#fffef2` and `#333`):
 
 ## `accent`
 
-Changes `--primary`, `--ring` and `--primary-foreground` in both modes, and `--chart-1`. `mono`
-keeps the kit's values. A named color uses the row below (Tailwind's palette, picked so the text
+Changes `--primary`, `--ring` and `--primary-foreground` in both modes, and `--chart-1`. `violet`
+keeps the kit's values. `mono` is `:root { --primary: 260 18% 7%; --primary-foreground: 0 0% 100%; --ring: 260 18% 7%; }`
+and `.dark { --primary: 255 43% 96%; --primary-foreground: 240 10% 3.9%; --ring: 255 43% 96%; }`. A named color uses the row below (Tailwind's palette, picked so the text
 on a primary button and `text-primary` on the page both reach 4.5:1):
 
 | accent | `:root --primary` | `.dark --primary` |
@@ -112,7 +113,9 @@ Changes the hue of every gray (backgrounds, text, borders, muted surfaces) and k
 lightness values, so contrast stays where the kit set it. `warm` means `stone`, `cool` means
 `slate`.
 
-- **`zinc`**: the kit's values, nothing to add.
+- **`graphite`**: the kit's values, nothing to add.
+- **`zinc`**: the pre-Vanta grays: `@import '@fernandojvideira/vanta/themes/neutral.css';` after `theme.css`.
+  It also brings the old near-black primary and the system font; re-apply `accent` and `font` after it if the brief differs.
 - **`neutral`**: pure grays. Every kit token whose hue is `240` becomes `0 0% <same L>`, in both
   `:root` and `.dark` (for example `--muted-foreground: 0 0% 46.1%`, `--border: 0 0% 80%`).
 - **`stone`, `slate`, `gray`**: the blocks below. Drop the `--primary` lines when `accent` isn't
@@ -168,10 +171,9 @@ lightness values, so contrast stays where the kit set it. `warm` means `stone`, 
 }
 ```
 
-**Dark-mode input borders.** The kit's dark `--input` equals its `--border` (15.9% lightness,
-about 1.35:1 on the dark background), below the 3:1 a form control's edge needs. The blocks above
-already raise it to 40% lightness (about 3.2:1); with `zinc` or `neutral`, add
-`.dark { --input: 240 5% 40%; }` (or `0 0% 40%`) yourself.
+**Dark-mode input borders.** A form control's edge needs 3:1. The kit's own dark `--input` passes
+(3.59:1), and so does `themes/neutral.css`. The blocks above raise it to 40% lightness (about
+3.2:1); with `neutral` (pure grays), add `.dark { --input: 0 0% 42%; }` yourself.
 
 ## `radius`
 

@@ -117,7 +117,7 @@ reachable side and state the contract for the other side explicitly.
 - **Vue:** app root(s), Vue major version, Vite or Nuxt, router, state (Pinia...), UI library,
   API client layer, test runner (Vitest, Cypress...), package manager (from the lockfile).
   For Nuxt also the facts in "Nuxt projects" below
-- **Design:** whether the app uses `@fernandojvideira/vue-ui-kit`, the CSS file that imports its
+- **Design:** whether the app uses `@fernandojvideira/vanta`, the CSS file that imports its
   `theme.css`, and the standing style brief (a `/* style brief: ... */` comment there, or a
   "Design" section in `CLAUDE.md`)
 - **Commands, per stack:** test, lint, typecheck, build, format

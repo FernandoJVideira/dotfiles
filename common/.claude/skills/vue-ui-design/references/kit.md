@@ -1,9 +1,9 @@
-# The Vue UI kit
+# Vanta (the user's Vue UI framework)
 
-`@fernandojvideira/vue-ui-kit`: Vue 3 components in the shadcn-vue style, built on reka-ui,
+`@fernandojvideira/vanta`: Vue 3 components in the shadcn-vue style, built on reka-ui,
 `class-variance-authority`, `tailwind-merge` and Tailwind v4, with icons from `@lucide/vue`. It
 ships source (`.vue` files), so the app's own Vite build compiles it. When a detail here isn't
-enough, the kit's own docs are in the package: `node_modules/@fernandojvideira/vue-ui-kit/docs/`
+enough, the kit's own docs are in the package: `node_modules/@fernandojvideira/vanta/docs/`
 (`COMPONENTS.md` is the prop-by-prop reference, `EXAMPLES.md` has full page templates) and the
 components themselves in `src/components/ui/<name>/`.
 
@@ -17,8 +17,8 @@ it rather than guessing a source. Tailwind v4 needs `tailwindcss` and `@tailwind
 
 ```css
 @import 'tailwindcss';
-@source '../../node_modules/@fernandojvideira/vue-ui-kit/src';
-@import '@fernandojvideira/vue-ui-kit/theme.css';
+@source '../../node_modules/@fernandojvideira/vanta/src';
+@import '@fernandojvideira/vanta/theme.css';
 /* style brief + token overrides go here, after theme.css */
 ```
 
@@ -28,8 +28,8 @@ it rather than guessing a source. Tailwind v4 needs `tailwindcss` and `@tailwind
 
 ```css
 @import 'tailwindcss';
-@source '../../../node_modules/@fernandojvideira/vue-ui-kit/src';
-@import '@fernandojvideira/vue-ui-kit/theme.css';
+@source '../../../node_modules/@fernandojvideira/vanta/src';
+@import '@fernandojvideira/vanta/theme.css';
 ```
 
 A pre-Nuxt-4 layout (no `app/` folder) has `assets/css/main.css`, one `../` fewer. `@source` is
@@ -37,7 +37,7 @@ relative to the CSS file; a component that renders unstyled means that path is w
 already uses `@nuxt/ui`, add only the `@source` and `theme.css` lines to its existing `main.css`
 and don't register the Tailwind plugin twice.
 
-**Imports.** Always explicit: `import { Button, Card } from '@fernandojvideira/vue-ui-kit'`.
+**Imports.** Always explicit: `import { Button, Card } from '@fernandojvideira/vanta'`.
 Nuxt auto-imports its own `components/` but not this package, unless the project lists the names
 in `imports.presets`.
 
@@ -50,7 +50,7 @@ flashes light for a frame unless the app adds this script before hydration:
 app: {
   head: {
     script: [{
-      innerHTML: `(function(){try{var m=localStorage.getItem('vue-ui-kit-color-mode');var d=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){}})()`,
+      innerHTML: `(function(){try{var m=localStorage.getItem('vanta-color-mode');var d=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){}})()`,
       tagPosition: 'head',
     }],
   },
@@ -73,7 +73,8 @@ Every component takes `class`, merged with `cn()` so a conflicting utility you p
 | Navigation | `Navbar` (pill), `NavbarSimple`, `NavbarTransparent`, `NavbarCentered`, `NavLink` (`active`), `Breadcrumb` (+ `BreadcrumbItem`, `BreadcrumbSeparator`), `Pagination`, `Stepper`, `CommandPalette` | `Navbar` shrinks on scroll (`shrinkOnScroll`, `scrollThreshold`) |
 | Overlays | `Dialog` (+ `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`, `DialogClose`), `AlertDialog` (+ `AlertDialogAction`, `AlertDialogCancel`, ...), `Sheet` (+ `SheetContent`, `SheetHeader`, ...), `Popover` (+ `PopoverTrigger`, `PopoverContent`), `DropdownMenu` (+ `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuGroup`), `Tooltip` (+ `TooltipTrigger`, `TooltipContent`; one `TooltipProvider` at the app root) | `AlertDialog` only for destructive confirmation; a `Sheet` for a side task; a `Dialog` for a short self-contained one |
 | Feedback | `Alert` (`variant`: default, destructive) + `AlertTitle`/`AlertDescription`, `Toaster` + `toast()` (vue-sonner), `Progress` (`modelValue`, `max`), `Spinner` (`label`), `Skeleton`, `EmptyState` (`title`, `description`; slots `icon`, `actions`) | Mount one `<Toaster />` near the app root |
-| Data | `Table` (+ `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`), `StatCard` (`label`, `value`, `delta`, `trend`), `Badge` (`variant`: default, secondary, destructive, outline), `Avatar` (+ `AvatarImage`, `AvatarFallback`), `Timeline`, `LineChart`, `AreaChart`, `BarChart`, `DoughnutChart` | Charts read `--chart-1`..`--chart-5`. `StatCard` trends use raw emerald/red. `Badge` is static: no hover |
+| Data | `Table` (+ `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`), `StatCard` (`label`, `value`, `delta`, `trend`), `Badge` (`variant`: default, secondary, destructive, outline), `Avatar` (+ `AvatarImage`, `AvatarFallback`), `Timeline`, `LineChart`, `AreaChart`, `BarChart`, `DoughnutChart` | Charts read `--chart-1`..`--chart-5`. `StatCard` trends use the `success`/`destructive` tokens. `Badge` is static: no hover |
+| Mobile (0.6+) | `AppShell` (slots `header`, default = the one scroller, `footer`; `scrollKey` keeps per-tab scroll), `AppBar` (`title`, `back` true/string + `@back`, `largeTitle`, `center`, `translucent`; slots `actions`, `back`, `leading`, `title`, default under the bar) + `AppBarAction` (44px icon button), `TabBar` (`v-model`, `mobileOnly` default true, `fixed`) + `TabBarItem` (`value`, `label`, `icon`, `activeIcon`, `badge`, `active`, `as`), `ListGroup` (`title`, `footer`, `inset`) + `ListRow` (`title`, `subtitle`, `value`, `icon`, `iconClass`, `chevron`, `destructive`, `as`; slots `leading`, `trailing`), `ActionBar` (pinned primary action, safe-area padded), `BottomSheet` (+ `BottomSheetTrigger`, `BottomSheetContent` (`dismissible`, `showClose`), `BottomSheetHeader`, `BottomSheetFooter`, `BottomSheetTitle`, `BottomSheetDescription`, `BottomSheetClose`), `ActionSheet` (`actions`, `title`, `description`, `@select`; slot `trigger`), `ActionMenu` (`actions`: DropdownMenu on md+, ActionSheet on phones), `ResponsiveDialog*` (same parts as `Dialog*`: centered dialog on md+, bottom sheet on phones), `PhoneMockup` (`device`: iphone-17, iphone-air, iphone-17-pro (default), iphone-17-pro-max, android; `finish`: silver, cosmic-orange, deep-blue, space-black, sky-blue, lavender, sage; `scale`; `layout` overlay (default, edge-to-edge, sets `--safe-*` so the kit's safe utilities get the device's real insets) or stack; `src`/`alt`; `screenId`) | Adapting a screen: rename `Dialog*` → `ResponsiveDialog*`, swap action dropdowns for `ActionMenu`. `useIsMobile()` for your own branching; `provideMobile({ isMobile, portalTo })` to force a mode (previews, tests). Utilities `safe-top/bottom/x/y/area`, variant `standalone:`. Full guide: the kit's `docs/MOBILE.md` |
 | Marketing | `Hero` (split; slots `badge`, `title`, `description`, `actions`, `visual`), `HeroCentered`, `HeroMedia` (`background` slot, light text baked in), `Footer`, `FooterSimple`, `FooterCentered`, `FooterNewsletter`, `PricingCard`, `ProductCard`, `Testimonial`, `LogoCloud`, `Carousel` (+ `CarouselContent`, `CarouselItem`, `CarouselPrevious`, `CarouselNext`) | Heroes have a fade-and-rise entrance (reduced-motion aware) and a faint `--primary` glow |
 
 Also exported: `cn()`, `useColorMode()` (`{ mode, isDark }`, `mode` is `'light' | 'dark' |
@@ -123,7 +124,7 @@ export type SegmentedVariants = VariantProps<typeof segmentedVariants>
 ```vue
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import { cn } from '@fernandojvideira/vue-ui-kit'
+import { cn } from '@fernandojvideira/vanta'
 import { segmentedVariants, type SegmentedVariants } from '.'
 const props = defineProps<{ size?: SegmentedVariants['size']; class?: HTMLAttributes['class'] }>()
 </script>
