@@ -83,7 +83,7 @@ mac_verify() {
     if [[ -z $missing ]]; then
       mac_ok "the Homebrew apps are installed"
     else
-      mac_warn "these Homebrew apps are not installed:"
+      mac_warn "these Homebrew apps are not installed. The reason is in the output above; run this again to retry them:"
       printf '%s\n' "$missing" | mac_list
     fi
   fi
@@ -127,13 +127,19 @@ mac_after_switch() {
 
 # Asks, then backs up, switches and checks. $1: the system to go back to, empty on a new Mac; $2: files in the way.
 mac_switch() {
-  local answer="" worked="" conflicts="$2" again=""
+  local answer="" worked="" conflicts="$2" again="" missing
   mac_title "Switch"
   if ! mac_has_terminal; then
     mac_info "not offered, because there is no terminal to ask in"
     return 0
   fi
   mac_info "This changes the running Mac as shown above, and needs your password. Homebrew may ask for it again."
+  missing="$(mac_casks "$mac_new")"
+  if [[ -n $missing && -x $MAC_BREW ]]; then missing="$(mac_missing_casks "$missing")"; fi
+  if [[ -n $missing ]]; then
+    mac_info "Homebrew downloads all missing apps before it installs the first one. With many apps it shows nothing new"
+    mac_info "for many minutes. That is normal: leave it running."
+  fi
   [[ -z $2 ]] || mac_info "The files in the way are saved and moved aside first."
   read -r -p "Switch to this system now? [y/N] " answer || true
   case "$answer" in

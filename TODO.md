@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.17.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12, 2.13, 2.19
-and 2.31 until the virtual Mac tries them.
+**Next step: 2.18**, which is under way in the virtual Mac. 1.15 stays open until an update brings newer Nix versions,
+2.11, 2.12, 2.13, 2.19 and 2.31 until the virtual Mac has tried them, and 2.17 until its guide is in the repository.
 
 ## How to use this list
 
@@ -110,11 +110,10 @@ and shell work as before.
   `settings.json` is a file of its own on the Mac, and `zed-settings-save` copies it back
 - [x] 2.6 Take the profile, AI and agent apps from `nix/hosts/mac.nix`, on a new Mac too, and show them and where to
   change them (3.5)
-- [ ] 2.7 Install the Command Line Tools when missing (3.2). Built and tested with stand-ins for Apple's commands;
-  Apple's real window is still to be tried, in 2.18
+- [x] 2.7 Install the Command Line Tools when missing (3.2). Apple's real window worked in the virtual Mac
 - [x] 2.8 Clone the repository when missing, and never touch local changes (3.2)
-- [ ] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6). Built and tested with a stand-in
-  installer; the real one, with Lix handed over as a local file, is still to be tried, in 2.18
+- [x] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6). The real installer worked in the
+  virtual Mac
 - [x] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6). The dry run lists them;
   2.11 is the first to use it, and 2.23 tries it for real
 - [ ] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
@@ -150,8 +149,11 @@ and shell work as before.
   full name, because Homebrew trusts an app from another source only by that. Built; installing it, taking over a copy
   of a real Homebrew and going back worked in a temporary folder. Missing: a real switch in 2.18, then the takeover
   in 2.33 and 2.34
-- [ ] 2.18 A clean Mac without Nix, from nothing to finished
-- [ ] 2.20 Declining the switch changes nothing
+- [ ] 2.18 A clean Mac without Nix, from nothing to finished. The first try stopped at the Homebrew apps: Hyprspace could
+  not create `~/.config`, and one download was damaged. The switch now creates that folder, keeps one list of trusted
+  Homebrew sources for itself and the shells, goes on with a warning when an app fails, and says that the downloads
+  take long. Missing: finishing it, then once more on an untouched copy without help
+- [x] 2.20 Declining the switch changes nothing
 - [ ] 2.21 An approved switch, and a second run after it
 - [ ] 2.22 An interruption, and the recovery from it
 - [ ] 2.23 Backup and rollback, by really using them

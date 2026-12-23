@@ -4,11 +4,13 @@
 { config, lib, ... }:
 let
   inherit (config) skein; # this Mac's choices (options.nix)
+  user = config.system.primaryUser;
+  configHome = "${config.users.users.${user}.home}/.config";
 in
 {
   nix-homebrew = {
     enable = true;
-    user = config.system.primaryUser;
+    inherit user;
     autoMigrate = skein.takeOverHomebrew;
     # nix/mac.nix already puts brew's folder in the PATH.
     enableBashIntegration = false;
@@ -31,8 +33,35 @@ in
     ]
   );
 
+  # A download that fails is not worth a Mac without its dotfiles, which come after the apps. So a failure here is a
+  # warning, bootstrap.sh lists the missing apps at the end, and the next switch tries them again. Ctrl-C still stops
+  # the switch: it reaches this script as a signal, or as Homebrew's exit code 130.
+  # 900 is after the setup of Homebrew itself (500), where a failure does stop the switch, and before the apps (1000).
+  system.activationScripts.homebrew.text = lib.mkMerge [
+    (lib.mkOrder 900 ''
+      # Homebrew does not let an app create ~/.config, which a new Mac does not have. Hyprspace writes in it.
+      sudo --user=${lib.escapeShellArg user} mkdir -p ${lib.escapeShellArg configHome}
+      trap 'exit 130' INT
+      homebrewStatus=0
+      {
+    '')
+    (lib.mkAfter ''
+      } || homebrewStatus=$?
+      trap - INT
+      if (( homebrewStatus == 130 )); then
+        exit 130
+      elif (( homebrewStatus != 0 )); then
+        printf >&2 '\e[1;33mwarning: not every Homebrew app was installed (see above). The switch goes on, and the next one tries again.\e[0m\n'
+      fi
+    '')
+  ];
+
   homebrew = {
     enable = true;
+
+    # Homebrew keeps its list of trusted sources here. The shells set the same (nix/mac.nix), so that a switch and
+    # `brew` in a terminal use one list, not two.
+    onActivation.extraEnv.XDG_CONFIG_HOME = configHome;
 
     # Refuse to switch while something is installed that is not listed here. Removes nothing.
     onActivation.cleanup = "check";

@@ -277,6 +277,33 @@ reject "and not set up" "set up" "$(guard)"
 rmdir "$TMP/guarded/Library/Homebrew"
 ln -s /nix/store/brew "$TMP/guarded/Library/Homebrew"
 expect "one from Nix is set up again" "set up" "$(guard)"
+# the lines around the apps, really run: brew only says which settings folder it got, and exits with the given code
+sed -n '/^# Homebrew does not let an app create/,/^echo Activating home-manager/p' "$mac_new/activate" | sed '$d' >"$TMP/apps.sh"
+apps_case() { # EXIT CODE
+  local dir="$TMP/apps-$1"
+  mkdir -p "$dir/bin" "$dir/home"
+  # shellcheck disable=SC2016 # expanded by the small scripts
+  {
+    printf '#!/bin/sh\n[ ! -d "$XDG_CONFIG_HOME" ] || echo "trust list in ${XDG_CONFIG_HOME##*/}"\nexit %s\n' "$1" >"$dir/bin/brew"
+    printf 'set -e -o pipefail\nsudo() { while [[ $1 == --* ]]; do shift; done; "$@"; }\n'
+    sed "s|/opt/homebrew|$dir|g; s|/Users/[^/]*/.config|$dir/home/.config|g" "$TMP/apps.sh"
+    echo 'echo "dotfiles next"'
+  } >"$dir/run.sh"
+  chmod +x "$dir/bin/brew"
+  bash "$dir/run.sh" 2>&1 || echo "stopped: $?"
+}
+apps="$(apps_case 0)"
+expect "the apps find ~/.config and the shells' trust list" "trust list in .config" "$apps"
+expect "then the dotfiles follow" "dotfiles next" "$apps"
+reject "without a warning" "warning" "$apps"
+apps="$(apps_case 1)"
+expect "an app that fails is a warning" "not every Homebrew app was installed" "$apps"
+expect "and the dotfiles still follow" "dotfiles next" "$apps"
+apps="$(apps_case 130)"
+expect "Ctrl-C still stops the switch" "stopped: 130" "$apps"
+reject "before the dotfiles" "dotfiles next" "$apps"
+reject "setting up Homebrew itself is not in there" "setup-homebrew" "$(cat "$TMP/apps.sh")"
+expect "the check before the switch uses the same trust list" "/.config brew bundle" "$(grep 'brew bundle.*cleanup' "$mac_new/activate")"
 expect "own Tmux config is in the way" "$HOME/.config/tmux/tmux.conf" "$out"
 expect "own Zsh config is in the way" "$HOME/.config/zsh/.zshrc" "$out"
 expect "own Neovim config is in the way" "$HOME/.config/nvim/init.lua" "$out"
@@ -731,6 +758,8 @@ expect "your own file is in the backup" "mine" "$(cat "$TMP/switch yes/home/.loc
 out="$(SERVICE=stopped CASK=two switch_case parts 'y\n')"
 expect "a service that is not loaded is named" "org.stopped (your user)" "$out"
 expect "an app that is not installed is named" "          two" "$out"
+expect "and a long download is announced" "leave it running" "$out"
+reject "but not when nothing is missing" "leave it running" "$(switch_case allapps 'n\n')"
 
 out="$(FAIL=1 switch_case back 'y\n\n')"
 expect "after a failure, Enter goes back" "activating old" "$out"

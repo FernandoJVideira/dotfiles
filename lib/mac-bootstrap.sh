@@ -443,10 +443,13 @@ mac_casks() {
   [[ -z $brewfile ]] || sed -n 's#^cask "\([^"]*/\)*\([^"/]*\)".*#\2#p' "$brewfile"
 }
 
+# Homebrew with the settings folder that the switch uses too (nix/homebrew.nix): its list of trusted sources is there.
+mac_brew() { XDG_CONFIG_HOME="$HOME/.config" HOMEBREW_NO_AUTO_UPDATE=1 "$MAC_BREW" "$@"; }
+
 # The ones of list $1 that are not installed.
 mac_missing_casks() {
   local installed
-  installed="$("$MAC_BREW" list --cask -1)"
+  installed="$(mac_brew list --cask -1)"
   comm -13 <(printf '%s\n' "$installed" | sort) <(printf '%s\n' "$1" | sort)
 }
 
@@ -455,7 +458,7 @@ mac_app_conflicts() {
   local app
   [[ -n $1 ]] || return 0
   # shellcheck disable=SC2086 # one argument per cask
-  HOMEBREW_NO_AUTO_UPDATE=1 "$MAC_BREW" info --cask --json=v2 $1 2>/dev/null \
+  mac_brew info --cask --json=v2 $1 2>/dev/null \
     | /usr/bin/jq -r '.casks[].artifacts[] | .app? // empty | (map(objects | .target // empty) + map(strings))[0]' \
     | while IFS= read -r app; do
       app="$MAC_APPS/${app##*/}"
@@ -576,7 +579,7 @@ mac_preview() {
   # Without --force, cleanup only lists. nix-darwin runs the same command and refuses to switch on 1.
   if grep -q 'brew bundle.* cleanup' "$mac_new/activate"; then
     rc=0
-    extra="$(HOMEBREW_NO_AUTO_UPDATE=1 "$MAC_BREW" bundle --file="$brewfile" cleanup 2>&1)" || rc=$?
+    extra="$(mac_brew bundle --file="$brewfile" cleanup 2>&1)" || rc=$?
     if [[ $rc != 0 ]]; then
       mac_block "the switch would be refused: Homebrew has packages that nix/homebrew.nix does not list"
       printf '%s\n' "$extra" | mac_list
