@@ -24,6 +24,10 @@ MAC_FIRST_THEME=gruvbox-classic
 MAC_AFFINITY_URL="https://affinity-update.s3.amazonaws.com/mac2/retail/Affinity%20Photo%202%20Affinity%20Store%203782.zip"
 MAC_AFFINITY_SHA256=8ea03dfac76cebe9eeceef996ac585813b47624217c3f23e6921cbd9580a0788
 
+# Reeder is only in the App Store. Not in nix/homebrew.nix: without a login to the App Store the switch would hang, and
+# with it the switch refuses until every other App Store app is listed too.
+MAC_REEDER_PAGE="macappstore://apps.apple.com/app/id6475002485"
+
 mac_setup_choices="" # this Mac's choices, as words: development ai claude-code herdr
 mac_brain_remote=""  # where the Brain comes from; empty when it does not answer
 
@@ -209,6 +213,7 @@ mac_setup_missing() {
   fi
   if mac_chose ai && ! mac_has_brain; then echo brain; fi
   if [[ -n "$(mac_apps_to_start)" ]]; then echo apps; fi
+  if [[ ! -d $MAC_APPS/Reeder.app ]]; then echo reeder; fi
 }
 
 mac_setup_label() {
@@ -223,6 +228,7 @@ mac_setup_label() {
     draft) echo "draft, in ~/.local/bin (from git.fernandovideira.com)" ;;
     affinity) echo "Affinity Photo 2 (from Affinity, 0.8 GB, checked against its hash; needs your licence)" ;;
     apps) echo "starting Hyprspace and Hammerspoon, which from then on start at login (Hyprspace asks for a permission)" ;;
+    reeder) echo "opening Reeder's page in the App Store, where you click Get" ;;
     claude-plugins) echo "Claude Code's plugins for Go and TypeScript (from Anthropic's marketplace)" ;;
     brain)
       case "$mac_brain_remote" in
@@ -247,6 +253,7 @@ mac_setup_run() {
     affinity) mac_install_affinity ;;
     claude-plugins) install_lsp_plugins ;;
     apps) mac_start_apps ;;
+    reeder) open "$MAC_REEDER_PAGE" ;;
     brain) [[ -z $mac_brain_remote ]] || BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
   esac
 }
@@ -272,6 +279,10 @@ mac_setup_by_hand() {
   fi
   if [[ -d $MAC_APPS/Spotify.app && ! -e $HOME/.local/state/spicetify-theme-sync/applied ]]; then
     mac_info "for you: open Spotify once, then run spicetify-theme-sync to give it the theme's colors"
+  fi
+  if [[ ! -d $MAC_APPS/Reeder.app ]]; then
+    mac_info "for you: get Reeder from the App Store. The next switch puts it in the Dock. To do that without other changes:"
+    mac_info "         sudo darwin-rebuild switch --flake $MAC_ROOT#$mac_host"
   fi
   if mac_chose ai && [[ -z $mac_brain_remote ]] && ! mac_has_brain; then
     if ssh_agent_answers; then
@@ -338,10 +349,10 @@ mac_setup() {
   printf '\n'
   left="$(mac_setup_missing)"
   for part in $missing; do
-    if printf '%s\n' "$left" | grep -Fxq -- "$part"; then
-      mac_warn "not set up: $(mac_setup_label "$part"). Run this again to retry"
-    else
+    if ! printf '%s\n' "$left" | grep -Fxq -- "$part"; then
       mac_ok "$(mac_setup_label "$part")"
+    elif [[ $part != reeder ]]; then # that one waits for the user, see mac_setup_by_hand
+      mac_warn "not set up: $(mac_setup_label "$part"). Run this again to retry"
     fi
   done
   mac_setup_by_hand

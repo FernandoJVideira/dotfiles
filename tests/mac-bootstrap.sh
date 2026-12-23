@@ -212,6 +212,21 @@ EOF
   defaults delete dotfiles.test.one
   defaults delete dotfiles.test.two
 
+  # the apps in the Dock, on a test domain
+  new_case dock
+  # shellcheck disable=SC1091
+  source "$TMP/repo/lib/dock.sh"
+  defaults() { command defaults "${@/com.apple.dock/dotfiles.test.dock}"; }
+  killall() { echo restarted; }
+  mkdir -p "$HOME/My App (Beta).app" "$HOME/Two.app"
+  expect "the Dock gets its apps" "restarted" "$(dock_set_apps "$HOME/My App (Beta).app" "$HOME/Missing.app" "$HOME/Two.app")"
+  expect "in order, without the missing one" "[$HOME/My App (Beta).app"$'\n'"$HOME/Two.app]" "[$(dock_apps)]"
+  expect "the same apps again: the Dock is left alone" "[]" "[$(dock_set_apps "$HOME/My App (Beta).app" "$HOME/Two.app")]"
+  dock_set_apps "$HOME/Missing.app"
+  expect "no app installed: the Dock is left alone" "Two.app" "$(dock_apps)"
+  defaults delete com.apple.dock
+  unset -f defaults killall
+
   new_case occupied
   echo older >"$etc/shells.before-nix-darwin"
   mac_backup "$conflicts" "" >/dev/null
@@ -280,6 +295,7 @@ expect "new Mac: packages" "+ ripgrep-" "$out"
 expect "new Mac: size of the install" "total size" "$out"
 expect "new Mac: services" "+ org.nixos.nix-daemon (system)" "$out"
 expect "new Mac: macOS settings" "+ com.apple.dock, tilesize: 36" "$out"
+expect "new Mac: the apps in the Dock" "+ com.apple.dock, persistent-apps: Search, kitty, Zed" "$out"
 reject "but not light or dark mode, which theme controls" "AppleInterfaceStyle" "$out"
 expect "new Mac: apps" "hyprspace" "$out"
 expect "new Mac: Homebrew itself comes first" "Homebrew itself is installed first" "$out"
@@ -530,6 +546,7 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
     MINICONDA_ROOT="$HOME/miniconda3"; MAC_STATE="$HOME/.local/state/dotfiles"
     MAC_RUNNING="$TMP/none"; MAC_APPS="$HOME/apps"; MAC_DONE=""; mac_blockers=0; mac_warnings=0; mac_brain_remote=""
     mkdir -p "$HOME/.local/bin" "$HOME/apps/Spotify.app"
+    [[ -n ${NO_REEDER:-} ]] || mkdir -p "$HOME/apps/Reeder.app"
     made() { [[ ${BROKEN_PART:-} != "$1" ]] || return 1; mkdir -p "$(dirname "$HOME/$2")"; echo "${3:-x}" >"$HOME/$2"; chmod +x "$HOME/$2"; }
     # shellcheck disable=SC2016 # expanded by the small scripts
     {
@@ -626,6 +643,16 @@ expect "a running app is not started again" "nothing is missing" "$out"
 expect "but still needs the permission" "allow Hyprspace to control" "$out"
 touch "$TMP/allowed"
 reject "until it has it" "allow Hyprspace" "$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+
+# Reeder, which only the user can get
+rmdir "$TMP/setup all/apps/Reeder.app"
+out="$(NO_REEDER=1 SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "a missing Reeder opens its page" "open $MAC_REEDER_PAGE" "$out"
+expect "the rest is left to the user" "for you: get Reeder from the App Store" "$out"
+expect "which is not a warning" "0 warning(s)" "$out"
+reject "and not called done" "reeder was set up" "$out"
+out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "with Reeder nothing is missing" "nothing is missing" "$out"
 
 # macOS does not let the terminal set the wallpaper
 out="$(NOT_ALLOWED=1 SSH_WORKS=1 setup_case refused "" 'y\n')"

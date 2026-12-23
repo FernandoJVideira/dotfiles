@@ -132,6 +132,9 @@ mac_settings() {
       $value =~ s/\s+/ /g;
       $value =~ s/^ | $//g;
       print join("\t", $domain, $key, (defined $entry ? "$entry: " : "") . $value), "\n";
+    }
+    if (my ($apps) = /dock_set_apps "\$@"\x27 dock (.*)/) { # lib/dock.sh
+      print "com.apple.dock\tpersistent-apps\t", join(", ", $apps =~ /([^\/]+)\.app/g), "\n";
     }' "$1/activate"
 }
 

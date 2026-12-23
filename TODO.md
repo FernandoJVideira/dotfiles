@@ -149,19 +149,24 @@ and shell work as before.
   otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`; 2.33 and 2.34 do that.
   Hyprspace now has its full name, because Homebrew trusts an app from another source only by that. A real switch in
   the virtual Mac installed Homebrew from nothing, and the apps with it
-- [ ] 2.28 The Mac's own settings in nix-darwin, with the values this Mac has: menu bar and Dock, Finder, trackpad and
-  windows, keyboard layout and shortcuts. Moved forward, so that the full run in 2.18 tries them too. Light or dark mode
+- [ ] 2.28 The Mac's own settings in nix-darwin, with the values this Mac has: menu bar, Dock and its apps, icon style, Finder,
+  trackpad and windows, keyboard layout and shortcuts. Moved forward, so that the full run in 2.18 tries them too. Light or dark mode
   stays out: `theme` controls it (Roadmap, P4; 08, 3.4 to 3.6). Parts:
   - [ ] The settings in `nix/macos-settings.nix`. A switch in the virtual Mac gave it the values of this one. Missing:
     seeing them, and trying the shortcuts, after a new login there
   - [x] The dry run shows them, and the old values are saved before the first switch, because a rollback keeps the new ones
   - [x] SketchyBar starts again when it came up before its config was linked, as on every new Mac
+  - [ ] The Dock's apps in their order, where only the installed ones are added, and the icon style. A switch in the
+    virtual Mac set both. Missing: seeing them there after a new login
+  - [x] Reeder: the bootstrap opens its App Store page when it is missing. Not through Homebrew, because without a
+    login to the App Store the switch would hang, and with it every other App Store app has to be listed too
   - [ ] The switch on this Mac **(ask)**
 - [ ] 2.18 A clean Mac without Nix, from nothing to finished. Finished in the virtual Mac, on the second try: Hyprspace
   could not create `~/.config`, and one download was damaged. Both are fixed: the switch creates that folder, and an
   app that fails is a warning. All apps, links and services are there, and a dry run from a new terminal finds nothing
   to change. The script now also starts Hyprspace and Hammerspoon for the first time, and waits for macOS's permission
-  before it sets the wallpaper. Missing: those two in a real run, Proton Pass and the Brain, and one run on an
+  before it sets the wallpaper. Kitty cannot open there: it needs hardware OpenGL, and a virtual Mac only has the
+  software kind, so Apple's Terminal is used. Missing: those two in a real run, Proton Pass and the Brain, and one run on an
   untouched copy without help
 - [x] 2.20 Declining the switch changes nothing
 - [x] 2.21 An approved switch, and a second run after it. In the virtual Mac the second run found nothing to change

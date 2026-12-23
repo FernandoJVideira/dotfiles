@@ -36,6 +36,18 @@ let
     "61" = "32 49 786432"; # Ctrl-Option-Space
     "164" = "65535 65535 0"; # dictation
   };
+  # The Dock's apps, in order. One that is not installed is left out, until a switch finds it. Reeder is
+  # from the App Store (lib/mac-setup.sh opens its page), and Search is not from Nix or Homebrew: install it yourself.
+  nixApps = "${config.users.users.${config.system.primaryUser}.home}/Applications/Home Manager Apps";
+  dockApps = [
+    "/Applications/Search.app"
+    "${nixApps}/kitty.app"
+    "/Applications/Zed.app"
+    "${nixApps}/Element.app"
+    "/Applications/Spotify.app"
+    "/Applications/T3 Code (Beta).app"
+    "/Applications/Reeder.app"
+  ];
   turnOff =
     id: keys:
     "${asUser} defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add ${id} ${
@@ -57,6 +69,7 @@ in
       AppleShowAllExtensions = true;
       NSAutomaticWindowAnimationsEnabled = false;
       "com.apple.swipescrolldirection" = false; # not "natural" scrolling
+      AppleIconAppearanceTheme = "ClearDark"; # the style of app icons; their color comes from `theme`
     };
 
     dock = {
@@ -97,6 +110,7 @@ in
 
     # Settings that nix-darwin has no option for. Each one replaces the whole key.
     CustomUserPreferences = {
+      NSGlobalDomain.AppleDisableTagBasedIconTinting = true; # a folder's tag does not color its icon
       "com.apple.controlcenter".AutoHideMenuBarOption = 0; # hide the menu bar: always
       "com.apple.finder".ShowPreviewPane = true;
       "com.apple.HIToolbox" = {
@@ -118,6 +132,13 @@ in
   system.activationScripts.userDefaults.text = lib.mkAfter ''
     ${lib.concatStringsSep "\n" (lib.mapAttrsToList turnOff shortcutsOff)}
     ${asUser} /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u || true
+  '';
+
+  # Not nix-darwin's own option for this, because that one runs before the apps are there. mkOrder puts it after
+  # Homebrew and Home Manager have installed them.
+  system.activationScripts.postActivation.text = lib.mkOrder 2000 ''
+    ${asUser} /bin/bash -c 'source "$1/lib/dock.sh" && shift && dock_set_apps "$@"' dock ${lib.escapeShellArg config.skein.checkout} ${lib.escapeShellArgs dockApps} \
+      || echo "warning: the Dock's apps were not set" >&2
   '';
 
   # A new Mac starts SketchyBar before Home Manager has linked its config, and it then stays empty.
