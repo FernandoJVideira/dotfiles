@@ -12,12 +12,6 @@
       "PeachlifeAB/tap"
     ];
 
-    # Command-line tools.
-    brews = [
-      # Command-line interface for Proton Pass
-      "proton-pass-cli"
-    ];
-
     # Apps and fonts.
     casks = [
       # Hyprspace is a tiling window manager for macOS, forked from AeroSpace

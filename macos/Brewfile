@@ -1,6 +1,4 @@
 tap "PeachlifeAB/tap"
-# Command-line interface for Proton Pass
-brew "proton-pass-cli"
 # Hyprspace is a tiling window manager for macOS, forked from AeroSpace
 cask "hyprspace"
 # Professional image editing software

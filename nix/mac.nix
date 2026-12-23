@@ -4,6 +4,7 @@
   imports = [
     ./homebrew.nix
     ./desktop.nix
+    ./proton-pass.nix
   ];
 
   nixpkgs.hostPlatform = "aarch64-darwin";

@@ -5,6 +5,8 @@
   # "follows" makes an input use our nixpkgs instead of downloading its own copy.
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
+    # Newer packages, for the few that the stable release has too old.
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -19,6 +21,7 @@
   outputs =
     {
       nixpkgs,
+      nixpkgs-unstable,
       nix-darwin,
       home-manager,
       ...
@@ -36,6 +39,14 @@
       darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
         modules = [
           ./nix/mac.nix
+          {
+            # An overlay replaces packages inside `pkgs`. The stable release has pass-cli 2.7.
+            nixpkgs.overlays = [
+              (final: prev: {
+                inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) proton-pass-cli;
+              })
+            ];
+          }
           home-manager.darwinModules.home-manager
           {
             home-manager.useGlobalPkgs = true; # one nixpkgs for both
