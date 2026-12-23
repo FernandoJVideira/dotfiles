@@ -12,7 +12,7 @@ M.theme_roots = { M.skein_root .. "/themes", M.config_root .. "/themes" }
 M.current_file = M.config_root .. "/current/theme.name"
 M.colors_file = M.config_root .. "/current/theme/colors.toml"
 M.html_file = hs.configdir .. "/theme_picker.html"
-M.path = "/opt/homebrew/bin:/opt/homebrew/sbin:" .. home .. "/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+M.path = home .. "/.nix-profile/bin:/run/current-system/sw/bin:/opt/homebrew/bin:/opt/homebrew/sbin:" .. home .. "/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 -- "key = "#rrggbb"" and `mode = "dark"` lines of a theme's colors.toml
 function M.parse_colors(text)

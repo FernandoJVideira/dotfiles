@@ -55,12 +55,12 @@ warn() { echo "theme: warning: $*" >&2; }
 skipped() { [[ ,${THEME_SKIP:-}, == *",$1,"* ]]; }
 
 # Skein's scripts start with `#!/usr/bin/env bash` and call each other, so
-# Homebrew's bash has to win on PATH for all of them, not just the first.
+# bash 5 (from Nix or Homebrew) has to win on PATH for all of them, not just the first.
 BASH5=
-for candidate in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+for candidate in /run/current-system/sw/bin/bash /opt/homebrew/bin/bash /usr/local/bin/bash; do
   [[ -x $candidate ]] && { BASH5=$candidate; break; }
 done
-[[ -n $BASH5 ]] || die "needs Homebrew's bash (brew install bash) to run Skein's scripts"
+[[ -n $BASH5 ]] || die "needs bash 5 (from Nix or Homebrew) to run Skein's scripts"
 export PATH="$(dirname "$BASH5"):$PATH"
 
 # A git run that gets killed (Ctrl-C, or fzf dropping a preview) leaves its lock files

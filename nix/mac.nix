@@ -1,13 +1,24 @@
 # The Mac itself (nix-darwin): settings that apply to every user of this machine.
 { pkgs, lib, ... }:
 {
+  imports = [
+    ./homebrew.nix
+    ./desktop.nix
+  ];
+
   nixpkgs.hostPlatform = "aarch64-darwin";
+
+  # Packages with a non-free licence are refused unless they are named here.
+  nixpkgs.config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) [ "claude-code" ];
 
   # Which release's defaults to keep. Set once; not a version to bump on updates.
   system.stateVersion = 7;
 
   # The account Home Manager configures (see home.nix).
   users.users.fvideira.home = "/Users/fvideira";
+
+  # The account that runs Homebrew during a switch.
+  system.primaryUser = "fvideira";
 
   # Keep using Lix. Without this line nix-darwin would install plain Nix over it.
   nix.package = pkgs.lix;
@@ -23,6 +34,9 @@
     "/Library/TeX/texbin"
     "/usr/local/share/dotnet"
   ];
+
+  # Build tools such as Gradle read this to find Java.
+  environment.variables.JAVA_HOME = "${pkgs.temurin-bin-27}";
 
   programs.zsh = {
     # Goes into /etc/zshenv: tells zsh that its config is in ~/.config/zsh.
