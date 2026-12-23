@@ -18,11 +18,12 @@ MAC_PROFILE=/nix/var/nix/profiles/system
 MAC_RUNNING=/run/current-system
 # The mise list is for Linux: on the Mac, Nix installs those tools. Home Manager links the rest (nix/dotfiles.nix).
 MAC_EXCLUDES=(
-  ".claude/skills/*/evals" ".config/mise/conf.d/dotfiles.toml"
+  ".config/mise/conf.d/dotfiles.toml"
   ".config/tmux/tmux.conf" ".zshenv" ".config/zsh" ".config/nvim" ".config/kitty"
   ".config/skein" ".config/fastfetch" ".config/hyprspace" ".config/sketchybar"
   ".config/spicetify" ".config/herdr" ".config/zed"
   ".local/bin" ".hammerspoon" ".ssh/config.d"
+  ".agents" ".claude/CLAUDE.md" ".claude/agents" ".claude/skills"
 )
 
 mac_blockers=0

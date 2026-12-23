@@ -13,15 +13,18 @@ If you found this by browsing GitHub: feel free to steal whatever's useful, but 
 ```
 bootstrap.sh         entry point, dispatches by OS (and by distro, on Linux)
 common/               dotfiles shared by all machines (zsh, nvim, tmux, git)
-macos/                Homebrew, Hyprspace, sketchybar, macOS defaults
+macos/                the Mac's own dotfiles (Hyprspace, sketchybar, Hammerspoon, the `theme` command)
+flake.nix, nix/       what Nix installs and links on the Mac (nix-darwin, Home Manager)
 linux/
   arch/                Arch + Skein (arch branch) install flow, Hyprland config
   nobara/              Nobara + Skein install flow
   common/              what both Linux distros share (Caps Lock as Super)
-lib/                  shared bash helpers (symlinking, logging)
+lib/                  shared bash helpers (symlinking, logging, the Mac's checks)
+tests/                tests for the Mac setup
+TODO.md               how far the move to Nix and SkeinOS is
 ```
 
-Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/nobara/` mirrors `$HOME` exactly. A file at `common/.config/zsh/.zshrc` becomes a symlink at `~/.config/zsh/.zshrc`, pointing back into this repo. Edit the file here, and the change is live immediately, no reinstall step.
+Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/nobara/` mirrors `$HOME` exactly. A file at `common/.config/zsh/.zshrc` becomes a symlink at `~/.config/zsh/.zshrc`, pointing back into this repo. Edit the file here, and the change is live immediately, no reinstall step. On the Mac, Home Manager makes these links (`nix/dotfiles.nix`); on Linux the installers do.
 
 ## Running it
 
@@ -29,24 +32,42 @@ Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/nobar
 ./bootstrap.sh
 ```
 
-It reads `uname -s` and hands off to `macos/install.sh` on macOS. On Linux it also checks `/etc/os-release`: Nobara (or anything else `ID_LIKE=fedora`) goes to `linux/nobara/install.sh`, everything else to `linux/arch/install.sh`. All three end by calling `common/install.sh` (see Common below). On Linux it also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
+On the Mac it only checks and previews for now (see macOS below). On Linux it checks `/etc/os-release`: Nobara (or anything else `ID_LIKE=fedora`) goes to `linux/nobara/install.sh`, everything else to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
 
 ## macOS
 
-`macos/install.sh` installs Xcode's command line tools, Homebrew, then everything in `Brewfile` (shell utilities, kitty, sketchybar, Hammerspoon, and casks like Chrome Dev, Notion, Element, Bruno, OrbStack). The list is kept to what the themes, the customizations and the work need; it only installs, so dropping a line never uninstalls anything, and `brew bundle cleanup --file=macos/Brewfile` shows what is installed but no longer listed. Dev tools come from mise instead (see Common). Hyprspace, an AeroSpace fork used as the tiling window manager, gets initialized before the dotfile symlinks go down, so my own `hyprspace/config.toml` overwrites whatever default it generates rather than the other way around.
+The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/nix-darwin) manages the system, and [Home Manager](https://github.com/nix-community/home-manager) manages the packages and dotfiles in the home folder. To apply a change:
 
-A few things only happen conditionally:
+```bash
+./bootstrap.sh --dry-run    # check this Mac, build, and show what a switch would change; changes nothing live
+sudo darwin-rebuild switch --flake .#mac
+sudo darwin-rebuild switch --rollback    # the way back
+```
 
-- AlDente installs only if `sysctl -n hw.model` reports a MacBook, since it's a laptop battery tool and pointless on a desktop.
-- If `pass-cli info` doesn't work (no session, or one that can't be decrypted, which is cleared with `pass-cli logout --force` first), the installer runs `pass-cli login --pat` with the personal access token from the login Keychain, or falls back to the web login (`pass-cli login`, which needs a terminal). Then the SSH agent LaunchAgent is bootstrapped if it isn't already running, and so is a second one for the Proton Pass `Deploy` vault (see below).
+`./bootstrap.sh --check` only checks, without building. Installing a new Mac from nothing is not finished: the script says which steps are missing, and [TODO.md](TODO.md) tracks them.
 
-Once packages and symlinks are in place, `macos-defaults.sh` applies the macOS preferences I care about (Finder view style, Dock size and autohide, trackpad tap-to-click, dark mode) and restarts Finder and Dock so they take effect without a logout.
+| File | What it declares |
+|---|---|
+| `nix/hosts/mac.nix` | This Mac's choices: the profile, the AI integration, the agent apps |
+| `nix/options.nix` | The possible choices and their defaults |
+| `nix/home.nix` | Command-line tools, languages, some apps, the Git config |
+| `nix/dotfiles.nix` | The links from the home folder into this checkout |
+| `nix/homebrew.nix` | The apps Homebrew installs |
+| `nix/desktop.nix` | sketchybar, the window borders, the fonts |
+| `nix/proton-pass.nix` | The Proton Pass SSH agents |
+
+There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions and the skills. Turning it off removes the links, never the files or the agent apps.
+
+- **A new dotfile** needs `git add` and a switch before its link exists, because Nix only sees files that Git knows about. Editing an existing one needs neither.
+- **Your own files are not overwritten.** When one is where a link should go, the switch stops and names it.
+- **Homebrew** keeps the apps that work better from there. A switch refuses to run while something is installed that `nix/homebrew.nix` does not list.
+- **Dank Mono** is a paid font, so it is never committed or put in `/nix/store`. A switch copies it from the ignored `fonts/` folder.
 
 ### Switching themes
 
 `theme` (in `macos/.local/bin`, on the PATH through `~/.local/bin`) is the macOS stand-in for `skeinctl theme set`. With no arguments it opens a main menu (Theme, Wallpaper, Next wallpaper, Update themes), and each entry opens its own fzf menu. The theme list has a preview pane: the palette in true color, plus the theme's `preview.png` when the terminal is kitty or ghostty (each screenshot is fetched the first time it's shown). The wallpaper menu previews each image of the current theme, and your own images in `~/.config/skein/backgrounds/<theme>/` join a theme's wallpapers. The same choice is a popup on a key: `Alt+Shift+T` (a Hyprspace binding) runs `open -g hammerspoon://theme`, and Hammerspoon (`macos/.hammerspoon`) shows a popup in the style of Spotlight: a round search pill with the results in a rounded panel below it, each theme with a thumbnail of its screenshot (a swatch of its palette when it has none), `⌘1` to `⌘9` to pick one, and fuzzy search (`gbx` finds gruvbox). It is drawn in a borderless web view (`theme_picker.html`) in the current theme's colors, as translucent glass; Hammerspoon's web views can't blur what is behind them, so the glass is a tint and not a real blur. Picking one runs `theme set`. It needs no keyboard permission, because the key is Hyprspace's. The menus also have direct commands: `theme pick`, `theme bg`, `theme bg next` and `theme update`, plus `theme set <name>`, `theme preview <name>` and `theme list`.
 
-`theme` keeps a sparse clone of my Skein fork in `~/.local/share/skein` (the themes, the templates and the two scripts that resolve a palette and render the templates: a few hundred KB, with a theme's wallpapers fetched only when it's first picked) and runs Skein's own scripts from it, so palettes and derived colors are identical to Linux. Those scripts need bash 4+, hence Homebrew's `bash` in the Brewfile; `theme` itself runs on the system bash.
+`theme` keeps a sparse clone of my Skein fork in `~/.local/share/skein` (the themes, the templates and the two scripts that resolve a palette and render the templates: a few hundred KB, with a theme's wallpapers fetched only when it's first picked) and runs Skein's own scripts from it, so palettes and derived colors are identical to Linux. Those scripts need bash 4+, which comes from Nix; `theme` itself runs on the system bash.
 
 Applying a theme renders the templates into `~/.config/skein/current/theme`, sets the wallpaper, flips macOS between light and dark to match the theme's mode, and reloads the running kitty, ghostty and btop. It also writes the palette straight into every terminal of yours with color escape sequences, so a window that misses the reload signal still updates. Then it runs the hooks in `~/.config/skein/hooks/theme-set.d` (sources in `macos/.config/skein/hooks`), the same mechanism Linux uses:
 
@@ -56,7 +77,7 @@ Applying a theme renders the templates into `~/.config/skein/current/theme`, set
 - btop is pointed at the rendered theme.
 - macOS's own accent color and folder/icon tint move to the nearest of the eight colors macOS offers (`macos-accent` hook). Finder and the Dock are restarted when the folder color changes, since they don't reliably redraw it themselves, so a copy in progress at that moment is interrupted; `THEME_SKIP=finder` avoids that.
 
-The installer applies `gruvbox-classic` the first time only, so rerunning it never undoes a theme picked since. It is the classic Gruvbox Dark this Mac always had, kept as a user theme in `macos/.config/skein/themes`; Skein's own `gruvbox` is the softer gruvbox-material variant.
+`gruvbox-classic` is the classic Gruvbox Dark this Mac always had, kept as a user theme in `macos/.config/skein/themes`; Skein's own `gruvbox` is the softer gruvbox-material variant. A user theme can borrow another theme's wallpapers with a `backgrounds-from` file that holds its name, as `gruvbox-classic` does.
 
 ## Linux install profiles
 
@@ -117,9 +138,9 @@ WARP is installed on every OS from Cloudflare's own builds: the `cloudflare-warp
 
 ## Common
 
-All platforms end at `common/install.sh`. It symlinks the shared configs and, on first run, clones tmux's plugin manager into `~/.config/tmux/plugins/tpm` before installing the tmux plugins. It also installs Miniconda to `~/miniconda3` with Anaconda's own installer (`lib/miniconda.sh`, SHA256-checked, never runs `conda init`). The same prefix on every OS lets its shell setup live once in `common/.config/zsh/.zshenv`: `conda` is on `PATH` everywhere, and the activation hook loads on first use, with `base` not auto-activated. A fresh install still needs Anaconda's Terms of Service accepted before conda can use its default channels; the installer prints the commands rather than accepting for you. Zed's `ssh_connections` (hosts and usernames) never reaches git: `.gitattributes` runs `settings.json` through a clean filter, `lib/git-filters/zed-strip-ssh`, registered per clone by `lib/git-filters.sh`; machine-local zsh aliases go in the untracked `~/.config/zsh/local.zsh`.
+The Linux installers end at `common/install.sh`; on the Mac, Nix does part of this work and the rest is being moved (see [TODO.md](TODO.md)). It symlinks the shared configs and, on first run, clones tmux's plugin manager into `~/.config/tmux/plugins/tpm` before installing the tmux plugins. It also installs Miniconda to `~/miniconda3` with Anaconda's own installer (`lib/miniconda.sh`, SHA256-checked, never runs `conda init`). The same prefix on every OS lets its shell setup live once in `common/.config/zsh/.zshenv`: `conda` is on `PATH` everywhere, and the activation hook loads on first use, with `base` not auto-activated. A fresh install still needs Anaconda's Terms of Service accepted before conda can use its default channels; the installer prints the commands rather than accepting for you. Zed's `ssh_connections` (hosts and usernames) never reaches git: `.gitattributes` runs `settings.json` through a clean filter, `lib/git-filters/zed-strip-ssh`, registered per clone by `lib/git-filters.sh`; machine-local zsh aliases go in the untracked `~/.config/zsh/local.zsh`.
 
-Dev tools are installed with mise on every OS, from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`: Go, Node, pnpm, Java (Temurin 27 and 17), .NET 10, Neovim, `gh`, `just`, `cloudflared`, golang-migrate, Herdr and Claude Code. `lib/mise.sh` runs `mise install` for it after the symlinks go down, so a new tool is one line in that file, and `mise upgrade` moves a machine forward. It lives in `conf.d` so it merges with a machine's own `~/.config/mise/config.toml` instead of replacing it. Package managers keep the GUI apps, the shell utilities the prompt runs on every command, hugo (mise's build lacks the extended SCSS support) and tmux (mise's build lags Homebrew's and Arch's, so only Nobara takes it from mise, through its own `conf.d` file).
+On the Mac the dev tools come from Nix (`nix/home.nix`). On Linux they are installed with mise, from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`: Go, Node, pnpm, Java (Temurin 27 and 17), .NET 10, Neovim, `gh`, `just`, `cloudflared`, golang-migrate, Herdr and Claude Code. `lib/mise.sh` runs `mise install` for it after the symlinks go down, so a new tool is one line in that file, and `mise upgrade` moves a machine forward. It lives in `conf.d` so it merges with a machine's own `~/.config/mise/config.toml` instead of replacing it. Package managers keep the GUI apps, the shell utilities the prompt runs on every command, hugo (mise's build lacks the extended SCSS support) and tmux (mise's build lags Homebrew's and Arch's, so only Nobara takes it from mise, through its own `conf.d` file).
 
 Two secrets can't ship with this repo: `~/.npmrc` (the Gitea token for the `@fernandojvideira` npm registry, on every OS) and the Proton Pass token the SSH agent logs in with (it lives in the system keyring: GNOME Keyring on Linux, which unlocks at login through PAM and is read with `secret-tool`, and the login Keychain on macOS, written through `security`'s stdin so it never shows in a process list; Linux's agent unit reads it at every start, the macOS installer uses it for `pass-cli login --pat` when `pass-cli info` fails). The first thing `./bootstrap.sh` does is ask for each token that is missing (hidden input, Enter skips one; with no terminal it asks nothing), so the rest of the run is unattended and the SSH agent is logged in by the time the Brain vault is cloned through it. `lib/secrets.sh` then creates `~/.npmrc` if it is missing, with everything except the token, which is a `REPLACE_WITH_...` placeholder, and a token that is already in place is never asked about or touched. On Linux, a token left in the old `~/.config/proton-pass-cli/pat` is moved into the keyring and the file deleted on the next run. At the very end of `./bootstrap.sh` it lists the tokens still missing and says where to get each one. The Linux SSH agent unit skips itself until the keyring holds the token. On every OS the agent starts with `--vault-name SSH`, so it serves only that vault's keys: GitHub takes the first key that authenticates, and a repo-scoped deploy key offered ahead of your account key makes pushes fail.
 
@@ -129,7 +150,7 @@ It also installs the latest release of my `draft` scaffolding CLI from [git.fern
 
 ### Claude Code skills
 
-Skills in `common/.claude/skills/<name>/SKILL.md` are linked into `~/.claude/skills` on every OS by `common/install.sh`; OS-specific ones, like Nobara's, live under `linux/<distro>/.claude/skills`. Claude Code lists a new skill from the next session on. How to call each one, with example prompts, is in [docs/skills.md](docs/skills.md).
+Skills in `common/.claude/skills/<name>/SKILL.md` are linked into `~/.claude/skills`, by `common/install.sh` on Linux and by Home Manager on a Mac with the AI integration on; OS-specific ones, like Nobara's, live under `linux/<distro>/.claude/skills`. Claude Code lists a new skill from the next session on. How to call each one, with example prompts, is in [docs/skills.md](docs/skills.md).
 
 `coordinator` is the one for multi-file work, opt-in, and a mode like caveman: `/coordinator` turns it on for the session and `stop coordinator` turns it off. Sessions start plain (`hdev` too, unless `HDEV_COORDINATOR=1`). It's an Opus coordinator that never writes production code. It first discovers whether the project is a monorepo, client-only or separate API/client repos (and where the Go code and the Vue or Nuxt app are), then runs a 5-step workflow (discover, plan, implement, verify, review) with Sonnet workers (`subagent_type: "worker"`, falling back to `general-purpose` if that agent type isn't defined) and Haiku leaf helpers for mechanical work. Every agent works in caveman mode, the coordinator included: sub-agents get a `COMMS:` line in each prompt, so replies are terse and carry only facts. The coordinator's instructions to them, its questions to you and its explanations stay in plain sentences, and code is never compressed. Workers are told to comment code only where extremely necessary.
 

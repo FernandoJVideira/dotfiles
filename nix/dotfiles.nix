@@ -72,6 +72,18 @@ in
 
     # SSH hosts whose keys come from Proton Pass. ~/.ssh/config itself is not here: it stays the user's.
     (linkFolder "common" ".ssh/config.d")
+
+    # The instructions and skills that agents read. Turning the AI integration off removes these links, never
+    # the files. A file of the user's own in the same place stops the switch instead of being replaced.
+    (lib.mkIf skein.ai.enable (
+      lib.mkMerge [
+        (linkFolder "common" ".agents")
+        { ".claude/CLAUDE.md".source = link "common/.claude/CLAUDE.md"; }
+        (linkFolder "common" ".claude/agents")
+        # evals/ holds a skill's test cases, which only this repository uses.
+        (lib.filterAttrs (file: _: !lib.hasInfix "/evals/" file) (linkFolder "common" ".claude/skills"))
+      ]
+    ))
   ];
 
   # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be

@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 failed=0
 
-# names PROFILE AI CLIENTS: every package and app that choice installs, one per line
+# names PROFILE AI CLIENTS: every package, app and linked file of that choice, one per line
 names() {
   nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply "
     mac: let
@@ -16,7 +16,8 @@ names() {
     in
     # drvPath makes Nix evaluate the whole system, not only these lists
     builtins.seq c.system.build.toplevel.drvPath (builtins.concatStringsSep \"\n\" (
-      map (p: p.pname or p.name) user.home.packages ++ map (x: x.name) c.homebrew.casks))" 2>/dev/null
+      map (p: p.pname or p.name) user.home.packages ++ map (x: x.name) c.homebrew.casks
+      ++ builtins.attrNames user.home.file))" 2>/dev/null
 }
 
 # check LABEL LIST has|lacks NAME...
@@ -46,8 +47,14 @@ for ai in false true; do
   check "hybrid, AI $ai" "$list" has kitty go orbstack steam
   check "hybrid, AI $ai" "$list" lacks claude-code herdr t3-code
 done
-check "hybrid, AI off" "$(names hybrid false "")" lacks gopls
-check "hybrid, AI on" "$(names hybrid true "")" has gopls
+agent_files=(.agents/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/skills/teacher/SKILL.md)
+list="$(names hybrid false "")"
+check "hybrid, AI off" "$list" lacks gopls "${agent_files[@]}"
+check "hybrid, AI off" "$list" has .zshenv
+list="$(names hybrid true "")"
+check "hybrid, AI on" "$list" has gopls "${agent_files[@]}"
+check "hybrid, AI on" "$list" lacks .claude/skills/teacher/evals/vue-vfor-syntax/prompt.md
+check "minimal, AI on" "$(names minimal true "")" has "${agent_files[@]}"
 check "agent apps stay with AI off" "$(names minimal false '"claude-code" "herdr" "t3-code"')" has claude-code herdr t3-code
 
 [[ -z "$(names nonsense false "")" ]] && echo "ok    an unknown profile is refused" || { echo "FAIL  an unknown profile evaluates"; failed=1; }

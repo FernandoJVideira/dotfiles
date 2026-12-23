@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.12, the shared `AGENTS.md` and the skills.**
+**Next step: 1.13, Claude's hooks and settings.**
 
 ## How to use this list
 
@@ -81,7 +81,7 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
   - [x] Hyprspace and SketchyBar
   - [x] Spicetify, Herdr and Zed. Herdr and Zed only on a Mac that has the app
 - [x] 1.11 `theme` and the other scripts in `.local/bin`, Hammerspoon and `.ssh/config.d`. `macos/Library` was empty and is gone
-- [ ] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)
+- [x] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)
 - [ ] 1.13 Claude's hooks and settings follow `skein.ai.enable` too
 - [ ] 1.14 Stop the Bash linking on the Mac. `common/install.sh` still serves Linux, so change only the Mac's path.
   It also adds the `Include` for `.ssh/config.d` to `~/.ssh/config`, which a new Mac still needs
@@ -252,6 +252,7 @@ machine.
 - [ ] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
 - [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
 - [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
+- [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 
