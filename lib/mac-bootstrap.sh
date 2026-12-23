@@ -16,8 +16,8 @@ MAC_BREW=/opt/homebrew/bin/brew
 MAC_APPS=/Applications
 MAC_PROFILE=/nix/var/nix/profiles/system
 MAC_RUNNING=/run/current-system
-# The mise list is for Linux: on the Mac, Nix installs those tools.
-MAC_COMMON_EXCLUDES=(".claude/skills/*/evals" ".config/mise/conf.d/dotfiles.toml")
+# The mise list is for Linux: on the Mac, Nix installs those tools. Home Manager links the rest (nix/dotfiles.nix).
+MAC_COMMON_EXCLUDES=(".claude/skills/*/evals" ".config/mise/conf.d/dotfiles.toml" ".config/tmux/tmux.conf")
 
 mac_blockers=0
 mac_warnings=0
@@ -171,7 +171,7 @@ mac_check_repo() {
 
 # Which darwinConfigurations entry to use, and whether it is meant for this user and chip.
 mac_check_host() {
-  local hosts user system choices line
+  local hosts user system checkout choices line
   mac_title "Configuration"
   if [[ -z $mac_nix ]]; then
     mac_info "checked once Nix is installed"
@@ -209,6 +209,11 @@ mac_check_host() {
     mac_block "$mac_host is for the user $user, but you are $(id -un)"
   fi
   [[ $system == aarch64-darwin ]] || mac_block "$mac_host is for $system, not for Apple silicon"
+
+  checkout="$(mac_eval skein.checkout)" || checkout=""
+  if [[ $checkout != "$MAC_ROOT" ]]; then
+    mac_block "$mac_host expects this repository in ${checkout:-?}, but it is in $MAC_ROOT: change skein.checkout in nix/hosts"
+  fi
 
   # shellcheck disable=SC2016 # the ${} belong to Nix
   if choices="$(cd "$MAC_ROOT" && mac_run_nix eval --no-write-lock-file --raw ".#darwinConfigurations.$mac_host.config.skein" \

@@ -11,7 +11,7 @@ Spec names: **Roadmap** is `NIX_LEARNING_AND_MIGRATION_ROADMAP.md`, **Product** 
 - [x] Git configuration
 - [x] Shared command-line tools and development tools
 - [x] Kitty, as a package
-- [ ] Tmux: written and built; needs a switch and a check in a real session
+- [x] Tmux
 - [ ] Zsh
 - [ ] Neovim
 - [ ] Kitty's configuration

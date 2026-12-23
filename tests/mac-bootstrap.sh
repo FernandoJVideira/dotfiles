@@ -17,6 +17,9 @@ git clone -q "$ROOT" "$TMP/repo"
 cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/symlink.sh" "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
+# shellcheck disable=SC1091 # the same file as below
+expect "another checkout path is refused" "change skein.checkout" "$(set +eu; source "$TMP/repo/lib/mac-bootstrap.sh"; set +e; git -C "$TMP/repo" add -A; mac_find_nix && mac_check_host)"
+sed -i '' "s|checkout = .*|checkout = \"$TMP/repo\";|" "$TMP/repo/nix/hosts/mac.nix"
 git -C "$TMP/repo" add -A
 git -C "$TMP/repo" -c user.name=t -c user.email=t -c commit.gpgsign=false commit -qam test 2>/dev/null
 mkdir "$TMP/home"
@@ -53,6 +56,9 @@ out="$(mac_replaced_files)"
 expect "own file is listed" "$HOME/.config/zsh/.zshrc" "$out"
 reject "identical file is not listed" "kitty.conf" "$out"
 reject "the mise list is left out" "mise" "$out"
+mkdir -p "$HOME/.config/tmux"
+echo mine >"$HOME/.config/tmux/tmux.conf"
+reject "Home Manager's links are left out" "tmux" "$(mac_replaced_files)"
 
 # --- plan without Nix
 expect "plan without Nix installs it" "Install Lix" "$(mac_show_plan)"
@@ -77,6 +83,7 @@ expect "new Mac: size of the install" "total size" "$out"
 expect "new Mac: services" "+ org.nixos.nix-daemon (system)" "$out"
 expect "new Mac: apps" "hyprspace" "$out"
 expect "new Mac: way back" "nix-installer uninstall" "$out"
+expect "own Tmux config is in the way" "$HOME/.config/tmux/tmux.conf" "$out"
 expect "flake check runs" "nix flake check" "$out"
 expect "file in Home Manager's way" "$HOME/.config/git/config" "$out"
 

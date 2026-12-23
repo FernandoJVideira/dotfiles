@@ -9,6 +9,8 @@ let
   inherit (osConfig) skein; # this Mac's choices (options.nix)
 in
 {
+  imports = [ ./dotfiles.nix ];
+
   # Which release's defaults to keep. Set once; not a version to bump on updates.
   home.stateVersion = "26.11";
 

@@ -7,6 +7,12 @@ let
 in
 {
   options.skein = {
+    checkout = mkOption {
+      type = types.str;
+      example = "/Users/me/dotfiles";
+      description = "Where this repository is on the Mac. The linked config files point into it.";
+    };
+
     profile = mkOption {
       type = types.enum [
         "minimal"
