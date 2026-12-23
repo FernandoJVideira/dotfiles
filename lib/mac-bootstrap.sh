@@ -22,6 +22,7 @@ MAC_EXCLUDES=(
   ".config/tmux/tmux.conf" ".zshenv" ".config/zsh" ".config/nvim" ".config/kitty"
   ".config/skein" ".config/fastfetch" ".config/hyprspace" ".config/sketchybar"
   ".config/spicetify" ".config/herdr" ".config/zed"
+  ".local/bin" ".hammerspoon" ".ssh/config.d"
 )
 
 mac_blockers=0

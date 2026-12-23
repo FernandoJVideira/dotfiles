@@ -62,6 +62,16 @@ in
 
     # Zed saves its settings through the link, into the checkout.
     (lib.mkIf skein.development (linkFolder "common" ".config/zed"))
+
+    # The `theme` command, the scripts its hooks run, and `hdev`. Other programs keep files here too.
+    (linkFolder "common" ".local/bin")
+    (linkFolder "macos" ".local/bin")
+
+    # Hammerspoon, which shows the theme picker.
+    (linkFolder "macos" ".hammerspoon")
+
+    # SSH hosts whose keys come from Proton Pass. ~/.ssh/config itself is not here: it stays the user's.
+    (linkFolder "common" ".ssh/config.d")
   ];
 
   # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be
