@@ -21,6 +21,9 @@
     pkgs.libwebp # cwebp, the WebP encoder
     pkgs.mpv
     pkgs.ani-cli # plays with mpv
+    pkgs.gnupg
+    pkgs.mole-cleaner # `mo`, disk cleanup; pkgs.mole is an unrelated SSH tool
+    pkgs.cmatrix
     pkgs.mise # only for projects that pin versions in their own mise.toml
 
     # Apps. Home Manager copies them to ~/Applications/Home Manager Apps.
@@ -47,6 +50,9 @@
     pkgs.air
     pkgs.mockgen
     pkgs.sqlc
+    pkgs.protobuf # protoc
+    pkgs.nsis # makensis, for Windows installers
+    pkgs.tea # Gitea
 
     # Language servers for Claude Code
     pkgs.gopls
@@ -60,6 +66,11 @@
     "${pkgs.temurin-bin-27}/Library/Java/JavaVirtualMachines/temurin-27.jdk";
   home.file."Library/Java/JavaVirtualMachines/temurin-17.jdk".source =
     "${pkgs.temurin-bin-17}/Library/Java/JavaVirtualMachines/temurin-17.jdk";
+
+  # Which window gpg opens to ask for a passphrase. The keys stay in ~/.gnupg, outside Nix.
+  home.file.".gnupg/gpg-agent.conf".text = ''
+    pinentry-program ${pkgs.pinentry_mac}/bin/pinentry-mac
+  '';
 
   # Written to ~/.config/git/config.
   programs.git = {

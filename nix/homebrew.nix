@@ -50,6 +50,34 @@
       "unity-hub"
       # Multiplayer code editor
       "zed"
+      # Limits how far the battery charges
+      "aldente"
+      # Android SDK command-line tools
+      "android-commandlinetools"
+      # adb and fastboot
+      "android-platform-tools"
+      # Flash cards
+      "anki"
+      # E-book manager
+      "calibre"
+      # Runs Windows software
+      "crossover"
+      # Voice and text chat
+      "discord"
+      # Game engine
+      "godot"
+      # File archiver
+      "keka"
+      # Uninstalls apps with their leftover files
+      "pearcleaner"
+      # Game store
+      "steam"
+      # Chat
+      "whatsapp"
+      # LaTeX, and the two fonts the LaTeX documents use
+      "mactex-no-gui"
+      "font-eb-garamond"
+      "font-lato"
     ];
   };
 }

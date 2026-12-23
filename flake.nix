@@ -40,10 +40,10 @@
         modules = [
           ./nix/mac.nix
           {
-            # An overlay replaces packages inside `pkgs`. The stable release has pass-cli 2.7.
+            # An overlay replaces packages inside `pkgs`. The stable release's versions of these are old.
             nixpkgs.overlays = [
               (final: prev: {
-                inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) proton-pass-cli;
+                inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) mole-cleaner proton-pass-cli;
               })
             ];
           }

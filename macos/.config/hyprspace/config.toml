@@ -209,10 +209,6 @@ if.app-id = 'com.tinyspeck.slackmacgap'
 run = ['layout floating']
 
 [[on-window-detected]]
-if.app-id = "com.microsoft.teams2"
-run = ["layout floating"]
-
-[[on-window-detected]]
 if.app-id = 'com.macpaw.CleanMyMac'
 run = ["layout floating"]
 

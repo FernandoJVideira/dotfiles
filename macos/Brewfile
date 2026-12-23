@@ -36,3 +36,31 @@ cask "tailscale-app"
 cask "unity-hub"
 # Multiplayer code editor
 cask "zed"
+# Limits how far the battery charges
+cask "aldente"
+# Android SDK command-line tools
+cask "android-commandlinetools"
+# adb and fastboot
+cask "android-platform-tools"
+# Flash cards
+cask "anki"
+# E-book manager
+cask "calibre"
+# Runs Windows software
+cask "crossover"
+# Voice and text chat
+cask "discord"
+# Game engine
+cask "godot"
+# File archiver
+cask "keka"
+# Uninstalls apps with their leftover files
+cask "pearcleaner"
+# Game store
+cask "steam"
+# Chat
+cask "whatsapp"
+# LaTeX, and the two fonts the LaTeX documents use
+cask "mactex-no-gui"
+cask "font-eb-garamond"
+cask "font-lato"
