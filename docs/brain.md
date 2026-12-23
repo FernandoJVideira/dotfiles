@@ -14,7 +14,8 @@ source. Claude writes what is settled; you read it (Obsidian is the viewer).
 
 ## On each machine
 
-The bootstrap does everything, on macOS, Nobara and Arch alike: the vault (cloned from the server when the
+On Linux the bootstrap does everything. On the Mac a switch adds and removes the hooks and settings with
+`skein.ai.enable`, and the rest is still being moved to Nix (`TODO.md`). It sets up the vault (cloned from the server when the
 machine has none, otherwise started and pushed), the hooks, the skill overrides, `gopls` and
 `typescript-language-server` (mise), Anthropic's `gopls-lsp` and `typescript-lsp` plugins, and Obsidian
 itself (Homebrew cask, Arch package, Nobara Flatpak `md.obsidian.Obsidian`). Nothing to set up by hand,
@@ -171,8 +172,8 @@ To take it out, delete the `PreToolUse` entry ending in `rtk hook claude` from `
 ## Files
 
 `common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` tests them). `lib/claude.sh` creates the vault, merges the
-hooks, the skill overrides and the startup settings into `~/.claude/settings.json` (leaving Herdr's hook alone) and holds
+hooks, the skill overrides and the startup settings into `~/.claude/settings.json` (leaving Herdr's hook alone; on the Mac, `claude_integration off` takes them out again, tested by `tests/claude-settings.sh`) and holds
 `install_rtk`. `common/.claude/skills/coordinator/` the skill: `SKILL.md` (discuss, memory, the gate),
 `references/implement.md` (workflow, caps, prompts), `memory.md`, `oversight.md`, `frontend.md`, `nuxt.md`.
 `common/.claude/skills/sync/SKILL.md` the `/sync` skill (forced sync of the vault in an open session).
-`common/.agents/AGENTS.md` holds the standing preferences shared by every agent, and `common/.claude/CLAUDE.md` imports it and adds the Claude-only rules (linked to `~/.claude/CLAUDE.md` by the bootstrap); a machine that already has its own `~/.claude/CLAUDE.md` loses it to the link, since the bootstrap links with `ln -sf`, so copy anything you want to keep into this file first.
+`common/.agents/AGENTS.md` holds the standing preferences shared by every agent, and `common/.claude/CLAUDE.md` imports it and adds the Claude-only rules (linked to `~/.claude/CLAUDE.md`). On Linux, a machine that already has its own `~/.claude/CLAUDE.md` loses it to the link, since the bootstrap links with `ln -sf`, so copy anything you want to keep into this file first.

@@ -23,7 +23,7 @@ MAC_EXCLUDES=(
   ".config/skein" ".config/fastfetch" ".config/hyprspace" ".config/sketchybar"
   ".config/spicetify" ".config/herdr" ".config/zed"
   ".local/bin" ".hammerspoon" ".ssh/config.d"
-  ".agents" ".claude/CLAUDE.md" ".claude/agents" ".claude/skills"
+  ".agents" ".claude"
 )
 
 mac_blockers=0
@@ -261,11 +261,7 @@ mac_show_plan() {
   mac_step "Save the files that would be replaced, and note the running system for a rollback"
   mac_step "Ask, then switch to the new configuration (needs your password)"
   mac_step "Link the dotfiles into your home folder"
-  if [[ -f $HOME/.claude/settings.json ]] && grep -q 'brain-' "$HOME/.claude/settings.json"; then
-    mac_info "Claude hooks and Brain: already set up, kept"
-  else
-    mac_info "Claude hooks and Brain: off unless you choose them"
-  fi
+  mac_info "Claude's hooks and settings: added when the AI integration is on, taken out when it is off"
 
   replaced="$(mac_replaced_files)"
   if [[ -n $replaced ]]; then

@@ -4,6 +4,7 @@
   config,
   osConfig,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -80,11 +81,21 @@ in
         (linkFolder "common" ".agents")
         { ".claude/CLAUDE.md".source = link "common/.claude/CLAUDE.md"; }
         (linkFolder "common" ".claude/agents")
+        (linkFolder "common" ".claude/hooks")
         # evals/ holds a skill's test cases, which only this repository uses.
         (lib.filterAttrs (file: _: !lib.hasInfix "/evals/" file) (linkFolder "common" ".claude/skills"))
       ]
     ))
   ];
+
+  # Claude's settings.json cannot be a link: Claude and Herdr write to it as well. So each switch adds our hooks
+  # and settings to it, or takes them out when the AI integration is off. After the links, because the hooks
+  # must exist first. A problem here is a warning and does not stop the switch.
+  home.activation.claudeSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run env PATH="${lib.makeBinPath [ pkgs.jq ]}:$PATH" bash -c 'source "$1/lib/claude.sh" && claude_integration "$2"' \
+      claude-settings ${lib.escapeShellArg skein.checkout} ${if skein.ai.enable then "on" else "off"} \
+      || warnEcho "Claude's settings were not updated (see above)."
+  '';
 
   # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be
   # copied to /nix/store, which every user can read. This runs at each switch and copies it from the checkout.

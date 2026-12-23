@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.13, Claude's hooks and settings.**
+**Next step: 1.14, no more Bash linking on the Mac.**
 
 ## How to use this list
 
@@ -82,10 +82,12 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
   - [x] Spicetify, Herdr and Zed. Herdr and Zed only on a Mac that has the app
 - [x] 1.11 `theme` and the other scripts in `.local/bin`, Hammerspoon and `.ssh/config.d`. `macos/Library` was empty and is gone
 - [x] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)
-- [ ] 1.13 Claude's hooks and settings follow `skein.ai.enable` too
+- [x] 1.13 Claude's hooks and settings follow `skein.ai.enable` too. Turning it off is tested on copies only; 1.16 does it on the Mac
 - [ ] 1.14 Stop the Bash linking on the Mac. `common/install.sh` still serves Linux, so change only the Mac's path.
-  It also adds the `Include` for `.ssh/config.d` to `~/.ssh/config`, which a new Mac still needs
+  It also adds the `Include` for `.ssh/config.d` to `~/.ssh/config`, creates the Brain vault and installs Claude's
+  two LSP plugins, which a new Mac still needs
 - [ ] 1.15 Point the `upd` alias and old comments at the new way of updating
+- [ ] 1.16 **(ask)** Turn the AI integration off and on again on the Mac: links and hooks go and come back, nothing of the user's changes (Roadmap, P8)
 
 **Finished when** a switch sets up every dotfile, nothing on the Mac is linked by Bash, and themes, terminal, editor
 and shell work as before.

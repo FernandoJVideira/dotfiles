@@ -56,7 +56,7 @@ sudo darwin-rebuild switch --rollback    # the way back
 | `nix/desktop.nix` | sketchybar, the window borders, the fonts |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
 
-There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions and the skills. Turning it off removes the links, never the files or the agent apps.
+There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. Turning it off takes those out again and leaves the rest of that file, your other files and the agent apps alone.
 
 - **A new dotfile** needs `git add` and a switch before its link exists, because Nix only sees files that Git knows about. Editing an existing one needs neither.
 - **Your own files are not overwritten.** When one is where a link should go, the switch stops and names it.
