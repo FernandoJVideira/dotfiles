@@ -486,11 +486,14 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
     made() { [[ ${BROKEN_PART:-} != "$1" ]] || return 1; mkdir -p "$(dirname "$HOME/$2")"; echo "${3:-x}" >"$HOME/$2"; chmod +x "$HOME/$2"; }
     # shellcheck disable=SC2016 # expanded by the small scripts
     {
-      printf '#!/bin/bash\n[ -z "$OFFLINE" ] || exit 1\necho "theme $*"\nread -r x && echo "read: $x"\nmkdir -p "$HOME/.config/skein/current"; echo "$2" >"$HOME/.config/skein/current/theme.name"\n' >"$HOME/.local/bin/theme"
+      printf '#!/bin/bash\n[ -z "$OFFLINE" ] || exit 1\necho "theme $* skip=$THEME_SKIP."\nread -r x && echo "read: $x"\nmkdir -p "$HOME/.config/skein/current"; echo "$2" >"$HOME/.config/skein/current/theme.name"\n' >"$HOME/.local/bin/theme"
       printf '#!/bin/bash\nmkdir -p "$HOME/.config/herdr"; echo x >"$HOME/.config/herdr/config.toml"\n' >"$HOME/.local/bin/herdr-theme-sync"
     }
     chmod +x "$HOME/.local/bin/"*
     if [[ -n ${OFFLINE:-} ]]; then export OFFLINE; fi
+    osascript() { [[ -z ${NOT_ALLOWED:-} ]]; }
+    mac_app_runs() { [[ -e "$TMP/runs $1" ]]; }
+    open() { echo "open $*"; [[ ${BROKEN_PART:-} == apps ]] || touch "$TMP/runs $(basename "${2:-page}" .app)"; }
     git() { # the clone of a Tmux plugin; anything else is the real one
       if [[ $1 != clone ]]; then command git "$@"; return; fi
       [[ -z ${OFFLINE:-} ]] || return 1
@@ -547,6 +550,9 @@ expect "everything worked" "0 warning(s)" "$out"
 expect "the summary names a part" "miniconda was set up" "$out"
 expect "npm's token is left to the user" "put a Gitea token" "$out"
 expect "and Spotify's first start" "open Spotify once" "$out"
+expect "with the wallpaper, when macOS allows it" "theme set $MAC_FIRST_THEME skip=." "$out"
+reject "and then nothing is left to allow" "control System Events, in" "$out"
+reject "an app that is not installed is not started" "Hyprspace" "$out"
 expect "npm's settings are private" "600" "$(/usr/bin/stat -f %Lp "$TMP/setup all/.npmrc")"
 echo token >"$TMP/setup all/.npmrc"
 out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
@@ -557,6 +563,27 @@ rm -r "$TMP/setup all/.config/tmux/plugins/tmux-sensible"
 out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
 expect "one missing plugin is noticed" "tmux was set up" "$out"
 reject "and only that part runs" "Miniconda" "$out"
+
+# the first start of the apps that then start at login
+prefs="$TMP/setup all/Library/Preferences"
+mkdir -p "$TMP/setup all/apps/"{Hyprspace,Hammerspoon}.app "$prefs"
+expect "an app that does not start is a warning" "not set up: the first start" "$(BROKEN_PART=apps SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+touch "$prefs/org.hammerspoon.Hammerspoon.plist"
+out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "an app that never started is started" "Hyprspace.app" "$(grep '^open -g' <<<"$out")"
+reject "one that did is not" "Hammerspoon.app" "$(grep '^open -g' <<<"$out")"
+expect "the settings are opened" "security?Privacy" "$out"
+expect "the permission is left to the user" "allow Hyprspace to control" "$out"
+out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "a running app is not started again" "nothing is missing" "$out"
+expect "but still needs the permission" "allow Hyprspace to control" "$out"
+touch "$prefs/peachlife.hyprspace.plist"
+reject "until it has it" "allow Hyprspace" "$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+
+# macOS does not let the terminal set the wallpaper
+out="$(NOT_ALLOWED=1 SSH_WORKS=1 setup_case refused "" 'y\n')"
+expect "the theme is set without the wallpaper" "theme set $MAC_FIRST_THEME skip=wallpaper,appearance." "$out"
+expect "and the user is told what to allow" "then run: theme $MAC_FIRST_THEME" "$out"
 
 # the login to Proton Pass
 login() { TYPED="$2" SSH_WORKS=1 setup_case "$1" "ai development" 'y\n'; }

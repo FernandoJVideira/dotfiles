@@ -149,10 +149,12 @@ and shell work as before.
   full name, because Homebrew trusts an app from another source only by that. Built; installing it, taking over a copy
   of a real Homebrew and going back worked in a temporary folder. Missing: a real switch in 2.18, then the takeover
   in 2.33 and 2.34
-- [ ] 2.18 A clean Mac without Nix, from nothing to finished. The first try stopped at the Homebrew apps: Hyprspace could
-  not create `~/.config`, and one download was damaged. The switch now creates that folder, keeps one list of trusted
-  Homebrew sources for itself and the shells, goes on with a warning when an app fails, and says that the downloads
-  take long. Missing: finishing it, then once more on an untouched copy without help
+- [ ] 2.18 A clean Mac without Nix, from nothing to finished. Finished in the virtual Mac, on the second try: Hyprspace
+  could not create `~/.config`, and one download was damaged. Both are fixed: the switch creates that folder, and an
+  app that fails is a warning. All apps, links and services are there, and a dry run from a new terminal finds nothing
+  to change. The script now also starts Hyprspace and Hammerspoon for the first time, and waits for macOS's permission
+  before it sets the wallpaper. Missing: those two in a real run, Proton Pass and the Brain, and one run on an
+  untouched copy without help
 - [x] 2.20 Declining the switch changes nothing
 - [ ] 2.21 An approved switch, and a second run after it
 - [ ] 2.22 An interruption, and the recovery from it

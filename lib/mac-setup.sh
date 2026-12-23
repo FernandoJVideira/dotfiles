@@ -126,6 +126,44 @@ mac_login_proton() {
   fi
 }
 
+# macOS asks once whether this terminal may control System Events, which sets the wallpaper and dark mode. Asking
+# before the theme gives the user five minutes to answer; without a yes the rest of the theme is still set.
+mac_set_first_theme() {
+  mac_info "if macOS asks whether your terminal may control System Events, allow it (waiting up to 5 minutes)"
+  if osascript -e 'with timeout of 300 seconds' -e 'tell application "System Events" to get dark mode of appearance preferences' \
+    -e 'end timeout' >/dev/null 2>&1; then
+    "$HOME/.local/bin/theme" set "$MAC_FIRST_THEME"
+  else
+    mkdir -p "$MAC_STATE" && : >"$MAC_STATE/theme-not-allowed"
+    THEME_SKIP=wallpaper,appearance "$HOME/.local/bin/theme" set "$MAC_FIRST_THEME"
+  fi
+}
+
+mac_app_runs() { pgrep -x "$1" >/dev/null; }
+
+# Hyprspace and Hammerspoon start at login by themselves, but only after a first start, which leaves a settings file.
+# Hyprspace writes its file only once it may control the Mac. Prints the installed ones that never started.
+mac_apps_to_start() {
+  local app
+  for app in Hyprspace:peachlife.hyprspace Hammerspoon:org.hammerspoon.Hammerspoon; do
+    if [[ -d $MAC_APPS/${app%%:*}.app && ! -e $HOME/Library/Preferences/${app#*:}.plist ]] && ! mac_app_runs "${app%%:*}"; then
+      printf '%s\n' "${app%%:*}"
+    fi
+  done
+}
+
+mac_start_apps() {
+  local app
+  for app in $(mac_apps_to_start); do open -g "$MAC_APPS/$app.app"; done
+  sleep 3 # until they run
+  # macOS's own question can be hidden behind another window, so the settings are opened too. The page itself
+  # has another name and link in each macOS version
+  if [[ -d $MAC_APPS/Hyprspace.app && ! -e $HOME/Library/Preferences/peachlife.hyprspace.plist ]]; then
+    open "x-apple.systempreferences:com.apple.preference.security?Privacy"
+    mac_info "Hammerspoon does not need this permission here, so you can close its window"
+  fi
+}
+
 # A vault with a history, or one without git, for this Mac only. Git without a history is an unfinished download.
 mac_has_brain() {
   local vault="${BRAIN_DIR:-$HOME/Brain}"
@@ -167,6 +205,7 @@ mac_setup_missing() {
     { grep -qs gopls-lsp@ "$plugins" && grep -qs typescript-lsp@ "$plugins"; } || echo claude-plugins
   fi
   if mac_chose ai && ! mac_has_brain; then echo brain; fi
+  if [[ -n "$(mac_apps_to_start)" ]]; then echo apps; fi
 }
 
 mac_setup_label() {
@@ -180,6 +219,7 @@ mac_setup_label() {
     miniconda) echo "Miniconda, in ~/miniconda3 (from Anaconda, checked against its hash)" ;;
     draft) echo "draft, in ~/.local/bin (from git.fernandovideira.com)" ;;
     affinity) echo "Affinity Photo 2 (from Affinity, 0.8 GB, checked against its hash; needs your licence)" ;;
+    apps) echo "the first start of Hyprspace and Hammerspoon, which then start at login (Hyprspace asks for a permission)" ;;
     claude-plugins) echo "Claude Code's plugins for Go and TypeScript (from Anthropic's marketplace)" ;;
     brain)
       case "$mac_brain_remote" in
@@ -195,7 +235,7 @@ mac_setup_run() {
   case "$1" in
     proton) mac_login_proton ;;
     npmrc) create_npmrc_template ;;
-    theme) "$HOME/.local/bin/theme" set "$MAC_FIRST_THEME" ;;
+    theme) mac_set_first_theme ;;
     tmux) mac_install_tmux_plugins ;;
     herdr-config) "$HOME/.local/bin/herdr-theme-sync" --no-reload ;;
     herdr-plugin) install_herdr_plugins ;;
@@ -203,12 +243,23 @@ mac_setup_run() {
     draft) install_draft ;;
     affinity) mac_install_affinity ;;
     claude-plugins) install_lsp_plugins ;;
+    apps) mac_start_apps ;;
     brain) [[ -z $mac_brain_remote ]] || BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
   esac
 }
 
 # What only the user can do.
 mac_setup_by_hand() {
+  if [[ -d $MAC_APPS/Hyprspace.app && ! -e $HOME/Library/Preferences/peachlife.hyprspace.plist ]]; then
+    mac_info "for you: allow Hyprspace to control the Mac, or it cannot arrange windows. In System Settings > Privacy & Security:"
+    mac_info "         System & App Protection Override (macOS 27.3 and later; choose Override System Protections),"
+    mac_info "         Device Control and Data Access (27.0 to 27.2) or Accessibility (26 and earlier)"
+  fi
+  if [[ -e $MAC_STATE/theme-not-allowed ]]; then
+    mac_info "for you: allow your terminal to control System Events, in System Settings > Privacy & Security > Automation,"
+    mac_info "         then run: theme $MAC_FIRST_THEME. It sets the wallpaper and dark mode, which are still missing"
+    rm -f "$MAC_STATE/theme-not-allowed"
+  fi
   if mac_chose development && secret_pending "$HOME/.npmrc"; then
     mac_info "for you: put a Gitea token in ~/.npmrc, in the place of $NPM_PLACEHOLDER (only for the @fernandojvideira packages)"
   fi
