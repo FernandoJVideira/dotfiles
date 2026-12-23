@@ -212,6 +212,10 @@ The skills are slash commands. The first two are modes that stay on for the sess
 | `/caveman` | terse replies with every technical fact kept. `stop caveman` ends it |
 | `/vue-ui-design` | builds Vue and Nuxt screens with the UI kit, in a minimal style. The look is set per prompt, for example `style: accent=teal radius=sm density=compact` |
 | `/humanizer` | rewrites AI-sounding prose, and cuts repeats. Give it a file name to edit that file |
+| `/ponytail` | the smallest change that fully solves the task. `/ponytail lite` or `ultra` changes how hard it pushes; `stop ponytail` ends it |
+| `/ponytail-review` | reviews the uncommitted change (or a branch, PR or files you name), callers included. Numbered findings, changes nothing |
+| `/ponytail-audit` | ranks a whole repo's (or a folder's) bugs, risks, missing tests and bloat. Changes nothing |
+| `/grill-me` | interviews you about a plan or decision in numbered rounds, each question with a recommended answer, until nothing is left assumed |
 
 Example prompts and the full list of `style:` options are in [skills.md](skills.md).
 
@@ -348,7 +352,7 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | `common/.config/herdr`, `common/.local/bin/hdev` | Herdr's base config and the project launcher |
 | `common/.config/mise/conf.d` | the tracked dev tool list |
 | `common/.config/skein` | theme templates and the hooks that run on every theme change |
-| `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, vue-ui-design) |
+| `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vue-ui-design) |
 | `macos/` | Brewfile, Hyprspace, sketchybar, the `theme` command, macOS defaults |
 | `linux/arch`, `linux/nobara` | distro installers, Hyprland files, systemd units |
 | `linux/common` | what both distros share: the Caps Lock as Super module and its `capslock-mode` script |

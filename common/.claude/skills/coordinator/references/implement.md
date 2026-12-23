@@ -49,7 +49,7 @@ repeat. Hitting a cap means stop and ask the user, never try the same thing agai
 | Task | Run |
 |---|---|
 | Small: one slice, no contract change | One worker with a spec of a few lines. No watcher, no messages except a blocker, no separate verify agent (the worker's `CHECK` output with its commands is the evidence), review is `git diff` |
-| Medium or large | Workers per slice, up to 4 at once. A slice under about 3 files or 50 lines joins a neighbor, since each worker costs a cold start |
+| Medium or large | Workers per slice, up to 4 at once. A slice under about 3 files or 50 lines joins a neighbor, since each worker costs a cold start. One read-only `ponytail-review` worker at the end (step 5) |
 
 - Helpers only for bulky mechanical work (reading or grepping many files, a command with long
   output). A single short command is run by whoever needs its result.
@@ -159,7 +159,7 @@ own instructions say:
 - **Order:** which slices are independent, which wait for which
 - **Verify:** the exact commands
 - **Acceptance:** what you will check in Review
-- **Cost:** the number of workers and helpers
+- **Cost:** the number of workers and helpers, the review worker included
 
 Full worker prompts are not in the plan (too long to review); you write them from the approved plan.
 
@@ -173,6 +173,14 @@ known screen type, the matching section of its `references/patterns.md`). Write 
 as one line in each frontend spec. One slice owns the tokens: theme changes (token overrides in the
 app's main CSS, the `/* style brief */` comment) go to a single slice that runs before the screens
 that depend on them, so parallel workers do not write the same CSS file.
+
+**Lean slices.** Before you write the slices, invoke the `ponytail` skill yourself, once per task, and
+size each slice with its "smallest complete change" order: what the task does not need goes under Out
+of scope, one line each; then name in the slice what to reuse (the repo's helper, component or pattern,
+the standard library, an installed dependency) before anything new is written. A new dependency needs
+a line in Decisions that applies saying why a few lines of code would not do. Lean never cuts the
+callers, tests and fixtures the change breaks, or validation, error handling, security and
+accessibility.
 
 Architecture decisions the user has not already made are yours: make them here and log them
 (see "Design partner" in SKILL.md).
@@ -223,6 +231,20 @@ restraint pass: token colors only (no raw palette classes), no card inside a car
 button per view, loading/empty/error states present with real copy, both color modes, and the kit's
 components used where they exist instead of hand-rolled copies. If a dev server and a browser are
 available, have the worker check a screenshot at phone and desktop width before reporting.
+
+Lean checks, every slice: no abstraction, wrapper, option or config the spec did not ask for; no new
+dependency the plan did not decide; reuse of what the slice named; new risky logic (a branch, a
+parser, money, security, data writes) has one small test or self-check; a known shortcut carries a
+`shortcut: <the limit>, <when to upgrade>` comment.
+
+Medium and large tasks, once your own review passes and Verify is green: spawn one more `worker`
+(`model: "sonnet"`) that changes no files, to run `ponytail-review` on the task's uncommitted diff. Its
+prompt gives the plan file path, the files the task changed, and says: invoke the ponytail-review skill
+on these changes, read their callers, change nothing, return the report as the skill writes it. It sees
+the code the diff touches but does not show, which your review skips. Check each Must fix and Should
+fix yourself against the code (a finding with no concrete case is dropped), send the real ones to the
+worker that owns the slice, and list the Nice to have ones in your report to the user. Its fixes count
+toward the review fix rounds.
 
 If something is wrong, **continue the same worker with `SendMessage`** (`to` = its agent id or
 name): it keeps its context, so say precisely what is wrong, which file and line, and what the
@@ -298,6 +320,10 @@ The coordinator decides, and its decision is final: follow it even if you disagr
 your report); reopen it only with new evidence, once. A message from the coordinator beats the text
 above wherever they differ. If it says stop, stop at once and report what you left half done.
 Run long commands in the background and check on them; never a bare `sleep`.
+
+LEAN: invoke the ponytail skill (level full) before writing code and follow it inside this slice.
+Where they differ, this spec wins: build everything it lists, and stay inside its files. Its closing
+lines (what you skipped, any risk) go under (4) of your report.
 
 DESIGN (frontend slices only; delete for backend work): invoke the vue-ui-design skill before
 writing any markup and follow it; it overrides your own taste. Brief: <the one-line resolved style
