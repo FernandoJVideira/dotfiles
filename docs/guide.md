@@ -307,7 +307,7 @@ draft key             # a new cryptographic key
 draft version
 ```
 
-`./bootstrap.sh` installs the latest release when `draft` is missing or older, so rerunning it updates draft (Linux only for now).
+`./bootstrap.sh` installs the latest release when `draft` is missing or older, so rerunning it updates draft. On the Mac it only installs a missing one, and `upd` updates it.
 Generated clients use `@fernandojvideira/vanta`, which npm and pnpm fetch from the Gitea registry
 using the token in `~/.npmrc`.
 

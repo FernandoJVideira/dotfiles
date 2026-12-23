@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The Mac setup, once bootstrap.sh has the Command Line Tools and the repository. Without an option it asks
-# before it installs Lix on a Mac that has no Nix (mac_install_nix) and before it switches (lib/mac-switch.sh).
+# before it installs Lix on a Mac that has no Nix (mac_install_nix), before it switches (lib/mac-switch.sh) and
+# before it sets up what Nix does not (lib/mac-setup.sh).
 # Everything else only looks and reports: --check builds nothing, and --dry-run builds the configuration, which
 # only adds files to /nix/store.
 #
@@ -28,6 +29,8 @@ MAC_LIX_SHA256=e913209b741e4633acc8cd16e28c395163b5064f8f3211877baaab42d7372f1d
 source "$MAC_ROOT/lib/mac-backup.sh"
 # shellcheck source=lib/mac-switch.sh
 source "$MAC_ROOT/lib/mac-switch.sh"
+# shellcheck source=lib/mac-setup.sh
+source "$MAC_ROOT/lib/mac-setup.sh"
 
 mac_blockers=0
 mac_warnings=0
@@ -251,6 +254,9 @@ mac_eval() {
   (cd "$MAC_ROOT" && mac_run_nix eval --no-write-lock-file "${2:---raw}" ".#darwinConfigurations.$mac_host.config.$1" 2>/dev/null)
 }
 
+# Is the system that was built the one that runs?
+mac_is_running() { [[ "$(readlink "$MAC_RUNNING")" == "$mac_new" ]]; }
+
 mac_show_plan() {
   local step=0
   mac_title "Plan"
@@ -261,7 +267,7 @@ mac_show_plan() {
   mac_step "Build the configuration and show what it changes"
   mac_step "Save the files that would be replaced, and note the running system for a rollback"
   mac_step "Ask, then switch to the new configuration, which also links the dotfiles (needs your password)"
-  mac_step "Set up what needs a login or a download, such as Proton Pass and the Tmux plugins"
+  mac_step "Ask, then set up what is not part of Nix, such as the Tmux plugins and the first theme"
   mac_info "Claude's hooks and settings: added when the AI integration is on, taken out when it is off"
 }
 
@@ -570,7 +576,7 @@ Sets this Mac up from the Flake in this repository (nix-darwin and Home Manager)
 
 Needs: an Apple silicon Mac with macOS $MAC_SUPPORTED_MAJOR, an administrator account and a network connection.
 Without an option it asks to install what is missing, Apple's Command Line Tools and Lix (Nix), shows what would
-change, and asks before it switches to it. After a switch, $MAC_STATE/go-back.txt has the way back.
+change, and asks before it switches to it. Then it asks to set up what Nix does not. After a switch, $MAC_STATE/go-back.txt has the way back.
 EOF
 }
 
@@ -616,6 +622,15 @@ mac_main() {
       if [[ $mode == setup ]] && (( mac_blockers == 0 )) && [[ $mac_old != "$mac_new" ]]; then
         mac_switch "$mac_old" "$mac_conflicts"
       fi
+    fi
+  fi
+
+  if [[ -n $mac_nix && -n $mac_host ]]; then
+    if [[ $mode != setup ]]; then
+      mac_setup list
+    elif (( mac_blockers == 0 )); then
+      # after a switch that was declined the parts would find the old system
+      if mac_is_running; then mac_setup ask; else mac_setup list; fi
     fi
   fi
   mac_summary

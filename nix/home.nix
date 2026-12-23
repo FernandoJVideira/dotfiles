@@ -38,6 +38,7 @@ in
     pkgs.zoxide
     pkgs.btop
     pkgs.gum # the `theme` command falls back to it when fzf is missing
+    pkgs.spicetify-cli # Spotify's colors; spicetify-theme-sync runs it
     pkgs.mpv
     pkgs.ani-cli # plays with mpv
     pkgs.gnupg

@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# What Nix does not do on the Mac, because it needs a download that Nix does not manage, or a person. Sourced by
+# lib/mac-bootstrap.sh. mac_setup lists what is missing for this Mac's choices, asks once, and runs the same
+# functions as Linux (lib/). What is there is never touched, so with nothing missing it asks and downloads nothing.
+#
+# A new part needs a test in mac_setup_missing, and a line in mac_setup_label and mac_setup_run.
+# shellcheck disable=SC2154 # mac_new, mac_old and mac_host are set in lib/mac-bootstrap.sh
+
+# shellcheck source=lib/secrets.sh
+source "$MAC_ROOT/lib/secrets.sh"
+# shellcheck source=lib/miniconda.sh
+source "$MAC_ROOT/lib/miniconda.sh"
+# shellcheck source=lib/herdr.sh
+source "$MAC_ROOT/lib/herdr.sh"
+# shellcheck source=lib/draft.sh
+source "$MAC_ROOT/lib/draft.sh"
+# shellcheck source=lib/claude.sh
+source "$MAC_ROOT/lib/claude.sh"
+
+MAC_FIRST_THEME=gruvbox-classic
+
+mac_setup_choices="" # this Mac's choices, as words: development ai claude-code herdr
+mac_brain_remote=""  # where the Brain comes from; empty when it does not answer
+
+mac_chose() { [[ " $mac_setup_choices " == *" $1 "* ]]; }
+
+mac_read_choices() {
+  # shellcheck disable=SC2016 # the ${} belong to Nix
+  mac_setup_choices="$(cd "$MAC_ROOT" && mac_run_nix eval --no-write-lock-file --raw ".#darwinConfigurations.$mac_host.config.skein" \
+    --apply 's: builtins.concatStringsSep " " ((if s.development then [ "development" ] else [ ]) ++ (if s.ai.enable then [ "ai" ] else [ ]) ++ s.ai.clients)' 2>/dev/null)"
+}
+
+# The plugins that tmux.conf declares and that are not there.
+mac_missing_tmux_plugins() {
+  local plugin
+  sed -n "s/^set -g @plugin '[^/]*\/\(.*\)'.*/\1/p" "$MAC_ROOT/common/.config/tmux/tmux.conf" | while IFS= read -r plugin; do
+    [[ -d $HOME/.config/tmux/plugins/$plugin ]] || printf '%s\n' "$plugin"
+  done
+}
+
+mac_has_brain() {
+  local vault="${BRAIN_DIR:-$HOME/Brain}"
+  [[ -e $vault/.git || -e $vault/INDEX.md ]]
+}
+
+# Sets mac_brain_remote. Never asks: without an answer the vault waits, because an empty one made now would not
+# merge with the real one later. BRAIN_REMOTE=none makes a vault for this Mac only.
+mac_find_brain() {
+  local remote="${BRAIN_REMOTE:-}"
+  [[ -n $remote || ! -s $BRAIN_REMOTE_FILE ]] || remote="$(sed -n 1p "$BRAIN_REMOTE_FILE")"
+  [[ -n $remote ]] || remote="$BRAIN_DEFAULT_REMOTE"
+  if [[ $remote == none ]] || brain_remote_answers "$remote"; then mac_brain_remote="$remote"; else mac_brain_remote=""; fi
+}
+
+# The missing parts, one word per line, in the order they are set up: the theme's hooks write Herdr's config.
+mac_setup_missing() {
+  local plugins="$HOME/.claude/plugins/installed_plugins.json"
+  if mac_chose development && [[ ! -e $HOME/.npmrc ]]; then echo npmrc; fi
+  if [[ ! -s $HOME/.config/skein/current/theme.name ]]; then echo theme; fi
+  if [[ -n "$(mac_missing_tmux_plugins)" ]]; then echo tmux; fi
+  if mac_chose herdr; then
+    [[ -e $HOME/.config/herdr/config.toml ]] || echo herdr-config
+    grep -qs herdr-nvim-nav "$HOME/.config/herdr/plugins.json" || echo herdr-plugin
+  fi
+  if mac_chose development; then
+    [[ -x $HOME/miniconda3/bin/conda ]] || echo miniconda
+    if [[ ! -x $HOME/.local/bin/draft && ! -x $HOME/go/bin/draft ]]; then echo draft; fi
+  fi
+  # the language servers these plugins need come with the development tools
+  if mac_chose ai && mac_chose claude-code && mac_chose development; then
+    { grep -qs gopls-lsp@ "$plugins" && grep -qs typescript-lsp@ "$plugins"; } || echo claude-plugins
+  fi
+  if mac_chose ai && [[ -n $mac_brain_remote ]] && ! mac_has_brain; then echo brain; fi
+}
+
+mac_setup_label() {
+  case "$1" in
+    npmrc) echo "npm's settings in ~/.npmrc, without the token" ;;
+    theme) echo "the first theme, $MAC_FIRST_THEME (downloads Skein's themes; macOS may ask whether your terminal may control System Events)" ;;
+    tmux) echo "Tmux's plugins (from GitHub)" ;;
+    herdr-config) echo "Herdr's config, in the colors of the theme" ;;
+    herdr-plugin) echo "Herdr's plugin for moving between Neovim and its panes (from GitHub, a pinned version)" ;;
+    miniconda) echo "Miniconda, in ~/miniconda3 (from Anaconda, checked against its hash)" ;;
+    draft) echo "draft, in ~/.local/bin (from git.fernandovideira.com)" ;;
+    claude-plugins) echo "Claude Code's plugins for Go and TypeScript (from Anthropic's marketplace)" ;;
+    brain) if [[ $mac_brain_remote == none ]]; then echo "the Brain, a new one for this Mac only"; else echo "the Brain (from $mac_brain_remote)"; fi ;;
+  esac
+}
+
+mac_setup_run() {
+  local tpm="$HOME/.config/tmux/plugins/tpm"
+  case "$1" in
+    npmrc) create_npmrc_template ;;
+    theme) "$HOME/.local/bin/theme" set "$MAC_FIRST_THEME" ;;
+    tmux) { [[ -d $tpm ]] || git clone -q https://github.com/tmux-plugins/tpm "$tpm"; } && "$tpm/scripts/install_plugins.sh" ;;
+    herdr-config) "$HOME/.local/bin/herdr-theme-sync" --no-reload ;;
+    herdr-plugin) install_herdr_plugins ;;
+    miniconda) install_miniconda ;;
+    draft) install_draft ;;
+    claude-plugins) install_lsp_plugins ;;
+    brain) BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
+  esac
+}
+
+# What only the user can do.
+mac_setup_by_hand() {
+  if mac_chose development && secret_pending "$HOME/.npmrc"; then
+    mac_info "for you: put a Gitea token in ~/.npmrc, in the place of $NPM_PLACEHOLDER (only for the @fernandojvideira packages)"
+  fi
+  if [[ -d $MAC_APPS/Spotify.app && ! -e $HOME/.local/state/spicetify-theme-sync/applied ]]; then
+    mac_info "for you: open Spotify once, then run spicetify-theme-sync to give it the theme's colors"
+  fi
+  if mac_chose ai && [[ -z $mac_brain_remote ]] && ! mac_has_brain; then
+    mac_info "for you: log in to Proton Pass (pass-cli login), then run this again to get the Brain."
+    mac_info "         For a Brain on this Mac only: BRAIN_REMOTE=none ./bootstrap.sh"
+  fi
+}
+
+# $1: ask, or list to only show what is missing.
+mac_setup() {
+  local missing part answer="" left
+  mac_title "Outside Nix"
+  if ! mac_read_choices; then
+    mac_warn "this Mac's choices could not be read, so this was not checked"
+    return 0
+  fi
+  if mac_chose ai && ! mac_has_brain; then mac_find_brain; fi
+
+  missing="$(mac_setup_missing)"
+  if [[ -z $missing ]]; then
+    mac_ok "nothing is missing"
+    mac_setup_by_hand
+    return 0
+  fi
+  mac_info "missing, and set up by ./bootstrap.sh after it asks:"
+  for part in $missing; do mac_setup_label "$part"; done | mac_list
+  if [[ $1 != ask ]]; then
+    mac_setup_by_hand
+    return 0
+  fi
+  if ! mac_has_terminal; then
+    mac_info "not offered, because there is no terminal to ask in"
+    return 0
+  fi
+  read -r -p "Set these up now? [y/N] " answer || true
+  case "$answer" in
+    y | Y | yes) ;;
+    *) printf '\n'; mac_info "not set up"; mac_setup_by_hand; return 0 ;;
+  esac
+
+  for part in $missing; do
+    printf '\n'
+    mac_info "$(mac_setup_label "$part")"
+    # This shell is from before the switch, so it does not know the new commands. No input: the answer above
+    # counts for all. The exit code is not used: what counts is what is there afterwards.
+    (
+      export PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:$MAC_RUNNING/sw/bin:$PATH"
+      mac_setup_run "$part"
+    ) </dev/null || true
+  done
+
+  printf '\n'
+  left="$(mac_setup_missing)"
+  for part in $missing; do
+    if printf '%s\n' "$left" | grep -Fxq -- "$part"; then
+      mac_warn "not set up: $(mac_setup_label "$part"). Run this again to retry"
+    else
+      mac_ok "$(mac_setup_label "$part")"
+      MAC_DONE="${MAC_DONE:+$MAC_DONE, }$part was set up"
+    fi
+  done
+  mac_setup_by_hand
+}

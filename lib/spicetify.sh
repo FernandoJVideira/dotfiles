@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+# Linux only: the Mac takes Spicetify from Nix (nix/home.nix).
 # Installs the Spicetify CLI to ~/.spicetify on macOS and Linux (x86_64 everywhere, arm64
 # on macOS), the same prefix the official install script uses and that .zshenv already
 # has on PATH.
 #
-# One installer for every OS, like lib/miniconda.sh: Arch has it in the AUR, Fedora and
+# One installer for every distro, like lib/miniconda.sh: Arch has it in the AUR, Fedora and
 # Terra don't package it, Homebrew has it but would sit next to an existing ~/.spicetify.
 # The release tarball is checked against the SHA256 GitHub publishes for each asset (same
 # origin as the download, so this catches corruption/truncation, not a compromised

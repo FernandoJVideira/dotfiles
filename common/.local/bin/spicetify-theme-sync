@@ -14,7 +14,7 @@
 # Spotify updates undo Spicetify's patch; the next theme switch notices and applies it again.
 #
 # Needs Spotify started at least once (it creates the prefs file Spicetify patches
-# against). Spicetify itself is installed by lib/spicetify.sh. Called by the theme-set
+# against). Spicetify itself comes from Nix on the Mac and from lib/spicetify.sh on Linux. Called by the theme-set
 # hook and at install time; every problem is reported but never fatal to a theme switch.
 set -euo pipefail
 

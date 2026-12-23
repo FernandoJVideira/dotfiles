@@ -35,7 +35,7 @@ check() {
 
 for ai in false true; do
   list="$(names minimal $ai "")"
-  check "minimal, AI $ai" "$list" has kitty neovim hyprspace
+  check "minimal, AI $ai" "$list" has kitty neovim hyprspace spicetify-cli
   check "minimal, AI $ai" "$list" lacks go orbstack steam claude-code herdr t3-code gopls
   list="$(names work-development $ai "")"
   check "work-development, AI $ai" "$list" has kitty go orbstack

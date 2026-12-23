@@ -14,7 +14,7 @@ expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no 
 reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
 
 git clone -q "$ROOT" "$TMP/repo"
-cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/mac-switch.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
+cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/mac-switch.sh" "$ROOT/lib/mac-setup.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
 # shellcheck disable=SC1091 # the same file as below
@@ -358,7 +358,10 @@ run_main() (
   mac_show_plan() { :; }
   mac_install_nix() { echo "asked"; mac_nix=new; }
   mac_preview() { echo "preview"; mac_old="$OLD"; mac_new=new; mac_blockers="${FOUND:-0}"; }
-  mac_switch() { echo "switch"; }
+  mac_switch() { echo "switch"; mac_blockers="${BROKEN:-0}"; }
+  mac_is_running() { [[ $OLD == new || -n ${SWITCHED:-} ]]; }
+  mac_setup() { echo "setup:$1"; }
+  mac_host=mac
   mac_main "$@"
 )
 for option in --check --dry-run; do
@@ -377,6 +380,101 @@ reject "not when the preview found a problem" "switch" "$(OLD=old FOUND=1 BLOCKE
 for option in --check --dry-run; do
   reject "$option never switches" "switch" "$(OLD=old BLOCKERS=0 HAS_NIX=old run_main "$option")"
 done
+
+expect "nothing to switch: the rest is still offered" $'preview\nsetup:ask' "$(BLOCKERS=0 HAS_NIX=old run_main)"
+expect "after a switch too" $'switch\nsetup:ask' "$(OLD=old SWITCHED=1 BLOCKERS=0 HAS_NIX=old run_main)"
+expect "after saying no to the switch it is only listed" $'switch\nsetup:list' "$(OLD=old BLOCKERS=0 HAS_NIX=old run_main)"
+reject "after a failed switch it is not" "setup" "$(OLD=old BROKEN=1 BLOCKERS=0 HAS_NIX=old run_main)"
+for option in --check --dry-run; do
+  expect "$option only lists it" "setup:list" "$(BLOCKERS=0 HAS_NIX=old run_main "$option")"
+done
+reject "without Nix it waits" "setup" "$(BLOCKERS=0 HAS_NIX="" run_main --check)"
+
+# --- what Nix does not do. The parts are stand-ins that leave what the real ones leave, so nothing is downloaded.
+setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using it again is a second run
+  (
+    set -e
+    HOME="$TMP/setup $1"; NPMRC="$HOME/.npmrc"; BRAIN_DIR="$HOME/Brain"; BRAIN_REMOTE_FILE="$HOME/brain-remote"
+    MAC_RUNNING="$TMP/none"; MAC_APPS="$HOME/apps"; MAC_DONE=""; mac_blockers=0; mac_warnings=0; mac_brain_remote=""
+    mkdir -p "$HOME/.local/bin" "$HOME/apps/Spotify.app"
+    made() { [[ ${BROKEN_PART:-} != "$1" ]] || return 1; mkdir -p "$(dirname "$HOME/$2")"; echo "${3:-x}" >"$HOME/$2"; chmod +x "$HOME/$2"; }
+    # shellcheck disable=SC2016 # expanded by the small scripts
+    {
+      printf '#!/bin/bash\n[ -z "$OFFLINE" ] || exit 1\necho "theme $*"\nread -r x && echo "read: $x"\nmkdir -p "$HOME/.config/skein/current"; echo "$2" >"$HOME/.config/skein/current/theme.name"\n' >"$HOME/.local/bin/theme"
+      printf '#!/bin/bash\nmkdir -p "$HOME/.config/herdr"; echo x >"$HOME/.config/herdr/config.toml"\n' >"$HOME/.local/bin/herdr-theme-sync"
+    }
+    chmod +x "$HOME/.local/bin/"*
+    if [[ -n ${OFFLINE:-} ]]; then export OFFLINE; fi
+    git() { # only the clone of Tmux's plugin manager
+      [[ -z ${OFFLINE:-} ]] || return 1
+      mkdir -p "$HOME/.config/tmux/plugins/tpm/scripts"
+      # shellcheck disable=SC2016
+      printf '#!/bin/bash\ncd "$HOME/.config/tmux/plugins" && mkdir -p tmux-resurrect tmux-continuum tmux-sensible\n' >"$HOME/.config/tmux/plugins/tpm/scripts/install_plugins.sh"
+      chmod +x "$HOME/.config/tmux/plugins/tpm/scripts/install_plugins.sh"
+    }
+    install_herdr_plugins() { made herdr .config/herdr/plugins.json herdr-nvim-nav; }
+    install_miniconda() { made miniconda miniconda3/bin/conda; }
+    install_draft() { made draft .local/bin/draft; }
+    install_lsp_plugins() { made claude .claude/plugins/installed_plugins.json "gopls-lsp@x typescript-lsp@x"; }
+    create_brain_vault() { echo "brain from $BRAIN_REMOTE"; made brain Brain/INDEX.md; }
+    brain_remote_answers() { [[ -n ${SSH_WORKS:-} ]]; }
+    mac_has_terminal() { [[ -z ${NO_TERMINAL:-} ]]; }
+    choices="$2"
+    mac_read_choices() { [[ -z ${NO_CHOICES:-} ]] || return 1; mac_setup_choices="$choices"; }
+    printf '%b' "$3" | { mac_setup "${4:-ask}"; mac_summary; } 2>&1
+    echo "home: $(cd "$HOME" && find . -type f -not -path './.local/bin/theme' -not -path '*/herdr-theme-sync' | sort | xargs)."
+  ) || echo "the script stopped"
+}
+everything="development ai claude-code herdr t3-code"
+out="$(SSH_WORKS=1 setup_case all "$everything" '' list)"
+for part in .npmrc "the first theme" "Tmux's plugins" "Herdr's config" "Herdr's plugin" Miniconda "draft, in" "plugins for Go" "the Brain (from"; do
+  expect "a new Mac lists: $part" "$part" "$out"
+done
+expect "listing changes nothing" "home: ." "$out"
+expect "saying no changes nothing" "home: ." "$(SSH_WORKS=1 setup_case all "$everything" 'n\n')"
+expect "no answer means no" "home: ." "$(SSH_WORKS=1 setup_case all "$everything" '')"
+expect "without a terminal it is not offered" "home: ." "$(NO_TERMINAL=1 SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "choices that cannot be read are a warning" "1 warning(s)" "$(NO_CHOICES=1 setup_case all "$everything" 'y\n')"
+out="$(SSH_WORKS=1 setup_case all "$everything" 'y\nstray\n')"
+expect "yes sets the first theme" "theme set $MAC_FIRST_THEME" "$out"
+reject "a part cannot take the next answer" "read: stray" "$out"
+expect "the Brain comes from the server" "brain from $BRAIN_DEFAULT_REMOTE" "$out"
+expect "everything worked" "0 warning(s)" "$out"
+expect "the summary names a part" "miniconda was set up" "$out"
+expect "npm's token is left to the user" "put a Gitea token" "$out"
+expect "and Spotify's first start" "open Spotify once" "$out"
+expect "npm's settings are private" "600" "$(/usr/bin/stat -f %Lp "$TMP/setup all/.npmrc")"
+echo token >"$TMP/setup all/.npmrc"
+out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "a second run finds nothing missing" "nothing is missing" "$out"
+expect "and changes nothing" "Nothing was changed" "$out"
+expect "your own ~/.npmrc stays" "token" "$(cat "$TMP/setup all/.npmrc")"
+rm -r "$TMP/setup all/.config/tmux/plugins/tmux-sensible"
+out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "one missing plugin is noticed" "tmux was set up" "$out"
+reject "and only that part runs" "Miniconda" "$out"
+
+out="$(setup_case waiting "$everything" 'y\n')"
+expect "without a login the Brain waits" "log in to Proton Pass" "$out"
+expect "and no empty one is made" "[]" "[$(ls -d "$TMP/setup waiting/Brain" 2>/dev/null)]"
+expect "a Brain for this Mac only can be asked for" "brain from none" "$(BRAIN_REMOTE=none setup_case waiting "$everything" 'y\n')"
+out="$(BROKEN_PART=miniconda setup_case broken "$everything" 'y\n')"
+expect "a part that fails is a warning" "not set up: Miniconda" "$out"
+expect "and the others go on" "draft was set up" "$out"
+reject "it is not called done" "miniconda was set up" "$out"
+out="$(setup_case broken "$everything" 'y\n')"
+expect "the next run tries it again" "miniconda was set up" "$out"
+reject "and only it" "draft was set up" "$out"
+expect "without a network the theme is a warning" "not set up: the first theme" "$(OFFLINE=1 setup_case offline "" 'y\n')"
+
+out="$(setup_case small "" 'y\n')"
+expect "every choice gets a theme and Tmux's plugins" "theme was set up, tmux was set up" "$out"
+for part in npmrc Herdr Miniconda "draft, in" Claude Brain; do reject "without the choice: no $part" "$part" "$out"; done
+out="$(SSH_WORKS=1 setup_case ai "ai claude-code" 'n\n')"
+expect "AI without development: the Brain" "the Brain (from" "$out"
+reject "but no plugins without their language servers" "plugins for Go" "$out"
+reject "AI off: no Brain" "Brain" "$(SSH_WORKS=1 setup_case aioff "development claude-code" 'n\n')"
+expect "the choices are read from the Flake" "development" "$(mac_read_choices; echo "$mac_setup_choices")"
 
 # --- the switch: two small systems whose activate scripts work on a folder here. sudo, nix and launchctl are
 # stand-ins, so the Mac itself is never touched.
