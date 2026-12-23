@@ -19,6 +19,11 @@ source "$MAC_ROOT/lib/claude.sh"
 
 MAC_FIRST_THEME=gruvbox-classic
 
+# The last version 2 of Affinity Photo. Homebrew has disabled its cask, and version 3 needs another licence. Not a
+# Nix package either: a build stops when a download is gone, and this one can disappear. The hash is Homebrew's.
+MAC_AFFINITY_URL="https://affinity-update.s3.amazonaws.com/mac2/retail/Affinity%20Photo%202%20Affinity%20Store%203782.zip"
+MAC_AFFINITY_SHA256=8ea03dfac76cebe9eeceef996ac585813b47624217c3f23e6921cbd9580a0788
+
 mac_setup_choices="" # this Mac's choices, as words: development ai claude-code herdr
 mac_brain_remote=""  # where the Brain comes from; empty when it does not answer
 
@@ -69,6 +74,26 @@ mac_install_miniconda() {
   rm -f "$note"
   return "$result"
 }
+
+# The app is unpacked and checked beside its place, so an interrupted install never looks like a finished one. The
+# trap also runs on Ctrl-C.
+mac_install_affinity() (
+  partial="$MAC_APPS/.affinity-photo.partial"
+  trap 'rm -rf "${partial:?}"' EXIT
+  rm -rf "${partial:?}"
+  mkdir "$partial" || exit 1
+  if ! curl -fL --progress-bar -o "$partial/app.zip" "$MAC_AFFINITY_URL"; then
+    mac_info "the download did not work"
+  elif [[ "$(shasum -a 256 "$partial/app.zip" | cut -d' ' -f1)" != "$MAC_AFFINITY_SHA256" ]]; then
+    mac_info "the download is not the file this setup was tested with, so it was not installed"
+  elif ! ditto -xk "$partial/app.zip" "$partial" || ! codesign --verify --deep --strict "$partial/Affinity Photo 2.app"; then
+    mac_info "the app could not be unpacked, or its signature is not valid"
+  elif mv -n "$partial/Affinity Photo 2.app" "$MAC_APPS/"; then
+    exit 0
+  fi
+  mac_info "You can also download version 2 from your account at https://store.serif.com/account/"
+  exit 1
+)
 
 # Starts the Proton Pass service again (nix/proton-pass.nix), which logs in with the token from the Keychain, and
 # waits until it answers. launchd can hold a service back for 30 seconds after a failed start.
@@ -135,6 +160,7 @@ mac_setup_missing() {
   if mac_chose development; then
     [[ -x $HOME/miniconda3/bin/conda ]] || echo miniconda
     if [[ ! -x $HOME/.local/bin/draft && ! -x $HOME/go/bin/draft ]]; then echo draft; fi
+    [[ -e "$MAC_APPS/Affinity Photo 2.app" ]] || echo affinity
   fi
   # the language servers these plugins need come with the development tools
   if mac_chose ai && mac_chose claude-code && mac_chose development; then
@@ -153,6 +179,7 @@ mac_setup_label() {
     herdr-plugin) echo "Herdr's plugin for moving between Neovim and its panes (from GitHub, a pinned version)" ;;
     miniconda) echo "Miniconda, in ~/miniconda3 (from Anaconda, checked against its hash)" ;;
     draft) echo "draft, in ~/.local/bin (from git.fernandovideira.com)" ;;
+    affinity) echo "Affinity Photo 2 (from Affinity, 0.8 GB, checked against its hash; needs your licence)" ;;
     claude-plugins) echo "Claude Code's plugins for Go and TypeScript (from Anthropic's marketplace)" ;;
     brain)
       case "$mac_brain_remote" in
@@ -174,6 +201,7 @@ mac_setup_run() {
     herdr-plugin) install_herdr_plugins ;;
     miniconda) mac_install_miniconda ;;
     draft) install_draft ;;
+    affinity) mac_install_affinity ;;
     claude-plugins) install_lsp_plugins ;;
     brain) [[ -z $mac_brain_remote ]] || BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
   esac

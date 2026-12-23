@@ -431,6 +431,7 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
     install_herdr_plugins() { made herdr .config/herdr/plugins.json herdr-nvim-nav; }
     install_miniconda() { made miniconda miniconda3/bin/conda; }
     install_draft() { made draft .local/bin/draft; }
+    mac_install_affinity() { made affinity "apps/Affinity Photo 2.app/x"; }
     install_lsp_plugins() { made claude .claude/plugins/installed_plugins.json "gopls-lsp@x typescript-lsp@x"; }
     create_brain_vault() { echo "brain from $BRAIN_REMOTE"; made brain Brain/INDEX.md; }
     brain_remote_answers() { [[ -n ${SSH_WORKS:-} ]] && ssh_agent_answers; }
@@ -460,7 +461,7 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
 }
 everything="development ai claude-code herdr t3-code"
 out="$(SSH_WORKS=1 setup_case all "$everything" '' list)"
-for part in .npmrc "the first theme" "Tmux's plugins" "Herdr's config" "Herdr's plugin" Miniconda "draft, in" "plugins for Go" "the Brain (from"; do
+for part in .npmrc "the first theme" "Tmux's plugins" "Herdr's config" "Herdr's plugin" Miniconda "draft, in" "Affinity Photo 2" "plugins for Go" "the Brain (from"; do
   expect "a new Mac lists: $part" "$part" "$out"
 done
 expect "listing changes nothing" "home: ." "$out"
@@ -563,12 +564,44 @@ reject "with its history it is" "the Brain (from" "$(SSH_WORKS=1 setup_case half
 
 out="$(setup_case small "" 'y\n')"
 expect "every choice gets a theme and Tmux's plugins" "theme was set up, tmux was set up" "$out"
-for part in npmrc Herdr Miniconda "draft, in" Claude Brain; do reject "without the choice: no $part" "$part" "$out"; done
+for part in npmrc Herdr Miniconda "draft, in" Affinity Claude Brain; do reject "without the choice: no $part" "$part" "$out"; done
 out="$(SSH_WORKS=1 setup_case ai "ai claude-code" 'n\n')"
 expect "AI without development: the Brain" "the Brain (from" "$out"
 reject "but no plugins without their language servers" "plugins for Go" "$out"
 reject "AI off: no Brain" "Brain" "$(SSH_WORKS=1 setup_case aioff "development claude-code" 'n\n')"
 expect "the choices are read from the Flake" "development" "$(mac_read_choices; echo "$mac_setup_choices")"
+
+# --- Affinity Photo 2: a small signed app in a zip stands for the download
+affinity="$TMP/affinity"
+mkdir -p "$affinity/src/Affinity Photo 2.app/Contents/MacOS"
+cp /usr/bin/true "$affinity/src/Affinity Photo 2.app/Contents/MacOS/x"
+printf '<plist version="1.0"><dict><key>CFBundleExecutable</key><string>x</string><key>CFBundleIdentifier</key><string>x</string></dict></plist>' >"$affinity/src/Affinity Photo 2.app/Contents/Info.plist"
+codesign -f -s - "$affinity/src/Affinity Photo 2.app" 2>/dev/null
+ditto -ck "$affinity/src" "$affinity/good.zip"
+echo changed >>"$affinity/src/Affinity Photo 2.app/Contents/Info.plist"
+ditto -ck "$affinity/src" "$affinity/changed.zip"
+affinity_case() { # APPS ZIP [HASH]; ends with what is in the folder of the apps
+  (
+    MAC_APPS="$affinity/$1"; mkdir -p "$MAC_APPS"
+    MAC_AFFINITY_URL="file://$affinity/$2.zip"
+    MAC_AFFINITY_SHA256="${3:-$(sha "$affinity/$2.zip" 2>/dev/null)}"
+    mac_install_affinity 2>&1 && echo "installed"
+    echo "apps: $(ls -A "$MAC_APPS")."
+  )
+}
+out="$(affinity_case new good)"
+expect "Affinity is installed" "installed" "$out"
+expect "and only the app is left" "apps: Affinity Photo 2.app." "$out"
+out="$(affinity_case hash good wrong)"
+expect "another file is refused" "not the file this setup was tested with" "$out"
+expect "and nothing stays" "apps: ." "$out"
+expect "it says where else to get it" "from your account" "$out"
+expect "no network leaves nothing" "apps: ." "$(affinity_case offline none x)"
+out="$(affinity_case changed changed)"
+expect "a broken signature is refused" "its signature is not valid" "$out"
+expect "and that app does not stay" "apps: ." "$out"
+mkdir -p "$affinity/half/.affinity-photo.partial/old"
+expect "what an interrupted install left is replaced" "apps: Affinity Photo 2.app." "$(affinity_case half good)"
 
 # --- the switch: two small systems whose activate scripts work on a folder here. sudo, nix and launchctl are
 # stand-ins, so the Mac itself is never touched.

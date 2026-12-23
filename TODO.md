@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.32.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12, 2.13 and
-2.31 until the virtual Mac tries them.
+**Next step: 2.17.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12, 2.13, 2.31
+and 2.32 until the virtual Mac tries them.
 
 ## How to use this list
 
@@ -136,8 +136,9 @@ and shell work as before.
   with it, and `nix/mac.nix` pins the server's key. Built and tested with a stand-in Keychain and service; missing: a
   switch that puts the pinned key on this Mac, and a real first login, in 2.18
 - [ ] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
-  its cask, so a new Mac cannot install it, and that stops the switch before the dotfiles are linked. Find a way for
-  a new Mac to go on without it, and say where to download it. Needed before 2.18
+  its cask, which would stop the switch on a new Mac. The bootstrap installs it after the switch, from Affinity's
+  server and checked against its hash; when that fails, the rest goes on. Missing: the owner's
+  `brew uninstall --cask affinity-photo` and the first install by the bootstrap. Needed before 2.18
 
 ### Tests, first in a disposable virtual Mac (3.7)
 

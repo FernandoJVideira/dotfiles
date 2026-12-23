@@ -43,9 +43,8 @@ in
       # Chat
       "whatsapp"
     ]
+    # Affinity Photo 2 is not here, because Homebrew has disabled it: lib/mac-setup.sh installs it.
     ++ lib.optionals skein.development [
-      # Professional image editing software
-      "affinity-photo"
       # Free app that makes your Internet safer
       "cloudflare-warp"
       # App to write, plan, collaborate, and get organised
