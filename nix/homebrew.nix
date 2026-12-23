@@ -82,6 +82,8 @@ in
       "displaylink"
       # Web browser
       "google-chrome@dev"
+      # Web browser built on WebKit (Search)
+      "search-browser"
       # Desktop automation application (the theme picker popup)
       "hammerspoon"
       # VPN client focusing on security

@@ -4,7 +4,7 @@ Every step from here to the two final products: a macOS bootstrap script and one
 How to keep this list: `AGENTS.md`.
 
 **Next step: 2.28**, then the rest of 2.18 in the virtual Mac. 1.15 stays open until an update brings newer Nix versions,
-2.11, 2.12, 2.13 and 2.31 until the virtual Mac has tried them, and 2.17 until its guide is in the repository.
+2.11, 2.12 and 2.31 until the virtual Mac has tried them, and 2.17 until its guide is in the repository.
 
 ## How to use this list
 
@@ -124,17 +124,17 @@ and shell work as before.
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2).
   It lists what is missing and asks once; Spicetify comes from Nix instead, and `upd` updates `draft`. Built and
   tested with stand-ins; Nix's Spicetify is active on this Mac; the real downloads
-  worked in the virtual Mac. Missing: the Brain there, in 2.18, and a first `spicetify-theme-sync --force` on this Mac,
+  worked in the virtual Mac. So did the Brain. Missing: a first `spicetify-theme-sync --force` on this Mac,
   after which `~/.spicetify` can go
 - [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
   finished, and the next run offers to finish it or go back; a stopped run says what was done and what was not; a
   second run at the same time stops. Built and tested with stand-in switches that are killed halfway; a real
   interruption is still to be tried, in 2.22
-- [ ] 2.13 Proton Pass login without the token reaching a log or the store (3.6). The Brain waits for it (2.31). A new
+- [x] 2.13 Proton Pass login without the token reaching a log or the store (3.6). The Brain waits for it (2.31). A new
   Mac also does not know the Gitea server's SSH host key yet, and the Brain's check never asks, so handle that too.
   The bootstrap asks for the token after the switch and keeps it in the login Keychain, the agent's service logs in
   with it, and `nix/mac.nix` pins the server's key. Built and tested with a stand-in Keychain and service; the pinned key
-  is active on this Mac; missing: a real first login, in 2.18
+  is active on this Mac. A real first login worked in the virtual Mac, and the Brain came in the same run
 - [x] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
   its cask, which would stop the switch on a new Mac. The bootstrap installs it after the switch, from Affinity's
   server and checked against its hash; when that fails, the rest goes on. Done on this Mac
@@ -158,6 +158,8 @@ and shell work as before.
   - [x] SketchyBar starts again when it came up before its config was linked, as on every new Mac
   - [ ] The Dock's apps in their order, where only the installed ones are added, and the icon style. A switch in the
     virtual Mac set both. Missing: seeing them there after a new login
+  - [ ] Search, the browser, comes from Homebrew. Installed in the virtual Mac. Missing: Homebrew taking over the copy
+    that was installed by hand on this Mac **(ask)**
   - [x] Reeder: the bootstrap opens its App Store page when it is missing. Not through Homebrew, because without a
     login to the App Store the switch would hang, and with it every other App Store app has to be listed too
   - [ ] The switch on this Mac **(ask)**
@@ -166,15 +168,16 @@ and shell work as before.
   app that fails is a warning. All apps, links and services are there, and a dry run from a new terminal finds nothing
   to change. The script now also starts Hyprspace and Hammerspoon for the first time, and waits for macOS's permission
   before it sets the wallpaper. Kitty cannot open there: it needs hardware OpenGL, and a virtual Mac only has the
-  software kind, so Apple's Terminal is used. Missing: those two in a real run, Proton Pass and the Brain, and one run on an
-  untouched copy without help
+  software kind, so Apple's Terminal is used. The login to Proton Pass and the Brain worked. Missing: those two
+  apps in a real run, and one run on an untouched copy without help
 - [x] 2.20 Declining the switch changes nothing
 - [x] 2.21 An approved switch, and a second run after it. In the virtual Mac the second run found nothing to change
 - [ ] 2.22 An interruption, and the recovery from it. In the virtual Mac two switches failed halfway, and the next run
   noticed it and continued. Missing: a switch that is stopped from outside, and going back
 - [ ] 2.23 Backup and rollback, by really using them
 - [ ] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one
-- [ ] 2.25 No credentials in logs, the repository or the store
+- [x] 2.25 No credentials in logs, the repository or the store. Checked in the virtual Mac after the real login: no
+  Proton Pass token and no private key in the logs, the home folder's settings, the process list or `/nix/store`
 - [ ] 2.26 No doubled Homebrew apps, no unasked background process
 - [ ] 2.33 A virtual Mac with its own Homebrew and a few of the apps: take it over with `skein.takeOverHomebrew`, check
   that the apps stay, and go back

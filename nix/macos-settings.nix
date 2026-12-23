@@ -37,7 +37,7 @@ let
     "164" = "65535 65535 0"; # dictation
   };
   # The Dock's apps, in order. One that is not installed is left out, until a switch finds it. Reeder is
-  # from the App Store (lib/mac-setup.sh opens its page), and Search is not from Nix or Homebrew: install it yourself.
+  # from the App Store; lib/mac-setup.sh opens its page.
   nixApps = "${config.users.users.${config.system.primaryUser}.home}/Applications/Home Manager Apps";
   dockApps = [
     "/Applications/Search.app"
