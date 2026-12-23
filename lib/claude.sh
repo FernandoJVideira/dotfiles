@@ -232,6 +232,20 @@ install_skill_overrides() {
     && mv "$tmp" "$settings" && log "Claude skills: overlapping third-party skills listed by name only."
 }
 
+# Settings that keep a new session small (see "What loads every session" in docs/brain.md), merged from
+# common/.claude/startup-settings.json. The repo's value wins on a rerun, so change it there; denied
+# tools are added to the machine's own list, and every other setting is left alone.
+install_startup_settings() {
+  local settings="$HOME/.claude/settings.json" new="${DOTFILES_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/common/.claude/startup-settings.json" tmp
+  [[ -f $new && -f $settings ]] || return 0
+  tmp="$(mktemp)"
+  jq --slurpfile new "$new" '
+    (.permissions.deny // []) as $deny
+    | . * $new[0]
+    | .permissions.deny = ($deny + ($new[0].permissions.deny - $deny))' "$settings" >"$tmp" \
+    && mv "$tmp" "$settings" && log "Claude startup: Artifact and claude.ai connectors off, conversations compacted at 200k tokens."
+}
+
 # RTK (https://github.com/rtk-ai/rtk) shrinks the output of git, go, ls and other commands before Claude
 # reads it. Pinned to one release and checked against that release's checksums, and only the Apache-2.0
 # "rtk-oss" build: not the RTK Proxy daemon (it would sit in the middle of the API traffic), and its

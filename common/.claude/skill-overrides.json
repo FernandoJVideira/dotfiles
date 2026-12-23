@@ -1,1 +1,21 @@
-{}
+{
+  "android-widget-builder": "name-only",
+  "brand-guide": "name-only",
+  "built-in-browser": "name-only",
+  "chrome-browser": "name-only",
+  "claude-api": "name-only",
+  "computer-use": "name-only",
+  "dataviz": "name-only",
+  "deep-research": "name-only",
+  "design-taste-frontend": "name-only",
+  "docs": "name-only",
+  "docx": "name-only",
+  "google-workspace": "name-only",
+  "import-memory": "name-only",
+  "iphone-widget-builder": "name-only",
+  "morning": "name-only",
+  "pdf": "name-only",
+  "pptx": "name-only",
+  "skill-creator": "name-only",
+  "xlsx": "name-only"
+}

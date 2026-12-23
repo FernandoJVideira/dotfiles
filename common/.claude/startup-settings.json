@@ -1,0 +1,14 @@
+{
+  "enableArtifact": false,
+  "disableClaudeAiConnectors": true,
+  "autoCompactWindow": 200000,
+  "permissions": {
+    "deny": [
+      "ScheduleWakeup"
+    ]
+  },
+  "enabledPlugins": {
+    "design@synced": false,
+    "cowork-plugin-management@synced": false
+  }
+}
