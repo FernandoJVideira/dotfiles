@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.10.** 1.15 stays open until an update brings newer Nix versions, and 2.7 and 2.9 until 2.18 tries
+**Next step: 2.11.** 1.15 stays open until an update brings newer Nix versions, and 2.7 and 2.9 until 2.18 tries
 them.
 
 ## How to use this list
@@ -113,7 +113,8 @@ and shell work as before.
 - [x] 2.8 Clone the repository when missing, and never touch local changes (3.2)
 - [ ] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6). Built and tested with a stand-in
   installer; the real one, with Lix handed over as a local file, is still to be tried, in 2.18
-- [ ] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6)
+- [x] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6). The dry run lists them;
+  2.11 is the first to use it, and 2.23 tries it for real
 - [ ] 2.11 Ask, switch, verify, and print the way back. Restore the recorded system if the switch fails (3.5)
 - [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
   the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's

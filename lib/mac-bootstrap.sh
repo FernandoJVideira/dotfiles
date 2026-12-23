@@ -23,6 +23,9 @@ MAC_LIX_VERSION=2.95.2
 MAC_LIX_INSTALLER_SHA256=3c71fdcfeddac8fa075b626b6e0ddd9ba73af930e47b4fa027e22c7279f596ae
 MAC_LIX_SHA256=e913209b741e4633acc8cd16e28c395163b5064f8f3211877baaab42d7372f1d
 
+# shellcheck source=lib/mac-backup.sh
+source "$MAC_ROOT/lib/mac-backup.sh"
+
 mac_blockers=0
 mac_warnings=0
 mac_nix=""
@@ -475,6 +478,7 @@ mac_preview() {
     mac_warn "the switch would stop at these files, which Nix did not create. They have to be moved aside first:"
     printf '%s\n' "$conflicts" | mac_list
   fi
+  [[ $old == "$mac_new" ]] || mac_show_backup "$conflicts"
 
   if [[ "$(mac_eval skein.development --json)" == true ]]; then mac_show_zed; fi
 

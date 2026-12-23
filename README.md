@@ -69,6 +69,7 @@ There are four profiles: `minimal`, `work-development`, `hybrid` (work and games
 
 - **A new dotfile** needs `git add` and a switch before its link exists, because Nix only sees files that Git knows about. Editing an existing one needs neither.
 - **Your own files are not overwritten.** When one is where a link should go, the switch stops and names it.
+- **Backups.** The dry run lists the files that will be saved before a switch: the ones in the way and the ones a switch edits. They go to `~/.local/state/dotfiles`, which will also hold the commands to go back. The five newest backups are kept, plus any that holds a file moved out of the way. `bootstrap.sh` does not switch yet, so nothing is saved so far.
 - **`~/.ssh/config`** stays yours. A switch only adds the line that makes it read `~/.ssh/config.d`, after saving a copy.
 - **Homebrew** keeps the apps that work better from there. A switch refuses to run while something is installed that `nix/homebrew.nix` does not list.
 - **Dank Mono** is a paid font, so it is never committed or put in `/nix/store`. A switch copies it from the ignored `fonts/` folder.

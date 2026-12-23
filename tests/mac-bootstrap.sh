@@ -14,7 +14,7 @@ expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no 
 reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
 
 git clone -q "$ROOT" "$TMP/repo"
-cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
+cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
 # shellcheck disable=SC1091 # the same file as below
@@ -26,6 +26,7 @@ mkdir "$TMP/home"
 # shellcheck source=lib/mac-bootstrap.sh
 source "$TMP/repo/lib/mac-bootstrap.sh"
 HOME="$TMP/home"
+MAC_STATE="$HOME/.local/state/dotfiles" # set from the real home when the file was sourced
 
 # --- the checkout
 expect "clean checkout" "no local changes" "$(mac_check_repo)"
@@ -109,6 +110,105 @@ expect "Zed: an empty file is not saved" "nothing was saved" "$(zed zed_save_set
 expect "Zed: the repository keeps its settings" '"cursor_blink": false' "$(cat "$zed_repo")"
 cp "$TMP/zed.clean" "$zed_repo"
 
+# --- the backup before a switch. Every case has its own home; /etc is a folder there, and sudo a stand-in.
+new_case() {
+  HOME="$TMP/backup $1"; MAC_STATE="$HOME/.local/state/dotfiles"; etc="$TMP/etc $1"; mac_backup_dir=""
+  mkdir -p "$HOME/.claude" "$HOME/.config/my app" "$etc"
+  echo '{"mine":1}' >"$HOME/.claude/settings.json"
+  echo app >"$HOME/.config/my app/a file"
+  ln -s /nowhere "$HOME/.config/dangling"
+  echo shells >"$etc/shells"
+  conflicts="$etc/shells"$'\n'"$HOME/.config/my app/a file"$'\n'"$HOME/.config/dangling"
+}
+count_backups() { mac_backups | wc -l | tr -d ' '; }
+backup_tests() (
+  sudo() { "$@"; }
+  mac_run_nix() { echo "nix $*"; }
+
+  new_case dry
+  out="$(mac_show_backup "$conflicts")"
+  expect "dry run lists the files in the way" "my app/a file" "$out"
+  expect "dry run lists the files a switch edits" ".claude/settings.json" "$out"
+  expect "dry run saves nothing" "[]" "[$(ls -d "$HOME/.local" 2>/dev/null)]"
+
+  new_case full
+  out="$(mac_backup "$conflicts" /nix/store/old-system 2>&1)"
+  mac_backup_dir="$(mac_backups)"
+  expect "the running system is kept from cleanup" "nix build --out-link $MAC_STATE/previous-system /nix/store/old-system" "$out"
+  expect "the way back is written down" "--set /nix/store/old-system && sudo /nix/store/old-system/activate" "$(cat "$MAC_STATE/go-back.txt")"
+  expect "and names the saved files" "$mac_backup_dir/restore.txt" "$(cat "$MAC_STATE/go-back.txt")"
+  expect "only the user can open the backups" "700" "$(/usr/bin/stat -f %Lp "$MAC_STATE/backups")"
+  expect "a name with spaces is saved" "app" "$(cat "$mac_backup_dir/home/.config/my app/a file")"
+  expect "a link is saved as a link" "/nowhere" "$(readlink "$mac_backup_dir/home/.config/dangling")"
+  expect "a system file is saved" "shells" "$(cat "$mac_backup_dir/system$etc/shells")"
+  expect "an edited file is saved" '{"mine":1}' "$(cat "$mac_backup_dir/home/.claude/settings.json")"
+  expect "saving moves nothing" "app shells" "$(cat "$HOME/.config/my app/a file" "$etc/shells" | xargs)"
+
+  mac_move_aside || { echo "FAIL  moving aside"; failed=1; }
+  expect "the files are out of the way" "[]" "[$(ls -d "$HOME/.config/my app/a file" "$etc/shells" 2>/dev/null)]"
+  expect "a system file gets nix-darwin's name" "shells" "$(cat "$etc/shells.before-nix-darwin")"
+  expect "an edited file stays" '{"mine":1}' "$(cat "$HOME/.claude/settings.json")"
+  mac_move_aside && echo "ok    moving aside twice is harmless" || { echo "FAIL  moving aside twice"; failed=1; }
+  # what a switch that failed halfway leaves: links to its own files
+  ln -s /nix/store/x-home-manager-files/a "$HOME/.config/my app/a file"
+  ln -s /etc/static/shells "$etc/shells"
+  echo "new" >"$HOME/.config/dangling"
+  mac_put_back || { echo "FAIL  putting back"; failed=1; }
+  expect "the files are back" "app shells" "$(cat "$HOME/.config/my app/a file" "$etc/shells" | xargs)"
+  expect "a file that is there again is left alone" "new" "$(cat "$HOME/.config/dangling")"
+  expect "the backup still has them" "app" "$(cat "$mac_backup_dir/home/.config/my app/a file")"
+
+  # the commands in restore.txt, really run
+  mac_move_aside || true
+  sed -n 's/^  //p' "$mac_backup_dir/restore.txt" >"$TMP/restore.sh"
+  # shellcheck disable=SC1091
+  source "$TMP/restore.sh"
+  expect "the commands in restore.txt work" "app shells" "$(cat "$HOME/.config/my app/a file" "$etc/shells" | xargs)"
+
+  new_case occupied
+  echo older >"$etc/shells.before-nix-darwin"
+  mac_backup "$conflicts" "" >/dev/null
+  expect "an older .before-nix-darwin file stops the move" "exists already" "$(mac_move_aside 2>&1 || echo stopped)"
+  expect "and is not overwritten" "older" "$(cat "$etc/shells.before-nix-darwin")"
+
+  new_case failing
+  out="$(cp() { return 1; }; mac_backup "$conflicts" /nix/store/old-system 2>&1 || echo stopped)"
+  expect "a failed copy stops" "Could not save a copy of" "$out"
+  expect "with an error" "stopped" "$out"
+  expect "and is not a backup" "0" "$(count_backups)"
+  reject "before the system is recorded" "previous-system" "$out"
+  expect "the files are still there" "app shells" "$(cat "$HOME/.config/my app/a file" "$etc/shells" | xargs)"
+  out="$(cp() { command cp "$@" && echo x >>"${*: -1}"; }; mac_backup "$etc/shells" "" 2>&1 || echo stopped)"
+  expect "a copy that differs stops too" "stopped" "$out"
+  mac_backup "$conflicts" "" >/dev/null
+  expect "the next backup clears unfinished ones" "[]" "[$(find "$MAC_STATE/backups" -name '*.partial')]"
+  expect "without a system before it, the way back is the uninstaller" "darwin-uninstaller" "$(cat "$MAC_STATE/go-back.txt")"
+
+  new_case small
+  mac_backup "" "" >/dev/null
+  mac_backup "" "" >/dev/null
+  expect "nothing changed: no second backup" "1" "$(count_backups)"
+  expect "and the dry run says so" "same as in the last backup" "$(mac_show_backup "")"
+  echo '{"mine":2}' >"$HOME/.claude/settings.json"
+  mac_backup "" "" >/dev/null
+  expect "a change makes a new one" "2" "$(count_backups)"
+  for day in 1 2 3 4 5 6; do mkdir -p "$MAC_STATE/backups/2020-01-0$day-120000/home"; done
+  echo "$HOME/x" >"$MAC_STATE/backups/2020-01-01-120000/in-the-way"
+  mac_prune_backups
+  out="$(mac_backups)"
+  expect "the newest $MAC_KEEP_BACKUPS copies stay, and the one with moved files" "$((MAC_KEEP_BACKUPS + 1))" "$(count_backups)"
+  expect "moved files are never deleted" "2020-01-01" "$out"
+  reject "the oldest copies are" "2020-01-03" "$out"
+  expect "the newest copies are not" "2020-01-04" "$out"
+
+  new_case empty
+  rm "$HOME/.claude/settings.json"
+  mac_backup "" "" >/dev/null
+  expect "nothing to save: no backup" "0" "$(count_backups)"
+  exit "$failed"
+)
+backup_tests || failed=1
+
 # --- plan without Nix
 expect "plan without Nix installs it" "Install Lix" "$(mac_show_plan)"
 reject "nothing is linked outside the switch" "Link the dotfiles" "$(mac_show_plan)"
@@ -157,6 +257,8 @@ reject "identical hook is not in the way" "$HOME/.claude/hooks/brain-end.sh" "$o
 expect "own skill with the same name is in the way" "$HOME/.claude/skills/teacher/SKILL.md" "$out"
 expect "own theme template is in the way" "$HOME/.config/skein/themed/macos-colors.sh.tpl" "$out"
 expect "flake check runs" "nix flake check" "$out"
+expect "the backup is announced" "saved, then moved out of the way" "$out"
+expect "but nothing is saved in a dry run" "[]" "[$(ls -d "$MAC_STATE" 2>/dev/null)]"
 expect "file in Home Manager's way" "$HOME/.config/git/config" "$out"
 
 # shellcheck disable=SC2016
