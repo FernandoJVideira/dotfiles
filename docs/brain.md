@@ -139,9 +139,11 @@ missing from `INDEX.md` and stale `project.yml` remotes.
 | Prompt hook | nothing unless notes changed, then under 400 bytes | `brain-prompt.sh`: one line naming the changed notes (`INDEX.md`, `knowledge/`, `profile/`, the current project's) |
 | `coordinator` skill | about 2k tokens | was 6.4k: the workflow and prompt templates now load only on "implement" |
 | Skill listing | names plus descriptions | `common/.claude/skill-overrides.json` lists overlapping third-party skills by name only; `humanizer` is invoked by hand |
+| Built-in tools and connectors | about 18k tokens saved | `common/.claude/startup-settings.json` turns off Artifact (about 13k) and the claude.ai connectors (about 5k), and compacts conversations at 200k tokens. Never deny `ToolSearch`: every deferred tool would then load at once |
 | Plugin skills | per plugin | not affected by `skillOverrides`: turn plugins you don't use for coding off in `/plugin`, and the claude.ai ones in its settings |
 
-Measure with `/context`, `/skill-doctor` and `/usage`.
+Measure with `claude -p "ok" --output-format json` (the `usage` block); `/context` reads low. `/skill-doctor` and
+`/usage` help find the cause.
 
 ## Code intelligence
 
@@ -169,7 +171,7 @@ To take it out, delete the `PreToolUse` entry ending in `rtk hook claude` from `
 ## Files
 
 `common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` tests them). `lib/claude.sh` creates the vault, merges the
-hooks and the skill overrides into `~/.claude/settings.json` (leaving Herdr's hook alone) and holds
+hooks, the skill overrides and the startup settings into `~/.claude/settings.json` (leaving Herdr's hook alone) and holds
 `install_rtk`. `common/.claude/skills/coordinator/` the skill: `SKILL.md` (discuss, memory, the gate),
 `references/implement.md` (workflow, caps, prompts), `memory.md`, `oversight.md`, `frontend.md`, `nuxt.md`.
 `common/.claude/skills/sync/SKILL.md` the `/sync` skill (forced sync of the vault in an open session).
