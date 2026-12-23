@@ -14,7 +14,7 @@ expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no 
 reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
 
 git clone -q "$ROOT" "$TMP/repo"
-cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
+cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/mac-switch.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
 # shellcheck disable=SC1091 # the same file as below
@@ -349,6 +349,7 @@ expect "and reported" "Lix was installed" "$out"
 expect "and leaves no download either" "left: ." "$out"
 
 # which options may install: the parts around it are replaced, so only the order and the conditions are tested
+OLD=new # the running system; the same as the built one, so there is nothing to switch
 run_main() (
   mac_check_machine() { mac_blockers="$BLOCKERS"; }
   mac_check_tools() { mac_nix="$HAS_NIX"; }
@@ -356,7 +357,8 @@ run_main() (
   mac_check_host() { echo "host:${mac_nix:-none}"; }
   mac_show_plan() { :; }
   mac_install_nix() { echo "asked"; mac_nix=new; }
-  mac_preview() { echo "preview"; }
+  mac_preview() { echo "preview"; mac_old="$OLD"; mac_new=new; mac_blockers="${FOUND:-0}"; }
+  mac_switch() { echo "switch"; }
   mac_main "$@"
 )
 for option in --check --dry-run; do
@@ -368,6 +370,105 @@ reject "not when there is a problem" "asked" "$(BLOCKERS=1 HAS_NIX="" run_main)"
 out="$(BLOCKERS=0 HAS_NIX=old run_main)"
 reject "not when Nix is there" "asked" "$out"
 expect "but the preview is made" "preview" "$out"
+reject "nothing to switch when the system is the same" "switch" "$out"
+expect "a new system is offered" $'preview\nswitch' "$(OLD=old BLOCKERS=0 HAS_NIX=old run_main)"
+expect "also on a new Mac" $'preview\nswitch' "$(OLD="" BLOCKERS=0 HAS_NIX=old run_main)"
+reject "not when the preview found a problem" "switch" "$(OLD=old FOUND=1 BLOCKERS=0 HAS_NIX=old run_main)"
+for option in --check --dry-run; do
+  reject "$option never switches" "switch" "$(OLD=old BLOCKERS=0 HAS_NIX=old run_main "$option")"
+done
+
+# --- the switch: two small systems whose activate scripts work on a folder here. sudo, nix and launchctl are
+# stand-ins, so the Mac itself is never touched.
+switch_case() { # NAME ANSWERS [new Mac], then the settings the case needs in the environment
+  (
+    set -e
+    dir="$TMP/switch $1"
+    HOME="$dir/home"; MAC_STATE="$HOME/.local/state/dotfiles"; MAC_PROFILE="$dir/profile"; MAC_RUNNING="$dir/running"
+    MAC_BREW="$dir/bin/brew"; MAC_DONE=""; mac_blockers=0; mac_warnings=0; mac_backup_dir=""
+    mkdir -p "$HOME/.claude" "$dir/bin" "$dir/old" "$dir/new" "$dir/files"
+    echo mine | tee "$HOME/.claude/settings.json" >"$HOME/a file"
+    echo managed >"$dir/files/a file"
+    # shellcheck disable=SC2016 # expanded by the small scripts
+    {
+      # what nix-darwin does: the running system changes last, and only when everything worked
+      printf '#!/bin/bash\necho "activating new"\nln -sfn "%s/files/a file" "%s/a file"\n[ -z "$FAIL" ] || { ln -sfn "/nix/store/x-home-manager-files/a file" "%s/a file"; exit 1; }\nln -sfn "%s/new" "%s/running"\n' "$dir" "$HOME" "$HOME" "$dir" "$dir" >"$dir/new/activate"
+      printf '#!/bin/bash\necho "activating old"\n[ -z "$FAIL_BACK" ] || exit 1\nrm "%s/a file"\nln -sfn "%s/old" "%s/running"\n' "$HOME" "$dir" "$dir" >"$dir/old/activate"
+      printf '#!/bin/bash\nln -sfn "$4" "$2"\n' >"$dir/bin/nix-env"
+      printf '#!/bin/bash\necho "one"\n' >"$dir/bin/brew"
+    }
+    chmod +x "$dir"/*/activate "$dir/bin/"*
+    mac_nix="$dir/bin/nix"; mac_new="$dir/new"; mac_old=""
+    if [[ -z ${3:-} ]]; then mac_old="$dir/old"; ln -s "$dir/old" "$MAC_PROFILE"; ln -s "$dir/old" "$MAC_RUNNING"; fi
+    if [[ -n ${NO_BREW:-} ]]; then MAC_BREW="$TMP/none"; fi
+    mac_has_terminal() { [[ -z ${NO_TERMINAL:-} ]]; }
+    sudo() {
+      [[ $1 == -v ]] && { [[ -z ${NO_SUDO:-} ]]; return; }
+      [[ $1 != -H ]] || shift
+      "$@"
+    }
+    mac_run_nix() { [[ $1 != build || -z ${NO_BACKUP:-} ]]; }
+    mac_find_nix() { :; }
+    sleep() { :; }
+    launchctl() { [[ $2 != *stopped* ]]; }
+    mac_part() { if [[ $2 == home-manager-files ]]; then echo "$dir/files"; fi; }
+    mac_services() { printf 'org.good (system)\norg.%s (your user)\n' "${SERVICE:-fine}"; }
+    mac_casks() { printf 'one\n%s\n' "${CASK:-one}" | sort -u; }
+    if [[ -n ${NO_MOVE:-} ]]; then mac_move_aside() { return 1; }; fi
+    printf '%b' "$2" | { mac_switch "$mac_old" "$HOME/a file"; mac_summary || true; } 2>&1
+    echo "running: $(basename "$(readlink "$MAC_RUNNING")"), profile: $(basename "$(readlink "$MAC_PROFILE")")"
+    echo "file: $(cat "$HOME/a file")"
+    echo "state: $(find "$MAC_STATE" -mindepth 1 -maxdepth 1 2>/dev/null)"
+  ) || echo "the script stopped"
+}
+untouched=$'running: old, profile: old\nfile: mine\nstate: '
+out="$(switch_case no 'n\n')"
+expect "saying no switches nothing" "$untouched" "$out"
+expect "and saves nothing" "state: ." "$out."
+expect "and says so" "Nothing was changed" "$out"
+expect "no answer means no" "$untouched" "$(switch_case none '')"
+out="$(NO_TERMINAL=1 switch_case noterm 'y\n')"
+expect "without a terminal it is not offered" "no terminal to ask in" "$out"
+expect "and nothing is switched" "$untouched" "$out"
+expect "without the password nothing is switched" "$untouched" "$(NO_SUDO=1 switch_case nosudo 'y\n')"
+out="$(NO_BACKUP=1 switch_case nobackup 'y\n')"
+expect "a failed backup stops" "the backup failed" "$out"
+expect "before anything is moved" $'running: old, profile: old\nfile: mine' "$out"
+out="$(NO_MOVE=1 switch_case nomove 'y\n')"
+expect "a file that cannot be moved stops" "nothing was switched" "$out"
+expect "with everything in place" $'running: old, profile: old\nfile: mine' "$out"
+
+out="$(switch_case yes 'y\n')"
+expect "yes switches" $'running: new, profile: new\nfile: managed' "$out"
+expect "the running system is checked" "it is the one running" "$out"
+expect "the links are checked" "the dotfiles are linked" "$out"
+expect "the services are checked" "the background services are loaded" "$out"
+expect "the apps are checked" "the Homebrew apps are installed" "$out"
+expect "the way back is named" "go-back.txt" "$out"
+expect "the summary says what happened" "this Mac was switched" "$out"
+expect "your own file is in the backup" "mine" "$(cat "$TMP/switch yes/home/.local/state/dotfiles/backups/"*"/home/a file")"
+out="$(SERVICE=stopped CASK=two switch_case parts 'y\n')"
+expect "a service that is not loaded is named" "org.stopped (your user)" "$out"
+expect "an app that is not installed is named" "          two" "$out"
+
+out="$(FAIL=1 switch_case back 'y\n\n')"
+expect "after a failure, Enter goes back" "activating old" "$out"
+expect "to the old system, with your file" $'running: old, profile: old\nfile: mine' "$out"
+expect "and it counts as a problem" "1 problem(s)" "$out"
+out="$(FAIL=1 switch_case stay 'y\nn\n')"
+reject "saying no does not go back" "activating old" "$out"
+expect "and names the way back" "go-back.txt" "$out"
+out="$(FAIL=1 FAIL_BACK=1 switch_case stuck 'y\ny\n')"
+expect "going back can fail too" "going back failed too" "$out"
+reject "and is not called a success" "active again" "$out"
+
+out="$(NO_BREW=1 switch_case new 'y\n' new)"
+expect "a new Mac switches" "running: new, profile: new" "$out"
+expect "and hears about the missing Homebrew" "Homebrew is missing" "$out"
+out="$(FAIL=1 switch_case newfail 'y\n' new)"
+reject "a new Mac has nothing to go back to" "activating old" "$out"
+expect "but is told to run it again" "run this again" "$out"
+expect "and gets its file back" "file: mine" "$out"
 
 ln -s "$(readlink "$MAC_RUNNING")" "$TMP/running"
 ln -s /nix/store "$TMP/profile"

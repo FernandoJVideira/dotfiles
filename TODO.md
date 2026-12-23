@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.11.** 1.15 stays open until an update brings newer Nix versions, and 2.7 and 2.9 until 2.18 tries
-them.
+**Next step: 2.31.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9 and 2.11 until the
+virtual Mac tries them.
 
 ## How to use this list
 
@@ -115,7 +115,12 @@ and shell work as before.
   installer; the real one, with Lix handed over as a local file, is still to be tried, in 2.18
 - [x] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6). The dry run lists them;
   2.11 is the first to use it, and 2.23 tries it for real
-- [ ] 2.11 Ask, switch, verify, and print the way back. Restore the recorded system if the switch fails (3.5)
+- [ ] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
+  (3.5). Built and tested with small stand-in systems; a real switch, failure and way back are still to be tried, in
+  2.21 to 2.23
+- [ ] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
+  its cask, so a new Mac cannot install it, and that stops the switch before the dotfiles are linked. Find a way for
+  a new Mac to go on without it, and say where to download it. Needed before 2.18
 - [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
   the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2)

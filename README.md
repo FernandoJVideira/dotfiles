@@ -32,7 +32,7 @@ Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/nobar
 ./bootstrap.sh
 ```
 
-On the Mac it only checks and previews for now (see macOS below). On Linux it checks `/etc/os-release`: Nobara (or anything else `ID_LIKE=fedora`) goes to `linux/nobara/install.sh`, everything else to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
+On the Mac it checks, previews, and asks before it changes anything (see macOS below). On Linux it checks `/etc/os-release`: Nobara (or anything else `ID_LIKE=fedora`) goes to `linux/nobara/install.sh`, everything else to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
 
 ## macOS
 
@@ -46,7 +46,7 @@ sudo darwin-rebuild switch --rollback    # the way back
 
 To update, run `upd`. It upgrades Homebrew's apps, moves the Flake's inputs to their newest commits (`upd nixpkgs-unstable` moves only that one) and ends with the dry run, so you see the changes before you switch. The versions are recorded in `flake.lock`: commit it when the new system works, or run `git checkout flake.lock` to drop the update.
 
-`./bootstrap.sh --check` only checks, without building. Without an option it first asks to install what is missing, Apple's Command Line Tools (git) and Lix (Nix), then does the dry run. Lix comes in the version pinned in `lib/mac-bootstrap.sh`, and both downloaded files must match the hashes stored there. Installing a new Mac from nothing is not finished: the script says which steps are missing, and [TODO.md](TODO.md) tracks them.
+`./bootstrap.sh --check` only checks, without building. Without an option it first asks to install what is missing, Apple's Command Line Tools (git) and Lix (Nix), then shows the same preview and asks before it switches to it. Afterwards it checks the new system, and if the switch fails it offers to go back to the old one. Lix comes in the version pinned in `lib/mac-bootstrap.sh`, and both downloaded files must match the hashes stored there. Installing a new Mac from nothing is not finished: the script says which steps are missing, and [TODO.md](TODO.md) tracks them.
 
 On a new Mac, which has no git to clone with, download only `bootstrap.sh` and run it: it gets the tools, asks where the repository goes, clones it and continues from there. A repository that is already there is used as it is, never updated.
 
@@ -68,8 +68,8 @@ bash bootstrap.sh
 There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. Turning it off takes those out again and leaves the rest of that file, your other files and the agent apps alone.
 
 - **A new dotfile** needs `git add` and a switch before its link exists, because Nix only sees files that Git knows about. Editing an existing one needs neither.
-- **Your own files are not overwritten.** When one is where a link should go, the switch stops and names it.
-- **Backups.** The dry run lists the files that will be saved before a switch: the ones in the way and the ones a switch edits. They go to `~/.local/state/dotfiles`, which will also hold the commands to go back. The five newest backups are kept, plus any that holds a file moved out of the way. `bootstrap.sh` does not switch yet, so nothing is saved so far.
+- **Your own files are not overwritten.** When one is where a link should go, `darwin-rebuild` stops and names it. `./bootstrap.sh` moves it into the backup, after you approve the switch.
+- **Backups.** The dry run lists the files that will be saved before a switch: the ones in the way and the ones a switch edits. They go to `~/.local/state/dotfiles`, and `go-back.txt` there has the commands to go back. The five newest backups are kept, plus any that holds a file moved out of the way. Only a switch through `./bootstrap.sh` saves them, not `darwin-rebuild`.
 - **`~/.ssh/config`** stays yours. A switch only adds the line that makes it read `~/.ssh/config.d`, after saving a copy.
 - **Homebrew** keeps the apps that work better from there. A switch refuses to run while something is installed that `nix/homebrew.nix` does not list.
 - **Dank Mono** is a paid font, so it is never committed or put in `/nix/store`. A switch copies it from the ignored `fonts/` folder.

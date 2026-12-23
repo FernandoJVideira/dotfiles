@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The Mac setup, once bootstrap.sh has the Command Line Tools and the repository. Without an option it asks
-# before it installs Lix on a Mac that has no Nix (mac_install_nix). Everything else only looks and reports:
-# --check builds nothing, and --dry-run builds the configuration, which only adds files to /nix/store.
+# before it installs Lix on a Mac that has no Nix (mac_install_nix) and before it switches (lib/mac-switch.sh).
+# Everything else only looks and reports: --check builds nothing, and --dry-run builds the configuration, which
+# only adds files to /nix/store.
 #
 # What gets installed is declared in flake.nix and nix/, not here.
 # Runs on the bash 3.2 that macOS ships, because a new Mac has nothing newer.
@@ -25,12 +26,16 @@ MAC_LIX_SHA256=e913209b741e4633acc8cd16e28c395163b5064f8f3211877baaab42d7372f1d
 
 # shellcheck source=lib/mac-backup.sh
 source "$MAC_ROOT/lib/mac-backup.sh"
+# shellcheck source=lib/mac-switch.sh
+source "$MAC_ROOT/lib/mac-switch.sh"
 
 mac_blockers=0
 mac_warnings=0
 mac_nix=""
 mac_host=""
 mac_new=""
+mac_old=""       # the running system; empty when nix-darwin does not manage this Mac yet
+mac_conflicts="" # files in the way of a switch, one per line
 
 mac_title() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 mac_ok()    { printf '  \033[32mok\033[0m    %s\n' "$*"; }
@@ -399,6 +404,20 @@ mac_home_conflicts() {
   done < <(cd "$files/" && find . \( -type l -o -type f \) -not -name .keep | sort)
 }
 
+# The Homebrew apps that system $1 declares.
+mac_casks() {
+  local brewfile
+  brewfile="$(mac_part "$1" Brewfile)"
+  [[ -z $brewfile ]] || sed -n 's/^cask "\([^"]*\)".*/\1/p' "$brewfile"
+}
+
+# The ones of list $1 that are not installed.
+mac_missing_casks() {
+  local installed
+  installed="$("$MAC_BREW" list --cask -1)"
+  comm -13 <(printf '%s\n' "$installed" | sort) <(printf '%s\n' "$1" | sort)
+}
+
 # Declared apps whose .app is already there without Homebrew having installed it. $1: the casks to install.
 mac_app_conflicts() {
   local app
@@ -427,7 +446,7 @@ mac_show_zed() {
 # The exact commands behind the approval and the way back. $1: the running system, empty on a new Mac.
 mac_show_commands() {
   mac_title "What approving would run, and the way back"
-  mac_info "switch:   sudo $mac_new/sw/bin/darwin-rebuild switch --flake $MAC_ROOT#$mac_host"
+  mac_info "switch:   sudo nix-env -p $MAC_PROFILE --set $mac_new && sudo $mac_new/activate"
   if [[ -n $1 ]]; then
     mac_info "rollback: sudo nix-env -p $MAC_PROFILE --set $1 && sudo $1/activate"
     mac_info "A rollback does not reinstall or remove Homebrew apps."
@@ -438,7 +457,7 @@ mac_show_commands() {
 }
 
 mac_preview() {
-  local old="" brewfile wanted installed extra rc conflicts
+  local old="" brewfile wanted extra rc conflicts
   mac_title "Building (nothing is activated)"
   if (cd "$MAC_ROOT" && mac_run_nix flake check --no-build --no-write-lock-file) >/dev/null 2>&1; then
     mac_ok "nix flake check"
@@ -453,6 +472,7 @@ mac_preview() {
   fi
   mac_ok "$mac_new"
   if [[ -e $MAC_RUNNING/darwin-version ]]; then old="$(readlink "$MAC_RUNNING")"; fi
+  mac_old="$old"
   if [[ $old == "$mac_new" ]]; then
     mac_ok "this is the system already running"
   else
@@ -474,8 +494,9 @@ mac_preview() {
   mac_title "Files managed by Nix (additions and removals)"
   mac_list_changes "$(mac_etc_files "$old"; mac_home_files "$old")" "$(mac_etc_files "$mac_new"; mac_home_files "$mac_new")"
   conflicts="$(mac_etc_conflicts; mac_home_conflicts)"
+  mac_conflicts="$conflicts"
   if [[ -n $conflicts ]]; then
-    mac_warn "the switch would stop at these files, which Nix did not create. They have to be moved aside first:"
+    mac_warn "Nix did not create these files, so darwin-rebuild would stop at them. bootstrap.sh moves them aside when you approve the switch:"
     printf '%s\n' "$conflicts" | mac_list
   fi
   [[ $old == "$mac_new" ]] || mac_show_backup "$conflicts"
@@ -488,7 +509,7 @@ mac_preview() {
     mac_info "none declared"
     return 0
   fi
-  wanted="$(sed -n 's/^cask "\([^"]*\)".*/\1/p' "$brewfile")"
+  wanted="$(mac_casks "$mac_new")"
   extra="$(comm -12 <(printf '%s\n' "$wanted" | sort -u) <(mac_packages "$mac_new" | sed 's/-[0-9].*//' | sort -u))"
   if [[ -n $extra ]]; then
     mac_warn "declared twice, in Nix and in Homebrew:"
@@ -499,15 +520,14 @@ mac_preview() {
     printf '%s\n' "$wanted" | mac_list
     return 0
   fi
-  installed="$("$MAC_BREW" list --cask -1)"
-  extra="$(comm -13 <(printf '%s\n' "$installed" | sort) <(printf '%s\n' "$wanted" | sort))"
+  extra="$(mac_missing_casks "$wanted")"
   if [[ -n $extra ]]; then
     mac_info "to install:"
     printf '%s\n' "$extra" | mac_list
     if ! conflicts="$(mac_app_conflicts "$extra" 2>/dev/null)"; then
       mac_warn "Homebrew could not describe these, so they were not compared with the apps you already have"
     elif [[ -n $conflicts ]]; then
-      mac_warn "already installed some other way, so Homebrew would refuse to install them:"
+      mac_block "already installed some other way, so Homebrew would refuse and the switch would stop halfway. Remove these apps (their settings stay):"
       printf '%s\n' "$conflicts" | mac_list
     fi
   else
@@ -549,8 +569,8 @@ Sets this Mac up from the Flake in this repository (nix-darwin and Home Manager)
   --help        this text
 
 Needs: an Apple silicon Mac with macOS $MAC_SUPPORTED_MAJOR, an administrator account and a network connection.
-Without an option it asks to install what is missing, Apple's Command Line Tools and Lix (Nix), then does a dry run.
-The part that switches is not written yet.
+Without an option it asks to install what is missing, Apple's Command Line Tools and Lix (Nix), shows what would
+change, and asks before it switches to it. After a switch, $MAC_STATE/go-back.txt has the way back.
 EOF
 }
 
@@ -593,6 +613,9 @@ mac_main() {
       mac_info "not possible without Nix: the build needs it"
     elif (( mac_blockers == 0 )); then
       mac_preview
+      if [[ $mode == setup ]] && (( mac_blockers == 0 )) && [[ $mac_old != "$mac_new" ]]; then
+        mac_switch "$mac_old" "$mac_conflicts"
+      fi
     fi
   fi
   mac_summary
