@@ -158,6 +158,36 @@ Its most useful habit here is cutting the same point said twice in different wor
 plain `humanizer`, not the `anthropic-skills:humanizer` your account also syncs: that one is the
 older upstream version without this fork's changes.
 
+## ponytail: less code, nothing important cut
+
+| Say | Effect |
+|---|---|
+| `/ponytail`, "be lazy", "simplest solution" | The smallest change that fully solves the task, for the rest of the session |
+| `/ponytail lite` | Builds what you asked, and names the smaller option in one line |
+| `/ponytail ultra` | Also pushes back on parts of the request the need doesn't justify |
+| "stop ponytail", "normal mode" | Back to normal |
+| `/ponytail-review` | Reviews the uncommitted change, or the branch, PR or files you name |
+| `/ponytail-audit` | Ranks a repo's (or a folder's) problems and says what to fix first |
+
+Both reports number their findings, so you can answer "fix 2 and 5". Neither changes code.
+
+Inside the coordinator you don't call them: it plans with `ponytail`, every worker runs it before
+writing code, medium and large tasks end with a `ponytail-review` worker whose findings the
+coordinator checks before sending them back, and asking it for an audit runs `ponytail-audit` in a
+read-only worker. The findings you pick become the plan when you say to implement.
+
+## grill-me: get your plan interviewed
+
+| Say | Effect |
+|---|---|
+| `/grill-me` | Claude interviews you about a plan, decision or idea until nothing is left assumed |
+
+It asks in rounds: every question that can be asked now, numbered, each with its recommended answer
+worded so "yes" accepts it. Your answers unlock the next round. Facts it can look up (files, tools) it
+finds itself; the decisions stay yours. It does nothing until you confirm you're done. `grill-me` is
+the entry point (model invocation off, so it only runs when you type it) and calls `grilling`, which
+holds the rules. From Matt Pocock's [skills](https://github.com/mattpocock/skills), unchanged.
+
 ## When a skill doesn't show up
 
 1. Start a new session. Skills load at session start.

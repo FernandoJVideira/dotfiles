@@ -53,6 +53,11 @@ Three phases. **Discuss is the default**, and everything in it happens in your o
   what exists, and even "we should add X". You read code, weigh options, recommend, and log the
   decisions. **No agent is spawned, no file is edited.** A request that only mentions code is not a
   go-ahead. If you cannot tell whether the user wants it built now, ask in one line.
+  One exception: when the user asks for an audit ("audit the repo", "what should we fix", "find
+  bloat", `/ponytail-audit`), spawn one `worker` (`model: "sonnet"`) that changes no files, invokes
+  the `ponytail-audit` skill on the part they named (the whole repo by default) and returns its report
+  unchanged. Relay the report; it is numbered so the user can say "fix 2 and 5", and the findings
+  they pick become the plan's slices once they say to implement.
 - **Plan:** when the user says to implement ("implement", "build it", "go", "do it", "make the
   change", or any clear instruction to change the code now), read `references/implement.md`, load
   and call `EnterPlanMode` (a deferred tool: `ToolSearch` with `select:EnterPlanMode,ExitPlanMode`),
@@ -132,6 +137,9 @@ only facts. That means you, every Sonnet worker and every Haiku helper.
 - `references/oversight.md`: before you spawn two or more workers, and whenever an agent message or a
   watcher line arrives. Your word is final for them; only the user can overrule you; workers see the
   real code, so they may send you critiques and suggestions.
+- Lean: invoke the `ponytail` skill while planning, every worker invokes it before writing code, and
+  medium and large tasks end with a read-only `ponytail-review` worker (see "Lean slices" and step 5
+  in `implement.md`).
 - Frontend slices: invoke the `vue-ui-design` skill while planning them (see "Frontend slices" in
   `implement.md`). `references/nuxt.md`: for Nuxt projects.
 
