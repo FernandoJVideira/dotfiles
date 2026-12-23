@@ -150,8 +150,20 @@ current_theme() {
   return 0
 }
 
+# The theme whose wallpapers this one uses. A theme of your own can borrow Skein's: put the name of
+# the other theme in ~/.config/skein/themes/<theme>/backgrounds-from.
+backgrounds_theme() {
+  local other=""
+  if [[ -f $USER_THEMES_DIR/$1/backgrounds-from ]]; then
+    read -r other <"$USER_THEMES_DIR/$1/backgrounds-from" || true # false without a final newline
+  fi
+  [[ $other == */* || $other == .* ]] && other=""
+  printf '%s\n' "${other:-$1}"
+}
+
 fetch_backgrounds() {
-  local name=$1
+  local name
+  name=$(backgrounds_theme "$1")
   [[ -d $THEMES_DIR/$name ]] || return 0
   [[ -d $THEMES_DIR/$name/backgrounds ]] && return 0
   git -C "$SKEIN_ROOT" sparse-checkout add "/themes/$name/backgrounds/" >/dev/null 2>&1 ||
@@ -280,7 +292,7 @@ run_hooks() {
 }
 
 set_theme() {
-  local name
+  local name borrowed
   name=$(normalize "$1")
   [[ -n $name && $name != .* && $name != */* ]] || die "invalid theme name: $1"
   ensure_repo
@@ -294,6 +306,11 @@ set_theme() {
   mkdir -p "$NEXT_THEME_DIR"
   [[ -d $THEMES_DIR/$name ]] && cp -R "$THEMES_DIR/$name/." "$NEXT_THEME_DIR/"
   [[ -d $USER_THEMES_DIR/$name ]] && cp -RL "$USER_THEMES_DIR/$name/." "$NEXT_THEME_DIR/" # -L: files, not links into /nix/store
+  borrowed=$(backgrounds_theme "$name")
+  if [[ $borrowed != "$name" && -d $THEMES_DIR/$borrowed/backgrounds ]]; then
+    rm -rf "$NEXT_THEME_DIR/backgrounds"
+    cp -R "$THEMES_DIR/$borrowed/backgrounds" "$NEXT_THEME_DIR/backgrounds"
+  fi
   [[ -f $NEXT_THEME_DIR/colors.toml ]] || die "theme $name has no colors.toml"
 
   "$BASH5" "$SKEIN_ROOT/libexec/skein-theme-set-templates" || {
@@ -405,8 +422,9 @@ list_backgrounds() {
 
 # Fetch the theme's wallpapers if needed and refresh the copy in the current theme dir.
 prepare_backgrounds() {
-  local name=$1
-  fetch_backgrounds "$name"
+  local name
+  name=$(backgrounds_theme "$1")
+  fetch_backgrounds "$1"
   if [[ -d $THEMES_DIR/$name/backgrounds ]]; then
     rm -rf "$CURRENT_THEME_DIR/backgrounds"
     cp -R "$THEMES_DIR/$name/backgrounds" "$CURRENT_THEME_DIR/backgrounds"
