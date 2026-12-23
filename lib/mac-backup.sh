@@ -162,6 +162,12 @@ mac_move_aside() {
   done 3<"$mac_backup_dir/in-the-way"
 }
 
+# Copies file $1 back from the backup. Beside its place first, so that an interrupted copy never looks like the file.
+mac_return_file() {
+  rm -rf "${1:?}.putting-back"
+  cp -RpP "$mac_backup_dir/$(mac_backup_path "$1")" "$1.putting-back" && mv "$1.putting-back" "$1"
+}
+
 # Puts them back, after a switch that failed. Replaces only a link; a file that is there again is left alone.
 mac_put_back() {
   local file failed=0
@@ -170,7 +176,7 @@ mac_put_back() {
     case "$file" in
       "$HOME"/*)
         if [[ -L $file && "$(readlink "$file")" == /nix/store/*-home-manager-files/* ]]; then rm "$file"; fi
-        [[ -e $file || -L $file ]] || cp -RpP "$mac_backup_dir/$(mac_backup_path "$file")" "$file" || failed=1
+        [[ -e $file || -L $file ]] || mac_return_file "$file" || failed=1
         ;;
       *)
         [[ -e $file.before-nix-darwin ]] || continue

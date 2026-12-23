@@ -14,7 +14,7 @@ expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no 
 reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
 
 git clone -q "$ROOT" "$TMP/repo"
-cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/mac-switch.sh" "$ROOT/lib/mac-setup.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
+cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/mac-switch.sh" "$ROOT/lib/mac-setup.sh" "$ROOT/lib/mac-resume.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
 # shellcheck disable=SC1091 # the same file as below
@@ -308,6 +308,7 @@ install_lix() (
   mac_nix=""
   mac_blockers=0
   mkdir -p "$TMP/downloads"
+  mac_downloads=""
   mktemp() { mkdir "$TMP/downloads/lix" && echo "$TMP/downloads/lix"; }
   curl() { # the address is the last argument, the file the one before
     echo "download: ${*: -1}"
@@ -360,6 +361,10 @@ run_main() (
   mac_preview() { echo "preview"; mac_old="$OLD"; mac_new=new; mac_blockers="${FOUND:-0}"; }
   mac_switch() { echo "switch"; mac_blockers="${BROKEN:-0}"; }
   mac_is_running() { [[ $OLD == new || -n ${SWITCHED:-} ]]; }
+  mac_is_settled() { [[ -z ${UNFINISHED:-} ]]; }
+  mac_read_note() { [[ -n ${NOTE:-} ]]; }
+  mac_resume() { echo "resume"; [[ $NOTE == finish ]]; }
+  mac_lock() { echo "lock"; }
   mac_setup() { echo "setup:$1"; }
   mac_host=mac
   mac_main "$@"
@@ -388,6 +393,16 @@ reject "after a failed switch it is not" "setup" "$(OLD=old BROKEN=1 BLOCKERS=0 
 for option in --check --dry-run; do
   expect "$option only lists it" "setup:list" "$(BLOCKERS=0 HAS_NIX=old run_main "$option")"
 done
+expect "an unfinished switch is offered again, also when the system is the same" $'preview\nswitch' "$(UNFINISHED=1 BLOCKERS=0 HAS_NIX=old run_main)"
+expect "and the rest waits for it" "setup:list" "$(UNFINISHED=1 BLOCKERS=0 HAS_NIX=old run_main)"
+expect "an interrupted switch is asked about first" $'resume\npreview' "$(NOTE=finish BLOCKERS=0 HAS_NIX=old run_main)"
+reject "going back ends the run" "preview" "$(NOTE=back BLOCKERS=0 HAS_NIX=old run_main)"
+expect "it is asked with other problems too" "resume" "$(NOTE=back BLOCKERS=1 HAS_NIX=old run_main)"
+for option in --check --dry-run; do
+  out="$(NOTE=finish BLOCKERS=0 HAS_NIX=old run_main "$option")"
+  reject "$option does not ask about it" "resume" "$out"
+  reject "$option takes no lock" "lock" "$out"
+done
 reject "without Nix it waits" "setup" "$(BLOCKERS=0 HAS_NIX="" run_main --check)"
 
 # --- what Nix does not do. The parts are stand-ins that leave what the real ones leave, so nothing is downloaded.
@@ -395,6 +410,7 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
   (
     set -e
     HOME="$TMP/setup $1"; NPMRC="$HOME/.npmrc"; BRAIN_DIR="$HOME/Brain"; BRAIN_REMOTE_FILE="$HOME/brain-remote"
+    MINICONDA_ROOT="$HOME/miniconda3"; MAC_STATE="$HOME/.local/state/dotfiles"
     MAC_RUNNING="$TMP/none"; MAC_APPS="$HOME/apps"; MAC_DONE=""; mac_blockers=0; mac_warnings=0; mac_brain_remote=""
     mkdir -p "$HOME/.local/bin" "$HOME/apps/Spotify.app"
     made() { [[ ${BROKEN_PART:-} != "$1" ]] || return 1; mkdir -p "$(dirname "$HOME/$2")"; echo "${3:-x}" >"$HOME/$2"; chmod +x "$HOME/$2"; }
@@ -405,12 +421,12 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
     }
     chmod +x "$HOME/.local/bin/"*
     if [[ -n ${OFFLINE:-} ]]; then export OFFLINE; fi
-    git() { # only the clone of Tmux's plugin manager
+    git() { # the clone of a Tmux plugin; anything else is the real one
+      if [[ $1 != clone ]]; then command git "$@"; return; fi
       [[ -z ${OFFLINE:-} ]] || return 1
-      mkdir -p "$HOME/.config/tmux/plugins/tpm/scripts"
-      # shellcheck disable=SC2016
-      printf '#!/bin/bash\ncd "$HOME/.config/tmux/plugins" && mkdir -p tmux-resurrect tmux-continuum tmux-sensible\n' >"$HOME/.config/tmux/plugins/tpm/scripts/install_plugins.sh"
-      chmod +x "$HOME/.config/tmux/plugins/tpm/scripts/install_plugins.sh"
+      echo "clone ${*: -2:1}"
+      mkdir "${*: -1}"
+      [[ ${HALF_PLUGIN:-none} != "${*: -1}" && "${*: -1}" != *"${HALF_PLUGIN:-none}" ]] || return 1
     }
     install_herdr_plugins() { made herdr .config/herdr/plugins.json herdr-nvim-nav; }
     install_miniconda() { made miniconda miniconda3/bin/conda; }
@@ -467,6 +483,32 @@ expect "the next run tries it again" "miniconda was set up" "$out"
 reject "and only it" "draft was set up" "$out"
 expect "without a network the theme is a warning" "not set up: the first theme" "$(OFFLINE=1 setup_case offline "" 'y\n')"
 
+# parts that were interrupted
+out="$(HALF_PLUGIN=tmux-sensible setup_case halftmux "" 'y\n')"
+expect "half a Tmux plugin does not count" "not set up: Tmux" "$out"
+out="$(setup_case halftmux "" 'y\n')"
+expect "the next run gets that one" "clone https://github.com/tmux-plugins/tmux-sensible" "$out"
+reject "and only that one" "tmux-resurrect" "$out"
+expect "and leaves no half one" "[]" "[$(ls -d "$TMP/setup halftmux/.config/tmux/plugins/".partial-* 2>/dev/null)]"
+mkdir -p "$TMP/setup conda/miniconda3/pkgs" "$TMP/setup conda/.local/state/dotfiles"
+conda() { BROKEN_PART="${1:-}" setup_case conda development 'y\n'; }
+conda miniconda >/dev/null
+expect "a ~/miniconda3 of your own is never deleted" "pkgs" "$(ls "$TMP/setup conda/miniconda3")"
+touch "$TMP/setup conda/.local/state/dotfiles/miniconda-started"
+out="$(conda)"
+expect "what an interrupted install left is removed" "left unfinished" "$out"
+expect "and Miniconda is installed again" "bin" "$(ls "$TMP/setup conda/miniconda3")"
+expect "the note is gone afterwards" "[]" "[$(ls "$TMP/setup conda/.local/state/dotfiles")]"
+touch "$TMP/setup conda/.local/state/dotfiles/miniconda-started"
+expect "with conda in it, it is left to the user" "interrupted near its end" "$(conda)"
+expect "and stays" "conda" "$(ls "$TMP/setup conda/miniconda3/bin")"
+mkdir -p "$TMP/setup halfbrain/Brain"
+git -C "$TMP/setup halfbrain/Brain" init -q
+out="$(SSH_WORKS=1 setup_case halfbrain ai 'n\n')"
+expect "a Brain without its history is not finished" "the Brain (from" "$out"
+git -C "$TMP/setup halfbrain/Brain" -c user.name=t -c user.email=t -c commit.gpgsign=false commit -q --allow-empty -m one
+reject "with its history it is" "the Brain (from" "$(SSH_WORKS=1 setup_case halfbrain ai 'n\n')"
+
 out="$(setup_case small "" 'y\n')"
 expect "every choice gets a theme and Tmux's plugins" "theme was set up, tmux was set up" "$out"
 for part in npmrc Herdr Miniconda "draft, in" Claude Brain; do reject "without the choice: no $part" "$part" "$out"; done
@@ -484,20 +526,23 @@ switch_case() { # NAME ANSWERS [new Mac], then the settings the case needs in th
     dir="$TMP/switch $1"
     HOME="$dir/home"; MAC_STATE="$HOME/.local/state/dotfiles"; MAC_PROFILE="$dir/profile"; MAC_RUNNING="$dir/running"
     MAC_BREW="$dir/bin/brew"; MAC_DONE=""; mac_blockers=0; mac_warnings=0; mac_backup_dir=""
-    mkdir -p "$HOME/.claude" "$dir/bin" "$dir/old" "$dir/new" "$dir/files"
-    echo mine | tee "$HOME/.claude/settings.json" >"$HOME/a file"
+    if [[ ! -d $dir ]]; then # the same name again is a second run on the same Mac
+      mkdir -p "$HOME/.claude" "$dir/bin" "$dir/old" "$dir/new/etc" "$dir/files"
+      echo mine | tee "$HOME/.claude/settings.json" >"$HOME/a file"
+      if [[ -z ${3:-} ]]; then ln -s "$dir/old" "$dir/profile"; ln -s "$dir/old" "$dir/running"; fi
+    fi
     echo managed >"$dir/files/a file"
     # shellcheck disable=SC2016 # expanded by the small scripts
     {
       # what nix-darwin does: the running system changes last, and only when everything worked
-      printf '#!/bin/bash\necho "activating new"\nln -sfn "%s/files/a file" "%s/a file"\n[ -z "$FAIL" ] || { ln -sfn "/nix/store/x-home-manager-files/a file" "%s/a file"; exit 1; }\nln -sfn "%s/new" "%s/running"\n' "$dir" "$HOME" "$HOME" "$dir" "$dir" >"$dir/new/activate"
+      printf '#!/bin/bash\necho "activating new"\n[ "$CUT" != early ] || { kill -9 "$SCRIPT"; exit 1; }\nln -sfn "%s/files/a file" "%s/a file"\n[ -z "$FAIL" ] || { ln -sfn "/nix/store/x-home-manager-files/a file" "%s/a file"; exit 1; }\n[ "$CUT" != late ] || { ln -sfn "/nix/store/x-home-manager-files/a file" "%s/a file"; kill -9 "$SCRIPT"; exit 1; }\nln -sfn "%s/new" "%s/running"\n' "$dir" "$HOME" "$HOME" "$HOME" "$dir" "$dir" >"$dir/new/activate"
       printf '#!/bin/bash\necho "activating old"\n[ -z "$FAIL_BACK" ] || exit 1\nrm "%s/a file"\nln -sfn "%s/old" "%s/running"\n' "$HOME" "$dir" "$dir" >"$dir/old/activate"
       printf '#!/bin/bash\nln -sfn "$4" "$2"\n' >"$dir/bin/nix-env"
       printf '#!/bin/bash\necho "one"\n' >"$dir/bin/brew"
     }
     chmod +x "$dir"/*/activate "$dir/bin/"*
     mac_nix="$dir/bin/nix"; mac_new="$dir/new"; mac_old=""
-    if [[ -z ${3:-} ]]; then mac_old="$dir/old"; ln -s "$dir/old" "$MAC_PROFILE"; ln -s "$dir/old" "$MAC_RUNNING"; fi
+    if [[ -z ${3:-} ]]; then mac_old="$dir/old"; fi
     if [[ -n ${NO_BREW:-} ]]; then MAC_BREW="$TMP/none"; fi
     mac_has_terminal() { [[ -z ${NO_TERMINAL:-} ]]; }
     sudo() {
@@ -513,13 +558,22 @@ switch_case() { # NAME ANSWERS [new Mac], then the settings the case needs in th
     mac_services() { printf 'org.good (system)\norg.%s (your user)\n' "${SERVICE:-fine}"; }
     mac_casks() { printf 'one\n%s\n' "${CASK:-one}" | sort -u; }
     if [[ -n ${NO_MOVE:-} ]]; then mac_move_aside() { return 1; }; fi
-    printf '%b' "$2" | { mac_switch "$mac_old" "$HOME/a file"; mac_summary || true; } 2>&1
+    printf '%b' "$2" | {
+      SCRIPT="$(sh -c 'echo "$PPID"')"; export SCRIPT
+      if ! mac_read_note; then
+        mac_switch "$mac_old" "$HOME/a file"
+      elif mac_resume; then
+        mac_switch "$mac_note_old" "$(mac_home_conflicts)"
+      fi
+      mac_summary || true
+    } 2>&1 || true
     echo "running: $(basename "$(readlink "$MAC_RUNNING")"), profile: $(basename "$(readlink "$MAC_PROFILE")")"
-    echo "file: $(cat "$HOME/a file")"
+    echo "file: $(cat "$HOME/a file" 2>/dev/null || echo moved)"
+    echo "note: $(ls "$MAC_STATE/switch-started" 2>/dev/null)."
     echo "state: $(find "$MAC_STATE" -mindepth 1 -maxdepth 1 2>/dev/null)"
-  ) || echo "the script stopped"
+  ) 2>/dev/null || echo "the script stopped"
 }
-untouched=$'running: old, profile: old\nfile: mine\nstate: '
+untouched=$'running: old, profile: old\nfile: mine\nnote: .\nstate: '
 out="$(switch_case no 'n\n')"
 expect "saying no switches nothing" "$untouched" "$out"
 expect "and saves nothing" "state: ." "$out."
@@ -544,6 +598,7 @@ expect "the services are checked" "the background services are loaded" "$out"
 expect "the apps are checked" "the Homebrew apps are installed" "$out"
 expect "the way back is named" "go-back.txt" "$out"
 expect "the summary says what happened" "this Mac was switched" "$out"
+expect "a finished switch leaves no note" "note: ." "$out"
 expect "your own file is in the backup" "mine" "$(cat "$TMP/switch yes/home/.local/state/dotfiles/backups/"*"/home/a file")"
 out="$(SERVICE=stopped CASK=two switch_case parts 'y\n')"
 expect "a service that is not loaded is named" "org.stopped (your user)" "$out"
@@ -553,9 +608,11 @@ out="$(FAIL=1 switch_case back 'y\n\n')"
 expect "after a failure, Enter goes back" "activating old" "$out"
 expect "to the old system, with your file" $'running: old, profile: old\nfile: mine' "$out"
 expect "and it counts as a problem" "1 problem(s)" "$out"
+expect "nothing is left to finish" "note: ." "$out"
 out="$(FAIL=1 switch_case stay 'y\nn\n')"
 reject "saying no does not go back" "activating old" "$out"
 expect "and names the way back" "go-back.txt" "$out"
+expect "the next run can still go back" $'running: old, profile: old\nfile: mine\nnote: .' "$(switch_case stay 'b\n')"
 out="$(FAIL=1 FAIL_BACK=1 switch_case stuck 'y\ny\n')"
 expect "going back can fail too" "going back failed too" "$out"
 reject "and is not called a success" "active again" "$out"
@@ -567,6 +624,71 @@ out="$(FAIL=1 switch_case newfail 'y\n' new)"
 reject "a new Mac has nothing to go back to" "activating old" "$out"
 expect "but is told to run it again" "run this again" "$out"
 expect "and gets its file back" "file: mine" "$out"
+
+# --- a switch that is cut off: the script is killed while the new system is being activated
+for cut in early late; do
+  out="$(CUT=$cut switch_case "$cut" 'y\n')"
+  expect "cut off ($cut): the note stays" "switch-started" "$out"
+  reject "and your file is out of the way" "file: mine" "$out"
+  out="$(switch_case "$cut" '\n')"
+  expect "Enter leaves it as it is" "still unfinished" "$out"
+  expect "with the note" "switch-started" "$out"
+  expect "so does having no terminal" "switch-started" "$(NO_TERMINAL=1 switch_case "$cut" '')"
+  out="$(switch_case "$cut" 'f\ny\n')"
+  expect "f finishes it" $'running: new, profile: new\nfile: managed\nnote: .' "$out"
+  expect "the way back is still the system from before" "$cut/old/activate" "$(cat "$TMP/switch $cut/home/.local/state/dotfiles/go-back.txt")"
+  newest="$(find "$TMP/switch $cut/home/.local/state/dotfiles/backups" -mindepth 1 -maxdepth 1 | sort | tail -1)"
+  expect "and the newest backup has your file" "mine" "$(cat "$newest/home/a file")"
+done
+for cut in early2 late2; do
+  CUT=${cut%2} switch_case "$cut" 'y\n' >/dev/null
+  out="$(switch_case "$cut" 'b\n')"
+  expect "cut off (${cut%2}): b goes back" $'running: old, profile: old\nfile: mine\nnote: .' "$out"
+  expect "and says so" "the unfinished switch was undone" "$out"
+done
+out="$(CUT=early switch_case failback 'y\n'; FAIL_BACK=1 switch_case failback 'b\n')"
+expect "going back can fail, and stays possible" "going back did not work" "$out"
+expect "with the note" "switch-started" "${out##*did not work}"
+# macOS activates the profile's system when it starts, without the user's links
+CUT=late switch_case restart 'y\n' >/dev/null
+ln -sfn "$TMP/switch restart/new" "$TMP/switch restart/running"
+expect "after a restart it is still known" "still unfinished" "$(switch_case restart '\n')"
+expect "and can be finished" $'running: new, profile: new\nfile: managed\nnote: .' "$(switch_case restart 'f\ny\n')"
+CUT=late switch_case newcut 'y\n' new >/dev/null
+out="$(switch_case newcut 'y\n' new)"
+expect "a new Mac just continues" "running: new, profile: new" "$out"
+CUT=late switch_case later 'y\n' >/dev/null
+mkdir "$TMP/switch later/third"
+for link in running profile; do ln -sfn "$TMP/switch later/third" "$TMP/switch later/$link"; done
+expect "a darwin-rebuild that finished later settles it" "settled" "$(MAC_STATE="$TMP/switch later/home/.local/state/dotfiles"; MAC_RUNNING="$TMP/switch later/running"; MAC_PROFILE="$TMP/switch later/profile"; mac_is_settled && echo settled)"
+
+# --- one run at a time, and what a stopped one says
+cat >"$TMP/run.sh" <<EOF
+set -euo pipefail
+source "$TMP/repo/lib/mac-bootstrap.sh"
+MAC_STATE="$TMP/lock state"
+mac_check_tools() { mac_nix=""; mac_block "enough"; }
+mac_check_repo() { :; }
+wait_for=\$1; shift
+mac_check_machine() { echo checking; MAC_DONE="Lix was installed"; sleep "\$wait_for"; }
+mac_main "\$@"
+EOF
+/bin/bash "$TMP/run.sh" 5 >"$TMP/first.log" 2>&1 &
+first=$!
+sleep 1
+out="$(/bin/bash "$TMP/run.sh" 0 2>&1)"
+expect "a second run stops" "Another bootstrap.sh is running" "$out"
+reject "before it does anything" "checking" "$out"
+expect "looking is still possible" "checking" "$(/bin/bash "$TMP/run.sh" 0 --check 2>&1)"
+kill -TERM "$first"
+wait "$first" 2>/dev/null
+out="$(cat "$TMP/first.log")"
+expect "a stopped run says what was done" "done:      Lix was installed" "$out"
+expect "and what was not" "not done:  everything after the checks" "$out"
+sleep 5 # the stand-in for a command that was running still has the lock until it ends
+out="$(/bin/bash "$TMP/run.sh" 0 2>&1)"
+expect "then the next one runs" "checking" "$out"
+reject "and one that ends says nothing about stopping" "Stopped before" "$out"
 
 ln -s "$(readlink "$MAC_RUNNING")" "$TMP/running"
 ln -s /nix/store "$TMP/profile"

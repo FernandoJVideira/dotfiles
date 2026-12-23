@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.12.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11 and 2.31 until
-the virtual Mac tries them.
+**Next step: 2.13.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12 and 2.31
+until the virtual Mac tries them.
 
 ## How to use this list
 
@@ -127,7 +127,10 @@ and shell work as before.
   It lists what is missing and asks once; Spicetify comes from Nix instead, and `upd` updates `draft`. Built and
   tested with stand-ins; missing: the owner's switch to Nix's Spicetify, after which `~/.spicetify` can go, and the
   real downloads on a new Mac, in 2.18
-- [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6)
+- [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
+  finished, and the next run offers to finish it or go back; a stopped run says what was done and what was not; a
+  second run at the same time stops. Built and tested with stand-in switches that are killed halfway; a real
+  interruption is still to be tried, in 2.22
 - [ ] 2.13 Proton Pass login without the token reaching a log or the store (3.6). The Brain waits for it (2.31). A new
   Mac also does not know the Gitea server's SSH host key yet, and the Brain's check never asks, so handle that too
 

@@ -27,6 +27,8 @@ MAC_LIX_SHA256=e913209b741e4633acc8cd16e28c395163b5064f8f3211877baaab42d7372f1d
 
 # shellcheck source=lib/mac-backup.sh
 source "$MAC_ROOT/lib/mac-backup.sh"
+# shellcheck source=lib/mac-resume.sh
+source "$MAC_ROOT/lib/mac-resume.sh"
 # shellcheck source=lib/mac-switch.sh
 source "$MAC_ROOT/lib/mac-switch.sh"
 # shellcheck source=lib/mac-setup.sh
@@ -37,7 +39,7 @@ mac_warnings=0
 mac_nix=""
 mac_host=""
 mac_new=""
-mac_old=""       # the running system; empty when nix-darwin does not manage this Mac yet
+mac_old=""       # the system to go back to; empty when nix-darwin does not manage this Mac yet
 mac_conflicts="" # files in the way of a switch, one per line
 
 mac_title() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -110,7 +112,7 @@ mac_check_machine() {
 }
 
 mac_check_tools() {
-  local running profile version
+  local version
   mac_title "Already installed"
 
   if xcode-select -p >/dev/null 2>&1; then
@@ -134,14 +136,15 @@ mac_check_tools() {
 
   if [[ -e $MAC_RUNNING/darwin-version ]]; then
     mac_ok "nix-darwin already manages this Mac ($(readlink "$MAC_PROFILE"))"
-    running="$(readlink "$MAC_RUNNING")"
-    profile="$(cd "$MAC_PROFILE" 2>/dev/null && pwd -P)"
     # darwin-rebuild moves the profile before it activates, so a refused switch leaves the two apart
-    if [[ $running != "$profile" ]]; then
+    if ! mac_read_note && ! mac_is_settled; then
       mac_warn "the last switch did not finish: the running system is not the profile's newest generation"
     fi
   else
     mac_info "nix-darwin: not set up"
+  fi
+  if mac_read_note; then
+    mac_warn "the switch of $mac_note_when did not finish. Without an option, bootstrap.sh continues from there"
   fi
 
   if [[ -x $MAC_BREW ]]; then
@@ -291,7 +294,7 @@ mac_download() {
 
 # Asks, then installs the pinned Lix. Sets mac_nix when it worked; adds a problem when it did not.
 mac_install_nix() {
-  local answer="" dir installer package
+  local answer="" installer package
   mac_title "Install Lix $MAC_LIX_VERSION (Nix)"
   mac_info "Nix builds the configuration in this repository; Lix is the version of Nix used here."
   mac_info "Its installer creates a disk volume for $MAC_NIX_DIR, a group with 32 hidden build users, a background service,"
@@ -308,9 +311,9 @@ mac_install_nix() {
     *) printf '\n'; mac_info "not installed"; return 0 ;;
   esac
 
-  dir="$(mktemp -d)" || { mac_block "could not create a temporary folder"; return 0; }
-  installer="$dir/lix-installer"
-  package="$dir/lix-$MAC_LIX_VERSION-aarch64-darwin.tar.xz"
+  mac_downloads="$(mktemp -d)" || { mac_block "could not create a temporary folder"; return 0; }
+  installer="$mac_downloads/lix-installer"
+  package="$mac_downloads/lix-$MAC_LIX_VERSION-aarch64-darwin.tar.xz"
   # Without --nix-package-url the installer would download Lix itself, unchecked. The exit code is not used:
   # what counts is what is there afterwards.
   if mac_download "https://install.lix.systems/lix/$MAC_LIX_VERSION/lix-installer-aarch64-darwin" "$installer" "$MAC_LIX_INSTALLER_SHA256" &&
@@ -332,8 +335,7 @@ mac_install_nix() {
       mac_block "Lix was not installed. Run this again to retry"
     fi
   fi
-  rm -f "$installer" "$package"
-  rmdir "$dir"
+  mac_remove_downloads
 }
 
 # Prints the lines that differ between two lists, marked + (new) or - (gone).
@@ -479,11 +481,9 @@ mac_preview() {
   mac_ok "$mac_new"
   if [[ -e $MAC_RUNNING/darwin-version ]]; then old="$(readlink "$MAC_RUNNING")"; fi
   mac_old="$old"
-  if [[ $old == "$mac_new" ]]; then
-    mac_ok "this is the system already running"
-  else
-    mac_show_commands "$old"
-  fi
+  if mac_read_note; then mac_old="$mac_note_old"; fi # the running one may be the half-finished one
+  if [[ $old == "$mac_new" ]]; then mac_ok "this is the system already running"; fi
+  if [[ $old != "$mac_new" ]] || ! mac_is_settled; then mac_show_commands "$mac_old"; fi
 
   mac_title "Nix packages (+ added, - removed; an update shows as both)"
   mac_list_changes "$(mac_packages "$old")" "$(mac_packages "$mac_new")"
@@ -505,7 +505,7 @@ mac_preview() {
     mac_warn "Nix did not create these files, so darwin-rebuild would stop at them. bootstrap.sh moves them aside when you approve the switch:"
     printf '%s\n' "$conflicts" | mac_list
   fi
-  [[ $old == "$mac_new" ]] || mac_show_backup "$conflicts"
+  if [[ $old != "$mac_new" ]] || ! mac_is_settled; then mac_show_backup "$conflicts"; fi
 
   if [[ "$(mac_eval skein.development --json)" == true ]]; then mac_show_zed; fi
 
@@ -577,6 +577,8 @@ Sets this Mac up from the Flake in this repository (nix-darwin and Home Manager)
 Needs: an Apple silicon Mac with macOS $MAC_SUPPORTED_MAJOR, an administrator account and a network connection.
 Without an option it asks to install what is missing, Apple's Command Line Tools and Lix (Nix), shows what would
 change, and asks before it switches to it. Then it asks to set up what Nix does not. After a switch, $MAC_STATE/go-back.txt has the way back.
+It can be stopped at any point: run it again to continue. After an interrupted switch it asks whether to finish it or
+go back.
 EOF
 }
 
@@ -597,13 +599,31 @@ mac_main() {
     shift
   done
 
+  # as root nothing is changed, and the lock would be a file the user cannot open
+  if [[ $mode == setup && $EUID != 0 ]]; then
+    mac_lock || return 1
+    mac_left="everything after the checks"
+    trap mac_stopped EXIT
+  fi
+
   mac_check_machine
   mac_check_tools
   mac_check_repo
   mac_check_host
   mac_show_plan
 
+  # also when there are other problems, because going back may be the way out of them
+  if [[ $mode == setup && -n $mac_nix ]] && mac_read_note; then
+    mac_left="the unfinished switch"
+    if ! mac_resume; then
+      trap - EXIT
+      mac_summary
+      return
+    fi
+  fi
+
   if [[ $mode == setup && -z $mac_nix ]]; then
+    mac_left="Lix (Nix), the switch, and what Nix does not set up"
     if (( mac_blockers == 0 )); then
       mac_install_nix
       [[ -z $mac_nix ]] || (( mac_blockers > 0 )) || mac_check_host
@@ -618,8 +638,9 @@ mac_main() {
       mac_title "Preview"
       mac_info "not possible without Nix: the build needs it"
     elif (( mac_blockers == 0 )); then
+      mac_left="the switch, and what Nix does not set up"
       mac_preview
-      if [[ $mode == setup ]] && (( mac_blockers == 0 )) && [[ $mac_old != "$mac_new" ]]; then
+      if [[ $mode == setup ]] && (( mac_blockers == 0 )) && { [[ $mac_old != "$mac_new" ]] || ! mac_is_settled; }; then
         mac_switch "$mac_old" "$mac_conflicts"
       fi
     fi
@@ -630,8 +651,10 @@ mac_main() {
       mac_setup list
     elif (( mac_blockers == 0 )); then
       # after a switch that was declined the parts would find the old system
-      if mac_is_running; then mac_setup ask; else mac_setup list; fi
+      mac_left="what Nix does not set up"
+      if mac_is_running && mac_is_settled; then mac_setup ask; else mac_setup list; fi
     fi
   fi
+  trap - EXIT
   mac_summary
 }

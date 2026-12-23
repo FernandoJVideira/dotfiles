@@ -105,10 +105,13 @@ create_brain_vault() {
 
   # a machine with no vault yet takes the server's copy
   if [[ ! -e $vault/.git && -n $BRAIN_REMOTE ]] && [[ ! -e $vault || -z $(ls -A "$vault" 2>/dev/null) ]]; then
-    if GIT_SSH_COMMAND="$ssh" git clone -q "$BRAIN_REMOTE" "$vault" 2>/dev/null; then
-      log "Cloned the Brain vault from $BRAIN_REMOTE"
+    # beside its place first: a half-made copy would look like notes that were deleted
+    rm -rf "${vault:?}.partial"
+    if GIT_SSH_COMMAND="$ssh" git clone -q "$BRAIN_REMOTE" "$vault.partial" 2>/dev/null; then
+      if [[ -d $vault ]]; then rmdir "$vault"; fi
+      mv "$vault.partial" "$vault" && log "Cloned the Brain vault from $BRAIN_REMOTE"
     else
-      rm -rf "$vault" 2>/dev/null
+      rm -rf "${vault:?}.partial"
     fi
   fi
 

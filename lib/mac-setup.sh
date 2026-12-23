@@ -4,7 +4,7 @@
 # functions as Linux (lib/). What is there is never touched, so with nothing missing it asks and downloads nothing.
 #
 # A new part needs a test in mac_setup_missing, and a line in mac_setup_label and mac_setup_run.
-# shellcheck disable=SC2154 # mac_new, mac_old and mac_host are set in lib/mac-bootstrap.sh
+# shellcheck disable=SC2154,SC2034 # mac_new, mac_old and mac_host are set in lib/mac-bootstrap.sh, mac_left is used in lib/mac-resume.sh
 
 # shellcheck source=lib/secrets.sh
 source "$MAC_ROOT/lib/secrets.sh"
@@ -38,9 +38,43 @@ mac_missing_tmux_plugins() {
   done
 }
 
+# Downloads the plugins that are missing. Each one is complete before it gets its name, so an interrupted download
+# is not mistaken for a plugin; Tmux's own plugin manager does not do that.
+mac_install_tmux_plugins() {
+  local dir="$HOME/.config/tmux/plugins" plugin repo
+  mkdir -p "$dir" || return 1
+  for plugin in $(mac_missing_tmux_plugins); do
+    repo="$(sed -n "s/^set -g @plugin '\\([^/]*\\/$plugin\\)'.*/\\1/p" "$MAC_ROOT/common/.config/tmux/tmux.conf")"
+    rm -rf "${dir:?}/.partial-${plugin:?}"
+    git clone -q --single-branch --recursive "https://github.com/$repo" "$dir/.partial-$plugin" &&
+      mv "$dir/.partial-$plugin" "$dir/$plugin"
+  done
+}
+
+# A folder left by an interrupted install blocks every later one. It is deleted only when the note says that this
+# script started that install, and conda is not in it.
+mac_install_miniconda() {
+  local note="$MAC_STATE/miniconda-started" result=0
+  if [[ -e $note && -d $HOME/miniconda3 && ! -L $HOME/miniconda3 && ! -e $HOME/miniconda3/bin/conda ]]; then
+    mac_info "removing ~/miniconda3, which an interrupted install left unfinished"
+    rm -rf "${HOME:?}/miniconda3"
+  fi
+  if [[ ! -e $HOME/miniconda3 ]]; then
+    if ! mkdir -p "$MAC_STATE" || ! : >"$note"; then return 1; fi
+  fi
+  install_miniconda || result=$?
+  rm -f "$note"
+  return "$result"
+}
+
+# A vault with a history, or one without git, for this Mac only. Git without a history is an unfinished download.
 mac_has_brain() {
   local vault="${BRAIN_DIR:-$HOME/Brain}"
-  [[ -e $vault/.git || -e $vault/INDEX.md ]]
+  if [[ -e $vault/.git ]]; then
+    git -C "$vault" rev-parse -q --verify HEAD >/dev/null 2>&1
+  else
+    [[ -e $vault/INDEX.md ]]
+  fi
 }
 
 # Sets mac_brain_remote. Never asks: without an answer the vault waits, because an empty one made now would not
@@ -88,14 +122,13 @@ mac_setup_label() {
 }
 
 mac_setup_run() {
-  local tpm="$HOME/.config/tmux/plugins/tpm"
   case "$1" in
     npmrc) create_npmrc_template ;;
     theme) "$HOME/.local/bin/theme" set "$MAC_FIRST_THEME" ;;
-    tmux) { [[ -d $tpm ]] || git clone -q https://github.com/tmux-plugins/tpm "$tpm"; } && "$tpm/scripts/install_plugins.sh" ;;
+    tmux) mac_install_tmux_plugins ;;
     herdr-config) "$HOME/.local/bin/herdr-theme-sync" --no-reload ;;
     herdr-plugin) install_herdr_plugins ;;
-    miniconda) install_miniconda ;;
+    miniconda) mac_install_miniconda ;;
     draft) install_draft ;;
     claude-plugins) install_lsp_plugins ;;
     brain) BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
@@ -106,6 +139,10 @@ mac_setup_run() {
 mac_setup_by_hand() {
   if mac_chose development && secret_pending "$HOME/.npmrc"; then
     mac_info "for you: put a Gitea token in ~/.npmrc, in the place of $NPM_PLACEHOLDER (only for the @fernandojvideira packages)"
+  fi
+  if [[ -e $MAC_STATE/miniconda-started && -x $HOME/miniconda3/bin/conda ]]; then
+    mac_info "for you: the install of Miniconda was interrupted near its end. If conda does not work, delete ~/miniconda3"
+    mac_info "         and run this again. If it does, delete $MAC_STATE/miniconda-started"
   fi
   if [[ -d $MAC_APPS/Spotify.app && ! -e $HOME/.local/state/spicetify-theme-sync/applied ]]; then
     mac_info "for you: open Spotify once, then run spicetify-theme-sync to give it the theme's colors"
@@ -148,15 +185,22 @@ mac_setup() {
     *) printf '\n'; mac_info "not set up"; mac_setup_by_hand; return 0 ;;
   esac
 
+  mac_left="${missing//$'\n'/, }"
   for part in $missing; do
     printf '\n'
     mac_info "$(mac_setup_label "$part")"
     # This shell is from before the switch, so it does not know the new commands. No input: the answer above
-    # counts for all. The exit code is not used: what counts is what is there afterwards.
+    # counts for all. The exit code is not used: what counts is what is there afterwards. A part can leave a
+    # program running, which must not keep the lock (9).
     (
       export PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:$MAC_RUNNING/sw/bin:$PATH"
       mac_setup_run "$part"
-    ) </dev/null || true
+    ) </dev/null 9>&- || true
+    left="$(mac_setup_missing)"
+    if ! printf '%s\n' "$left" | grep -Fxq -- "$part"; then
+      mac_left="$(printf '%s\n' "$missing" | sed "1,/^$part\$/d" | paste -s -d , - | sed 's/,/, /g')"
+      MAC_DONE="${MAC_DONE:+$MAC_DONE, }$part was set up"
+    fi
   done
 
   printf '\n'
@@ -166,7 +210,6 @@ mac_setup() {
       mac_warn "not set up: $(mac_setup_label "$part"). Run this again to retry"
     else
       mac_ok "$(mac_setup_label "$part")"
-      MAC_DONE="${MAC_DONE:+$MAC_DONE, }$part was set up"
     fi
   done
   mac_setup_by_hand
