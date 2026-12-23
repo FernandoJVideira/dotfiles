@@ -3,6 +3,19 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# The Mac is set up from the Flake: look, preview, ask, then switch (see lib/mac-bootstrap.sh).
+if [[ "$(uname -s)" == Darwin ]]; then
+  source "$SCRIPT_DIR/lib/mac-bootstrap.sh"
+  mac_main "$@"
+  exit
+fi
+
+if (( $# > 0 )); then
+  echo "Options are only for the Mac; on Linux run ./bootstrap.sh alone." >&2
+  exit 2
+fi
+
 source "$SCRIPT_DIR/lib/secrets.sh"
 export DOTFILES_BOOTSTRAP=1
 
@@ -11,9 +24,6 @@ export DOTFILES_BOOTSTRAP=1
 prompt_for_secrets
 
 case "$(uname -s)" in
-  Darwin)
-    "$SCRIPT_DIR/macos/install.sh"
-    ;;
   Linux)
     # skein or apps: asked once, remembered, and exported for the installer below
     source "$SCRIPT_DIR/lib/profile.sh"

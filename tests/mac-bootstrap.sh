@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Tests for the read-only half of the Mac setup (lib/mac-bootstrap.sh): the situations a healthy Mac never
+# shows. Works on a throwaway home and clone; run it on a Mac that has Nix: tests/mac-bootstrap.sh
+# shellcheck disable=SC2030,SC2031 # the settings changed inside $(...) are meant to stay there
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'rm -rf "$TMP"' EXIT
+failed=0
+
+# expect NAME TEXT OUTPUT / reject NAME TEXT OUTPUT
+expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no \"$2\" in:"; echo "$3"; failed=1; fi; }
+reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
+
+git clone -q "$ROOT" "$TMP/repo"
+cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/symlink.sh" "$TMP/repo/lib/"
+cp -R "$ROOT/nix/" "$TMP/repo/nix/"
+cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
+git -C "$TMP/repo" add -A
+git -C "$TMP/repo" -c user.name=t -c user.email=t -c commit.gpgsign=false commit -qam test 2>/dev/null
+mkdir "$TMP/home"
+# shellcheck source=lib/mac-bootstrap.sh
+source "$TMP/repo/lib/mac-bootstrap.sh"
+set +e # the library turns it on; a failed check here must not end the run
+HOME="$TMP/home"
+
+# --- the checkout
+expect "clean checkout" "no local changes" "$(mac_check_repo)"
+# a file that differs only before its clean filter is not a change
+git -C "$TMP/repo" config filter.zed-ssh.clean "sed '/^LOCAL/d'"
+echo "LOCAL host" >>"$TMP/repo/common/.config/zed/settings.json"
+expect "filtered local data is not a change" "no local changes" "$(mac_check_repo)"
+echo "# edited" >>"$TMP/repo/README.md"
+echo "{ }" >"$TMP/repo/nix/extra.nix"
+fake_token="ghp_$(printf 'a%.0s' {1..36})"
+echo "$fake_token" >>"$TMP/repo/docs/guide.md"
+out="$(mac_check_repo)"
+expect "local change is reported" "README.md" "$out"
+expect "untracked .nix file is reported" "nix/extra.nix" "$out"
+expect "secret is found" "docs/guide.md" "$out"
+reject "secret is not printed" "$fake_token" "$out"
+
+# --- files that linking would replace
+out="$(mac_replaced_files)"
+expect "empty home: nothing replaced" "" "$out"
+[[ -z $out ]] || { echo "FAIL  empty home lists files"; failed=1; }
+mkdir -p "$HOME/.config/zsh" "$HOME/.config/kitty" "$HOME/.config/mise/conf.d"
+echo mine >"$HOME/.config/zsh/.zshrc"
+echo mine >"$HOME/.config/mise/conf.d/dotfiles.toml"
+cp "$TMP/repo/macos/.config/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
+out="$(mac_replaced_files)"
+expect "own file is listed" "$HOME/.config/zsh/.zshrc" "$out"
+reject "identical file is not listed" "kitty.conf" "$out"
+reject "the mise list is left out" "mise" "$out"
+
+# --- plan without Nix
+expect "plan without Nix installs it" "Install Lix" "$(mac_show_plan)"
+expect "Claude setup is off by default" "off unless you choose them" "$(mac_show_plan)"
+out="$(mac_find_nix() { return 1; }; mac_check_host)"
+expect "host waits for Nix" "once Nix is installed" "$out"
+
+# --- against a real build
+mac_find_nix || { echo "no Nix here: the build tests were skipped"; exit "$failed"; }
+rm "$TMP/repo/nix/extra.nix"
+git -C "$TMP/repo" checkout -q .
+expect "wrong user is refused" "but you are someone" "$(id() { echo someone; }; mac_check_host)"
+expect "the choices are shown" "AI integration:" "$(mac_check_host)"
+expect "unknown host is refused" "no Mac called nope" "$(mac_host=nope; mac_check_host)"
+mac_check_host >/dev/null
+mkdir -p "$HOME/.config/git"
+echo "[user]" >"$HOME/.config/git/config"
+# set -e by hand: bash drops it inside $(...), and bootstrap.sh runs with it
+out="$(set -e; MAC_RUNNING="$TMP/none"; MAC_BREW="$TMP/none"; mac_preview 2>&1)"
+expect "new Mac: packages" "+ ripgrep-" "$out"
+expect "new Mac: size of the install" "total size" "$out"
+expect "new Mac: services" "+ org.nixos.nix-daemon (system)" "$out"
+expect "new Mac: apps" "hyprspace" "$out"
+expect "new Mac: way back" "nix-installer uninstall" "$out"
+expect "flake check runs" "nix flake check" "$out"
+expect "file in Home Manager's way" "$HOME/.config/git/config" "$out"
+
+# shellcheck disable=SC2016
+printf '#!/bin/sh\n[ "$1" = list ] && exit 0\necho "Would uninstall casks: cowsay"; exit 1\n' >"$TMP/brew"
+chmod +x "$TMP/brew"
+out="$(set -e; MAC_BREW="$TMP/brew"; mac_preview 2>&1; mac_summary)" || true # a blocker makes it fail
+if grep -q 'cleanup = "check"' "$TMP/repo/nix/homebrew.nix"; then
+  expect "undeclared Homebrew package blocks" "cowsay" "$out"
+  expect "a blocker reaches the summary" "to fix first" "$out"
+else
+  echo "skip  the committed nix/homebrew.nix does not use cleanup = \"check\" yet"
+fi
+
+# --- an app that is already there without Homebrew
+mkdir -p "$TMP/apps/Zed.app"
+if [[ -x $MAC_BREW ]]; then
+  out="$(MAC_APPS="$TMP/apps"; mac_app_conflicts $'zed\nspotify')"
+  expect "manually installed app is noticed" "Zed.app" "$out"
+  reject "absent app is not" "Spotify" "$out"
+fi
+
+ln -s "$(readlink "$MAC_RUNNING")" "$TMP/running"
+ln -s /nix/store "$TMP/profile"
+expect "unfinished switch is noticed" "did not finish" "$(MAC_RUNNING="$TMP/running"; MAC_PROFILE="$TMP/profile"; mac_check_tools)"
+
+exit "$failed"
