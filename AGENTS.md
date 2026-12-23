@@ -18,6 +18,9 @@ Small unrelated edits (an alias, a keybinding, a typo) do not need this.
 
 ## Keep TODO.md true
 
+- Work on its "Next step", one step at a time, unless the owner asks for something else. Move that line when the step
+  is done.
+- Steps marked **(ask)** need the owner's yes first.
 - Add the steps of a new piece of work before starting it, each with the spec section it comes from.
 - Tick an item only when it is done **and checked**. If part of it was not tested, leave it open and say what is missing.
 - When the owner approves something that differs from the spec, add a row to **Changes from the spec** with the reason.

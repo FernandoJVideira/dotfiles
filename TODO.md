@@ -1,74 +1,320 @@
 # To do
 
-Progress against the spec in `skein-agent-architecture-pack/`. How to keep this list: `AGENTS.md`.
-Spec names: **Roadmap** is `NIX_LEARNING_AND_MIGRATION_ROADMAP.md`, **Product** is
-`SKEIN_CROSS_PLATFORM_PRODUCT_SPEC.md`, and a number is the document that starts with it.
+Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
+How to keep this list: `AGENTS.md`.
 
-`[x]` done and checked, `[ ]` open.
+**Next step: 1.6, Zsh.**
 
-## Now: the Mac's dotfiles through Home Manager (Roadmap, Phase 3)
+## How to use this list
 
-- [x] Git configuration
-- [x] Shared command-line tools and development tools
-- [x] Kitty, as a package
-- [x] Tmux
-- [ ] Zsh
-- [ ] Neovim
-- [ ] Kitty's configuration
-- [ ] The remaining config folders, theme assets included; `theme` must still be able to write its colors
-- [ ] `AGENTS.md` and the skills, only when `skein.ai.enable` is on; the files stay when it is off (Roadmap, Phase 8)
-- [ ] Claude's hooks and settings follow `skein.ai.enable` too
-- [ ] Retire the Bash linking on the Mac
+- Phases are in working order. Do one step at a time, and start a phase only when what it **needs** is done.
+  Phase 12 can run next to the others, and phase 4 next to phases 1 to 3.
+- Before a step, read the spec sections named in brackets. After it, check the result against them, tick it here and
+  move the "Next step" line.
+- A phase is finished when its **finished when** line is true, not when its last step is.
+- Phases 4 onward are outlines. Break a phase into smaller steps when you start it.
 
-## Next: the macOS bootstrap (08, section 3)
+`[x]` done and checked · `[ ]` open · **(ask)** changes a running system, disk, boot or other people's view of the
+project, or deletes something: explain the effect and the way back, then wait for approval · **(Linux)** needs the
+Linux machine
 
-- [x] `--check`, `--dry-run` and `--help`, which change nothing (3.3)
-- [x] Preflight: chip, macOS, disk space, network, Nix, nix-darwin, Homebrew, the checkout, app conflicts, secrets (3.4)
-- [x] `nix flake check` before the build; a summary of packages, services, files and apps (3.5)
-- [x] Profile, AI integration and agent apps as separate Nix options, AI off by default (3.5)
-- [ ] Ask for those choices on a new Mac, and keep the ones an existing Mac has (3.5)
-- [ ] Clone the repository when it is missing (3.2)
-- [ ] Install the Command Line Tools and a pinned Lix, checked against a stored hash (3.2)
-- [ ] Install and pin Homebrew itself (nix-homebrew), first in a VM
-- [ ] Back up what gets replaced and record the running system (3.4, 3.6)
-- [ ] Ask, switch, verify, and print the way back (3.5)
-- [ ] Continue safely after an interruption (3.6)
-- [ ] Finder, Dock and trackpad settings in nix-darwin (Roadmap, Phase 4)
-- [ ] Proton Pass login without the token reaching a log or the store (3.6)
-- [ ] Remove `macos/Brewfile`, `macos/install.sh` and `macos/macos-defaults.sh`
-- [ ] Keep Zed's local SSH connections out of `/nix/store`: a build copies the unfiltered file (3.6)
-- [ ] Usage guide, README and docs (3.7)
+**Spec names.** The files are in `skein-agent-architecture-pack/`. **Roadmap** is
+`NIX_LEARNING_AND_MIGRATION_ROADMAP.md`, **Product** is `SKEIN_CROSS_PLATFORM_PRODUCT_SPEC.md`, and a number is the
+document that starts with it. "Roadmap P3" is its Phase 3. The phase numbers below are this list's own: the spec's
+documents each number them differently.
 
-### Tests (08, section 3.7)
+| Phase | Where | Needs |
+|---|---|---|
+| 0. Clean start | Brain, dotfiles | |
+| 1. The Mac's dotfiles in Home Manager | dotfiles | |
+| 2. The macOS bootstrap script | dotfiles | 1 |
+| 3. The rest of the Mac companion | dotfiles | 1; 3.4 and 3.5 need 4 |
+| 4. One Skein | Skein | |
+| 5. The Brain command | Brain, dotfiles | |
+| 6. Skein AI Core, direct work | Skein, dotfiles | 4, 5 |
+| 7. NixOS in a virtual machine | dotfiles | 1, 4 |
+| 8. The four profiles on NixOS | dotfiles | 7 |
+| 9. Hardware and gaming | dotfiles | 8 |
+| 10. The AI experience | Skein, dotfiles | 3, 6, 7 |
+| 11. Delegation between agents | Skein, dotfiles | 6 |
+| 12. Skein's interface | Skein | 4 |
+| 13. The ISO and its installer | skeinos (new) | 8, 9, 10 |
+| 14. Release | all | 2, 13 |
 
-- [ ] A clean Mac without Nix, in a VM
-- [x] A Mac that already has Nix and nix-darwin: preflight and dry run
-- [x] A checkout with local changes
-- [x] `--check` and `--dry-run` leave the system unchanged
-- [ ] Declining the switch changes nothing
-- [ ] An approved switch, and a rerun after it
-- [ ] An interruption, and the recovery from it
-- [ ] Backup and rollback
-- [ ] AI off and on, on a running system (so far both only evaluate)
-- [ ] No credentials in logs, the repository or the store
-- [ ] No doubled Homebrew apps, no unasked background process
+## Rules for every phase
 
-### Release (08; Roadmap, Phase 11)
+- Three choices stay independent: the profile, the hardware, and AI on or off. AI is off by default. (07, 3.2)
+- Turning AI off never deletes skills, instructions, credentials, agent apps or models. (Product, 6.7.1)
+- Skein keeps working without Nix, and keeps the Omadora and Omarchy license notices.
+- No agent client, MCP server, model or login is set up without consent. No secrets in Git, the Nix store or logs. (00, 10)
+- Kitty stays the default terminal. Homebrew keeps the apps it supports better. (Roadmap, P3)
+- For Nix work, explain what is learned and why, in small steps. Skein's own code needs no lessons. (07, 4 to 6)
+- Report Skein, SkeinOS, the Mac and Nix learning as separate progress. (07, 9)
 
-- [ ] A version, a checksum, and the supported Macs and macOS versions
+---
 
-## Later
+## Phase 0: clean start (06; 02, 4)
 
-- [ ] The Mac's window manager, bar and theme connected to Skein's shared themes (Roadmap, Phase 4)
-- [ ] The AI switch in Skein Settings on the Mac, with a review before it applies (Product, 6.7.2)
-- [ ] Skein: one main branch, with an adapter per distribution
-- [ ] Skein AI Core: contracts, then D0, D1, D2 and the Claude Code adapter (00, Phases 1 and 3 to 6)
-- [ ] NixOS in a VM, started into Skein (Roadmap, Phase 5)
-- [ ] The four profiles on Linux (Roadmap, Phase 6)
-- [ ] Hardware detection and gaming (Roadmap, Phase 7)
-- [ ] The rest of the AI experience and the skill migration (Roadmap, Phase 8)
-- [ ] The universal ISO and its installer (08, section 2; Roadmap, Phase 10)
-- [ ] Release process for both deliverables (Roadmap, Phase 11)
+- [x] 0.1 Audit the repositories and the agent setup, changing nothing (00, 4)
+- [x] 0.2 Reset the Brain: current notes, stable project names, one brief per project (06, 10)
+- [x] 0.3 The coordinator is optional, and notes are only written deliberately (03, 7)
+- [ ] 0.4 Do the same audit for the agent setup on the Linux machine, then decide per project **(ask)** **(Linux)** (05, 2 and 7)
+- [ ] 0.5 Check the reset in a fresh session: what loads at the start, and that going back works (06, 10, Phase 6)
+
+## Phase 1: the Mac's dotfiles in Home Manager (Roadmap, P3)
+
+Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from the Bash linking
+(`MAC_COMMON_EXCLUDES` in `lib/mac-bootstrap.sh`), run the checks in `AGENTS.md`, look at the dry run, then switch
+**(ask)** and try the tool. Links point into this checkout, and the files stay as they are.
+
+- [x] 1.1 Nix, nix-darwin and Home Manager on this Mac, as the output `mac`
+- [x] 1.2 Git configuration
+- [x] 1.3 Shared command-line tools and development tools
+- [x] 1.4 Kitty, as a package
+- [x] 1.5 Tmux
+- [ ] 1.6 Zsh. A mistake can break every new terminal: keep one open and have the way back ready
+- [ ] 1.7 Neovim. Its plugin lock file must stay writable
+- [ ] 1.8 Kitty's configuration. `theme` must still be able to write its colors
+- [ ] 1.9 Fonts and shared theme assets
+- [ ] 1.10 The remaining folders in `common/.config` and `macos/.config`, one at a time. Ghostty was removed: ask whether its folder goes too
+- [ ] 1.11 `macos/.local/bin/theme`, Hammerspoon and `macos/Library`
+- [ ] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)
+- [ ] 1.13 Claude's hooks and settings follow `skein.ai.enable` too
+- [ ] 1.14 Stop the Bash linking on the Mac. `common/install.sh` still serves Linux, so change only the Mac's path
+- [ ] 1.15 Point the `upd` alias and old comments at the new way of updating
+
+**Finished when** a switch sets up every dotfile, nothing on the Mac is linked by Bash, and themes, terminal, editor
+and shell work as before.
+
+## Phase 2: the macOS bootstrap script (08, 3)
+
+### The half that changes nothing
+
+- [x] 2.1 `--check`, `--dry-run` and `--help` (3.3)
+- [x] 2.2 Preflight: chip, macOS, disk space, network, Nix, nix-darwin, Homebrew, the checkout, app conflicts, secrets (3.4)
+- [x] 2.3 `nix flake check` before the build; a summary of packages, services, files and apps (3.5)
+- [x] 2.4 Profile, AI integration and agent apps as separate Nix options, AI off by default (3.5)
+
+### The half that installs
+
+- [ ] 2.5 Keep Zed's local SSH connections out of `/nix/store`: a build copies the unfiltered file (3.6)
+- [ ] 2.6 Ask for the profile, AI and agent apps on a new Mac; keep the choices an existing Mac has (3.5)
+- [ ] 2.7 Install the Command Line Tools when missing (3.2)
+- [ ] 2.8 Clone the repository when missing, and never touch local changes (3.2)
+- [ ] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6)
+- [ ] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6)
+- [ ] 2.11 Ask, switch, verify, and print the way back. Restore the recorded system if the switch fails (3.5)
+- [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6)
+- [ ] 2.13 Proton Pass login without the token reaching a log or the store (3.6)
+
+### Tests, first in a disposable virtual Mac (3.7)
+
+- [x] 2.14 A Mac that already has Nix and nix-darwin: preflight and dry run
+- [x] 2.15 A checkout with local changes
+- [x] 2.16 `--check` and `--dry-run` leave the system unchanged
+- [ ] 2.17 Set up the virtual Mac (Tart), and write down how to reset it
+- [ ] 2.18 A clean Mac without Nix, from nothing to finished
+- [ ] 2.19 Install and pin Homebrew itself (nix-homebrew). Only then on this Mac **(ask)**
+- [ ] 2.20 Declining the switch changes nothing
+- [ ] 2.21 An approved switch, and a second run after it
+- [ ] 2.22 An interruption, and the recovery from it
+- [ ] 2.23 Backup and rollback, by really using them
+- [ ] 2.24 AI off and on, on a running system (so far both only evaluate)
+- [ ] 2.25 No credentials in logs, the repository or the store
+- [ ] 2.26 No doubled Homebrew apps, no unasked background process
+- [ ] 2.27 A full run on this Mac **(ask)**
+
+### Clean up
+
+- [ ] 2.28 Finder, Dock and trackpad settings in nix-darwin, a few at a time **(ask)**. Leave light or dark mode out: `theme` controls it (Roadmap, P4)
+- [ ] 2.29 Remove `macos/Brewfile`, `macos/install.sh` and `macos/macos-defaults.sh`
+- [ ] 2.30 Usage guide, README and `docs/`, with recovery steps (3.7)
+
+**Finished when** one documented command sets up a clean Mac, a second run changes nothing, and every test above passed.
+
+## Phase 3: the rest of the Mac companion (Roadmap, P4; Product, 12)
+
+- [ ] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are
+- [ ] 3.2 Decide what each of the four profiles means on a Mac, and check `nix/options.nix` against it (Product, 10)
+- [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
+- [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
+- [ ] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it
+
+**Finished when** the Mac can be rebuilt from this repository and looks and behaves like Skein.
+
+## Phase 4: one Skein (Product, 5.1 and 7; Roadmap, P5)
+
+Skein has one branch per distribution today, `nobara` and `arch`, and an outdated `master`. NixOS would be a third.
+
+- [ ] 4.1 List every difference between the two branches: shared, distribution-specific or accidental
+- [ ] 4.2 Add checks that run on every push: shell scripts, QML, and that the shell starts (Product, 7.5)
+- [ ] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
+- [ ] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`
+- [ ] 4.5 Test Nobara and Arch from the main branch **(Linux)**, then retire the old branches **(ask)**
+- [ ] 4.6 Remove what blocks a Nix install: fixed `/usr` paths, `#!/bin/bash`, a writable `~/.local/share/skein`, and updating itself through Git (Product, 7.4)
+- [ ] 4.7 Write generated themes and settings outside the installed files (Product, 7.4)
+- [ ] 4.8 Start agents with their normal permission checks: remove the flags that skip them from `libexec/skein-agent` and the `cx` alias (01, 15)
+- [ ] 4.9 One AI switch, off on a new install. Off hides the Agents page, keybindings and helpers, and stops their background work (Product, 6.7.1)
+- [ ] 4.10 Keep AI on for people who already use it when they update
+- [ ] 4.11 Repair the `diagnose-crash` skill, which is a link into this repository
+
+**Finished when** one branch runs on Nobara and Arch, the checks pass, and Skein works fully with AI off.
+
+## Phase 5: the Brain command (02, 5 to 13)
+
+A small command run when needed: no server, no background process, no vector database. (02, 9 and 14)
+
+- [ ] 5.1 Settle the commands and their output before writing code (02, 9)
+- [ ] 5.2 Find the current project by its stable name, from any folder or machine (02, 4.2)
+- [ ] 5.3 Decide whether notes are needed at all: skip, retrieve, unclear or unavailable (02, 5)
+- [ ] 5.4 Retrieve only what matters, with source, date and status (02, 6)
+- [ ] 5.5 Propose a note, show it, and write it only after a yes (02, 7)
+- [ ] 5.6 Decisions as separate records with an ID and a status (02, 4.4)
+- [ ] 5.7 Hand work over between sessions, and resume it (02, 4.6)
+- [ ] 5.8 A check for broken links, duplicates, stale pages and secrets (02, 12 and 15)
+- [ ] 5.9 Two machines writing at once lose nothing (02, 10)
+- [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10)
+
+**Finished when** 02, section 12 passes on both machines, and work continues normally when the Brain is missing.
+
+## Phase 6: Skein AI Core, direct work (01; 03)
+
+A library with an on-demand command, never a background process. **D0** means one agent works directly.
+
+- [ ] 6.1 Answer the architecture questions first: where the code lives, how it reaches the Brain, and how it avoids repeating what agents already do (00, 6)
+- [ ] 6.2 The shared contracts, versioned, with schemas and tests (01, 7)
+- [ ] 6.3 Describe what each agent can do as yes, no or unknown, never guessed (01, 10)
+- [ ] 6.4 D0: start one agent directly, with only the notes it needs (01, 8.1 and 11)
+- [ ] 6.5 Claude Code as the first adapter; plain Claude stays the default (03, 4 to 7)
+- [ ] 6.6 A child never gets more permissions than its parent; credentials never reach logs (01, 15)
+- [ ] 6.7 Measure usage on the five kinds of task, as the baseline for phase 11 (01, 14; 03, 12)
+- [ ] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6)
+- [ ] 6.9 Run the scenarios that apply: 1 to 5, 9, 10 and 12 (00, 8)
+
+**Finished when** Skein starts Claude through the Core, and simple work costs no more than plain Claude.
+
+## Phase 7: NixOS in a virtual machine (Roadmap, P5)
+
+SkeinOS is for x86_64 and a virtual machine on this Mac is ARM, so the build and tests that count run on the Linux
+machine.
+
+- [ ] 7.1 The smallest NixOS machine that starts: boot, network, sound, one user
+- [ ] 7.2 Rebuild it, break it, and roll it back
+- [ ] 7.3 Reuse the Home Manager modules from phase 1; move Mac-only parts out of the shared ones
+- [ ] 7.4 Package Skein with Nix, using phase 4's NixOS adapter
+- [ ] 7.5 Hyprland and Skein, starting straight into Skein without another desktop **(Linux)**
+- [ ] 7.6 The AI switch as a Nix option: nothing of it installed when off, and working when on without an agent, account or model
+- [ ] 7.7 Themes, settings and updates work although Skein's files are read-only
+
+**Finished when** a minimal Skein desktop is built from the Flake, and a rollback has been done.
+
+## Phase 8: the four profiles on NixOS (Roadmap, P6; Product, 10; 09, 4)
+
+- [ ] 8.1 Agree on what each profile contains, starting from the Linux installers in this repository **(ask)**
+- [ ] 8.2 Separate modules: base, desktop, user, development, gaming, hardware
+- [ ] 8.3 Minimal: a complete Skein desktop without the extra apps
+- [ ] 8.4 Work/Development
+- [ ] 8.5 Gaming, without the development tools
+- [ ] 8.6 Hybrid: both, without listing anything twice
+- [ ] 8.7 Change the profile on an installed system without losing files (Product, 10.5)
+- [ ] 8.8 Test all four with AI off and on, and that "off" contains no AI parts
+
+**Finished when** all eight combinations build and start in a virtual machine.
+
+## Phase 9: hardware and gaming (Roadmap, P7; Product, 9 and 11.3 to 11.5) (Linux)
+
+- [ ] 9.1 Measure first: start time, idle memory and processor use, services, installed size, frame times (Product, 9.2)
+- [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
+- [ ] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
+- [ ] 9.4 AMD and Intel graphics: built and evaluated, documented as untested without the hardware
+- [ ] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
+- [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
+- [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud
+- [ ] 9.8 Controllers, sound, microphone, suspend and resume
+- [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
+
+**Finished when** real games run on the physical machine, and every tuning has a before and an after.
+
+## Phase 10: the AI experience on both systems (Roadmap, P8; Product, 6.7, 6.8 and 7.6)
+
+- [ ] 10.1 List every skill with its origin, license and old and new name. None is dropped without a decision **(ask)**
+- [ ] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
+- [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins
+- [ ] 10.4 The Agents page on Linux uses the Core
+- [ ] 10.5 The Mac's own place for it, chosen in 3.5, uses the same Core
+- [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
+- [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
+- [ ] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
+- [ ] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
+- [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
+- [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
+
+**Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
+
+## Phase 11: delegation between agents (01, 8 and 9; 03, 8 and 9)
+
+- [ ] 11.1 D1: one agent hands a noisy side job to another and gets a short answer back (01, 8.2)
+- [ ] 11.2 Compare D1 with the baseline from 6.7, counting everything it used
+- [ ] 11.3 Decide on D2, several agents with a coordinator: build it only if the numbers say it helps **(ask)** (01, 8.3)
+- [ ] 11.4 If so: D2, budgets, and the coordinator reduced to what the Core does not do (03, 8)
+- [ ] 11.5 Agents without subagents fall back to D0 and say so (00, 8, scenario 8)
+- [ ] 11.6 The cleanup of phase 0 as a command: inspect, ask per project, back up, apply, verify, undo (01, 22; 05)
+- [ ] 11.7 Run the remaining scenarios: 6 to 8, 11 and 13 (00, 8)
+
+**Finished when** 00, section 9 is true, or its D2 parts are recorded below as an approved change.
+
+## Phase 12: Skein's interface (Roadmap, P9; Product, 6)
+
+- [ ] 12.1 Review the whole desktop and list what is redundant, inconsistent or hard to find (Product, 6.3)
+- [ ] 12.2 Search: one place, good order, clear results
+- [ ] 12.3 Merge menus that overlap
+- [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2)
+- [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5)
+- [ ] 12.6 Write the design system down
+- [ ] 12.7 Compare both systems as a whole (Product, 6.6)
+
+**Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
+
+## Phase 13: the ISO and its installer (08, 2; Product, 11; Roadmap, P10; 09, 5)
+
+- [ ] 13.1 Create the `skeinos` repository **(ask)** and move the system modules there; personal settings stay here (Product, 13)
+- [ ] 13.2 Choose the live session's graphics: full drivers or a safe mode, decided by testing (Product, 11.6)
+- [ ] 13.3 An ISO that starts in a virtual machine
+- [ ] 13.4 The installer: scan, profile, hardware, disk and user, AI switch, review, install (see the open questions)
+- [ ] 13.5 The disk step shows exactly what is erased, and does nothing before a yes
+- [ ] 13.6 The result is a readable Nix configuration, checked before it is applied
+- [ ] 13.7 Clear errors and a manual choice when detection fails
+- [ ] 13.8 Tests in a virtual machine: UEFI, encryption, four profiles, AI off and on, no network
+- [ ] 13.9 Tests on real machines **(ask)** **(Linux)**: live session, installed system, graphics
+- [ ] 13.10 Recovery and rollback on an installed system
+- [ ] 13.11 Install size and image size measured; no unused drivers installed
+
+**Finished when** Product, 15 "Universal ISO and installer" is true and someone can answer the questions in 09, 10 with yes.
+
+## Phase 14: release (08, 5; Roadmap, P11)
+
+- [ ] 14.1 Checks on every push in all repositories: format, evaluate, build
+- [ ] 14.2 A tested routine for updating the Flake's inputs
+- [ ] 14.3 Mac script: version, checksum, supported Macs and macOS versions, instructions, update and rollback
+- [ ] 14.4 ISO: version, checksum, supported hardware, instructions, update and recovery
+- [ ] 14.5 License notices complete in both
+- [ ] 14.6 Go through Roadmap, 10 and Product, 15 line by line
+- [ ] 14.7 Publish each one separately **(ask)**. One being done says nothing about the other
+
+The Mac script does not have to wait for the ISO: 14.3 can follow phase 2.
+
+---
+
+## Open questions about the spec
+
+Not decided yet. Ask the owner before the step that needs the answer.
+
+| Question | Recommendation | Needed for |
+|---|---|---|
+| Product 11.2 and Roadmap P10 ask about AI after installing, though the choice belongs in the generated configuration | Ask before the review, so it is shown and installed once | 13.4 |
+| Roadmap P5 wants the AI foundation in the first virtual machine, though P8 builds it | Only the switch and what Skein already has in phase 7, the rest in phase 10 | 7.6 |
+| The spec names GameMode, which conflicts with falcond on Fedora-based systems | Use GameMode on SkeinOS and do not add falcond | 9.7 |
+| The spec wants tests on a physical AMD system, and there is no card | Release with AMD marked untested, or find someone to test it | 14.4 |
 
 ## Changes from the spec
 
@@ -76,6 +322,7 @@ Differences the owner approved.
 
 | Spec | What we do | Why |
 |---|---|---|
+| Several phase orders, one per document | The Mac comes before the AI Core, in the order of this list | The documents disagree with each other |
 | The four profiles already exist in this repository | They are new, defined in `nix/options.nix` | The audit found only `skein` and `apps`, on Linux |
 | Back up the Mac before the first Nix changes (Roadmap, 8) | Went ahead without one | The owner's decision. The bootstrap still makes backups |
 | Home Manager deploys the config files | Its links point into this checkout, not at copies in the store | Edits work at once, and `theme` can write its files |
