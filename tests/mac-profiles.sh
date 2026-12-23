@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Tests for the choices in nix/options.nix: every profile with the AI integration off and on. Only evaluates,
+# so nothing is built or installed. Run it on a machine that has Nix: tests/mac-profiles.sh
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+failed=0
+
+# names PROFILE AI CLIENTS: every package and app that choice installs, one per line
+names() {
+  nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply "
+    mac: let
+      c = (mac.extendModules { modules = [ ({ lib, ... }: {
+        skein = lib.mkForce { profile = \"$1\"; ai.enable = $2; ai.clients = [ $3 ]; };
+      }) ]; }).config;
+      user = c.home-manager.users.\${c.system.primaryUser};
+    in
+    # drvPath makes Nix evaluate the whole system, not only these lists
+    builtins.seq c.system.build.toplevel.drvPath (builtins.concatStringsSep \"\n\" (
+      map (p: p.pname or p.name) user.home.packages ++ map (x: x.name) c.homebrew.casks))" 2>/dev/null
+}
+
+# check LABEL LIST has|lacks NAME...
+check() {
+  local label="$1" list="$2" want="$3" name found
+  shift 3
+  [[ -n $list ]] || { echo "FAIL  $label: does not evaluate"; failed=1; return; }
+  for name in "$@"; do
+    found=lacks
+    printf '%s\n' "$list" | grep -Fxq -- "$name" && found=has
+    [[ $found == "$want" ]] || { echo "FAIL  $label: $found $name"; failed=1; return; }
+  done
+  echo "ok    $label $want $*"
+}
+
+for ai in false true; do
+  list="$(names minimal $ai "")"
+  check "minimal, AI $ai" "$list" has kitty neovim hyprspace
+  check "minimal, AI $ai" "$list" lacks go orbstack steam claude-code herdr t3-code gopls
+  list="$(names work-development $ai "")"
+  check "work-development, AI $ai" "$list" has kitty go orbstack
+  check "work-development, AI $ai" "$list" lacks steam claude-code herdr t3-code
+  list="$(names gaming $ai "")"
+  check "gaming, AI $ai" "$list" has kitty steam
+  check "gaming, AI $ai" "$list" lacks go orbstack claude-code herdr t3-code gopls
+  list="$(names hybrid $ai "")"
+  check "hybrid, AI $ai" "$list" has kitty go orbstack steam
+  check "hybrid, AI $ai" "$list" lacks claude-code herdr t3-code
+done
+check "hybrid, AI off" "$(names hybrid false "")" lacks gopls
+check "hybrid, AI on" "$(names hybrid true "")" has gopls
+check "agent apps stay with AI off" "$(names minimal false '"claude-code" "herdr" "t3-code"')" has claude-code herdr t3-code
+
+[[ -z "$(names nonsense false "")" ]] && echo "ok    an unknown profile is refused" || { echo "FAIL  an unknown profile evaluates"; failed=1; }
+exit "$failed"

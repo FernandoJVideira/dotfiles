@@ -39,6 +39,7 @@
       darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
         modules = [
           ./nix/mac.nix
+          ./nix/hosts/mac.nix
           {
             # An overlay replaces packages inside `pkgs`. The stable release's versions of these are old.
             nixpkgs.overlays = [

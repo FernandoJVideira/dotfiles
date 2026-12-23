@@ -1,7 +1,13 @@
 # The Mac itself (nix-darwin): settings that apply to every user of this machine.
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 {
   imports = [
+    ./options.nix
     ./homebrew.nix
     ./desktop.nix
     ./proton-pass.nix
@@ -42,7 +48,9 @@
   ];
 
   # Build tools such as Gradle read this to find Java.
-  environment.variables.JAVA_HOME = "${pkgs.temurin-bin-27}";
+  environment.variables = lib.mkIf config.skein.development {
+    JAVA_HOME = "${pkgs.temurin-bin-27}";
+  };
 
   programs.zsh = {
     # Goes into /etc/zshenv: tells zsh that its config is in ~/.config/zsh.
