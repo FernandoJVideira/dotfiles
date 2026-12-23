@@ -167,6 +167,51 @@ backup_tests() (
   source "$TMP/restore.sh"
   expect "the commands in restore.txt work" "app shells" "$(cat "$HOME/.config/my app/a file" "$etc/shells" | xargs)"
 
+  # macOS's settings: what a switch writes, and the commands that undo it, really run on two test domains
+  new_case settings
+  mkdir "$HOME/system"
+  cat >"$HOME/system/activate" <<'EOF'
+launchctl asuser 501 sudo --user=me -- defaults write dotfiles.test.one com.dotted.key '<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<true/>
+</plist>'
+launchctl asuser 501 sudo --user=me -- defaults write dotfiles.test.one new '<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<integer>36</integer>
+</plist>'
+launchctl asuser 501 sudo --user=me -- defaults write dotfiles.test.two AppleSymbolicHotKeys -dict-add 28 '<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>enabled</key>
+	<false/>
+</dict>
+</plist>'
+EOF
+  out="$(mac_settings_text "$HOME/system")"
+  expect "the dry run shows a macOS setting" "dotfiles.test.one, com.dotted.key: true" "$out"
+  expect "and a shortcut" "keyboard shortcut 28: off" "$out"
+  defaults write dotfiles.test.one com.dotted.key "it's mine"
+  defaults write dotfiles.test.one other kept
+  defaults write dotfiles.test.two AppleSymbolicHotKeys -dict-add 27 '<dict><key>enabled</key><true/></dict>'
+  mac_backup "" "" "$HOME/system" >/dev/null || { echo "FAIL  saving macOS's settings"; failed=1; }
+  sed 's/^launchctl asuser 501 sudo --user=me -- //' "$HOME/system/activate" >"$HOME/apply.sh"
+  bash "$HOME/apply.sh"
+  expect "the settings are replaced" "1 36" "$(defaults read dotfiles.test.one com.dotted.key) $(defaults read dotfiles.test.one new)"
+  before="$(cat "$MAC_STATE/macos-settings.sh")"
+  mac_backup "" "" "$HOME/system" >/dev/null
+  expect "a later switch keeps the first values" "[$before]" "[$(cat "$MAC_STATE/macos-settings.sh")]"
+  expect "only the user can read them" "600" "$(/usr/bin/stat -f %Lp "$MAC_STATE/macos-settings.sh")"
+  expect "the way back names them" "bash $MAC_STATE/macos-settings.sh" "$(cat "$MAC_STATE/go-back.txt")"
+  bash "$MAC_STATE/macos-settings.sh"
+  expect "a replaced setting comes back" "it's mine" "$(defaults read dotfiles.test.one com.dotted.key)"
+  expect "a new one is gone" "gone" "$(defaults read dotfiles.test.one new 2>/dev/null || echo gone)"
+  expect "others are left alone" "kept" "$(defaults read dotfiles.test.one other)"
+  out="$(defaults read dotfiles.test.two)"
+  expect "the other shortcuts stay" "27 =" "$out"
+  reject "the shortcut from Nix is gone" "28 =" "$out"
+  defaults delete dotfiles.test.one
+  defaults delete dotfiles.test.two
+
   new_case occupied
   echo older >"$etc/shells.before-nix-darwin"
   mac_backup "$conflicts" "" >/dev/null
@@ -234,6 +279,8 @@ out="$(set -e; MAC_RUNNING="$TMP/none"; MAC_BREW="$TMP/none"; mac_preview 2>&1)"
 expect "new Mac: packages" "+ ripgrep-" "$out"
 expect "new Mac: size of the install" "total size" "$out"
 expect "new Mac: services" "+ org.nixos.nix-daemon (system)" "$out"
+expect "new Mac: macOS settings" "+ com.apple.dock, tilesize: 36" "$out"
+reject "but not light or dark mode, which theme controls" "AppleInterfaceStyle" "$out"
 expect "new Mac: apps" "hyprspace" "$out"
 expect "new Mac: Homebrew itself comes first" "Homebrew itself is installed first" "$out"
 expect "new Mac: way back" "nix-installer uninstall" "$out"

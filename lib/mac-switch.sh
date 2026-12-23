@@ -161,7 +161,7 @@ mac_switch() {
     fi
     conflicts="$(mac_etc_conflicts; mac_home_conflicts)"
   fi
-  if ! mac_backup "$conflicts" "$1"; then
+  if ! mac_backup "$conflicts" "$1" "$mac_new"; then
     mac_block "the backup failed, so nothing was moved or switched"
     return 0
   fi
@@ -194,4 +194,7 @@ mac_switch() {
   mac_find_nix || true # the switch can replace the Nix that was used so far
   mac_verify
   mac_after_switch
+  if [[ "$(mac_settings "$1")" != "$(mac_settings "$mac_new")" ]]; then
+    mac_info "log out and in once: some of macOS's settings changed, and not all of them show before that"
+  fi
 }

@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.18**, which is under way in the virtual Mac. 1.15 stays open until an update brings newer Nix versions,
-2.11, 2.12, 2.13, 2.19 and 2.31 until the virtual Mac has tried them, and 2.17 until its guide is in the repository.
+**Next step: 2.28**, then the rest of 2.18 in the virtual Mac. 1.15 stays open until an update brings newer Nix versions,
+2.11, 2.12, 2.13 and 2.31 until the virtual Mac has tried them, and 2.17 until its guide is in the repository.
 
 ## How to use this list
 
@@ -117,14 +117,15 @@ and shell work as before.
 - [x] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6). The dry run lists them;
   2.11 is the first to use it, and 2.23 tries it for real
 - [ ] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
-  (3.5). Built and tested with small stand-in systems, and a real switch on this Mac worked; a real failure and way
-  back are still to be tried, in 2.22 and 2.23
+  (3.5). Built and tested with small stand-in systems, and real switches worked on this Mac and
+  in the virtual one, where two also failed for real; a real way back is still to be tried, in 2.23
 - [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
   the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2).
   It lists what is missing and asks once; Spicetify comes from Nix instead, and `upd` updates `draft`. Built and
-  tested with stand-ins; Nix's Spicetify is active on this Mac; missing: a first
-  `spicetify-theme-sync --force` with it, after which `~/.spicetify` can go, and the real downloads on a new Mac, in 2.18
+  tested with stand-ins; Nix's Spicetify is active on this Mac; the real downloads
+  worked in the virtual Mac. Missing: the Brain there, in 2.18, and a first `spicetify-theme-sync --force` on this Mac,
+  after which `~/.spicetify` can go
 - [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
   finished, and the next run offers to finish it or go back; a stopped run says what was done and what was not; a
   second run at the same time stops. Built and tested with stand-in switches that are killed halfway; a real
@@ -144,11 +145,18 @@ and shell work as before.
 - [x] 2.15 A checkout with local changes
 - [x] 2.16 `--check` and `--dry-run` leave the system unchanged
 - [ ] 2.17 Set up the virtual Mac (Tart), and write down how to reset it
-- [ ] 2.19 Install and pin Homebrew itself (nix-homebrew): a Mac without it gets it in the switch, which nix-darwin
-  otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`. Hyprspace now has its
-  full name, because Homebrew trusts an app from another source only by that. Built; installing it, taking over a copy
-  of a real Homebrew and going back worked in a temporary folder. Missing: a real switch in 2.18, then the takeover
-  in 2.33 and 2.34
+- [x] 2.19 Install and pin Homebrew itself (nix-homebrew): a Mac without it gets it in the switch, which nix-darwin
+  otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`; 2.33 and 2.34 do that.
+  Hyprspace now has its full name, because Homebrew trusts an app from another source only by that. A real switch in
+  the virtual Mac installed Homebrew from nothing, and the apps with it
+- [ ] 2.28 The Mac's own settings in nix-darwin, with the values this Mac has: menu bar and Dock, Finder, trackpad and
+  windows, keyboard layout and shortcuts. Moved forward, so that the full run in 2.18 tries them too. Light or dark mode
+  stays out: `theme` controls it (Roadmap, P4; 08, 3.4 to 3.6). Parts:
+  - [ ] The settings in `nix/macos-settings.nix`. A switch in the virtual Mac gave it the values of this one. Missing:
+    seeing them, and trying the shortcuts, after a new login there
+  - [x] The dry run shows them, and the old values are saved before the first switch, because a rollback keeps the new ones
+  - [x] SketchyBar starts again when it came up before its config was linked, as on every new Mac
+  - [ ] The switch on this Mac **(ask)**
 - [ ] 2.18 A clean Mac without Nix, from nothing to finished. Finished in the virtual Mac, on the second try: Hyprspace
   could not create `~/.config`, and one download was damaged. Both are fixed: the switch creates that folder, and an
   app that fails is a warning. All apps, links and services are there, and a dry run from a new terminal finds nothing
@@ -156,8 +164,9 @@ and shell work as before.
   before it sets the wallpaper. Missing: those two in a real run, Proton Pass and the Brain, and one run on an
   untouched copy without help
 - [x] 2.20 Declining the switch changes nothing
-- [ ] 2.21 An approved switch, and a second run after it
-- [ ] 2.22 An interruption, and the recovery from it
+- [x] 2.21 An approved switch, and a second run after it. In the virtual Mac the second run found nothing to change
+- [ ] 2.22 An interruption, and the recovery from it. In the virtual Mac two switches failed halfway, and the next run
+  noticed it and continued. Missing: a switch that is stopped from outside, and going back
 - [ ] 2.23 Backup and rollback, by really using them
 - [ ] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one
 - [ ] 2.25 No credentials in logs, the repository or the store
@@ -169,7 +178,6 @@ and shell work as before.
 
 ### Clean up
 
-- [ ] 2.28 Finder, Dock and trackpad settings in nix-darwin, a few at a time **(ask)**. Leave light or dark mode out: `theme` controls it (Roadmap, P4)
 - [ ] 2.29 Remove `macos/macos-defaults.sh`, once 2.28 covers it
 - [ ] 2.30 Usage guide, README and `docs/`, with recovery steps (3.7)
 

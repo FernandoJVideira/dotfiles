@@ -3,6 +3,7 @@
 #
 #   ~/.local/state/dotfiles/previous-system   link to the system that ran before; keeps it from Nix's cleanup
 #   ~/.local/state/dotfiles/go-back.txt       the commands to return to it
+#   ~/.local/state/dotfiles/macos-settings.sh the commands that put macOS's settings back as they were before Nix
 #   ~/.local/state/dotfiles/backups/<date>/   home/ and system/ with the files, in-the-way (a list), restore.txt
 #
 # The files can hold private data, so only the user can open the folder, and nothing prints their content.
@@ -117,6 +118,47 @@ mac_save_files() {
   mac_backup_dir="$name"
 }
 
+# The macOS settings that a switch to system $1 writes, one per line: domain, key and value, with tabs between them.
+mac_settings() {
+  [[ -n $1 ]] || return 0
+  # shellcheck disable=SC2016 # the dollar signs are Perl's
+  /usr/bin/perl -0777 -ne '
+    while (/defaults write (\S+) (\S+) (?:-dict-add (\S+) )?\x27(<\?xml.*?<\/plist>)/gs) {
+      my ($domain, $key, $entry, $value) = ($1, $2, $3, $4);
+      $value =~ s/.*<plist[^>]*>\s*//s;
+      $value =~ s/<(true|false)\/>/$1/g;
+      $value =~ s/<key>(.*?)<\/key>\s*/$1=/gs;
+      $value =~ s/<[^>]*>//g;
+      $value =~ s/\s+/ /g;
+      $value =~ s/^ | $//g;
+      print join("\t", $domain, $key, (defined $entry ? "$entry: " : "") . $value), "\n";
+    }' "$1/activate"
+}
+
+# Going back to an older system leaves macOS's settings as they are. So this writes the commands that put back
+# what a switch to system $1 replaces, or that delete a setting that was not there. Each setting is saved only
+# once: later its value is the one from Nix.
+mac_save_settings() {
+  local file="$MAC_STATE/macos-settings.sh" domain key all old
+  [[ -n "$(mac_settings "$1")" ]] || return 0
+  mkdir -p "$MAC_STATE" || return 1
+  rm -f "$file.partial"
+  (
+    umask 077
+    if [[ -f $file ]]; then cat "$file"; else echo "# macOS's settings from before Nix. Log out and in after running this."; fi >"$file.partial"
+  ) || return 1
+  while IFS=$'\t' read -r domain key; do
+    ! grep -Eq "^defaults (write|delete) $domain $key( |\$)" "$file.partial" || continue
+    all="$(defaults export "$domain" -)" || return 1
+    if old="$(printf '%s\n' "$all" | plutil -extract "${key//./\\.}" xml1 -o - - 2>/dev/null)"; then
+      printf 'defaults write %s %s %q\n' "$domain" "$key" "$old"
+    else
+      printf 'defaults delete %s %s\n' "$domain" "$key"
+    fi >>"$file.partial" || return 1
+  done < <(mac_settings "$1" | cut -f 1,2 | sort -u)
+  mv "$file.partial" "$file"
+}
+
 # Links the running system ($1, empty on a new Mac) so that Nix keeps it, and writes down the way back.
 mac_save_system() {
   mkdir -p "$MAC_STATE" || return 1
@@ -137,6 +179,10 @@ mac_save_system() {
     if [[ "$(mac_homebrew)" != own ]]; then
       echo "Homebrew itself then still comes from Nix, and stops working when Nix is removed or cleaned up. For one without Nix:"
       mac_unpin_homebrew
+    fi
+    if [[ -f $MAC_STATE/macos-settings.sh ]]; then
+      echo "macOS's settings (Dock, Finder, keyboard) stay as Nix set them. For the ones from before Nix, afterwards:"
+      echo "  bash $MAC_STATE/macos-settings.sh"
     fi
     [[ -z $mac_backup_dir ]] || echo "Your own files from before it: $mac_backup_dir/restore.txt"
   } >"$MAC_STATE/go-back.txt"
@@ -206,9 +252,9 @@ mac_prune_backups() {
   done
 }
 
-# Everything before a switch, except moving files. $1: the files in the way, $2: the running system.
+# Everything before a switch, except moving files. $1: the files in the way, $2: the running system, $3: the new one.
 mac_backup() {
-  mac_save_files "$1" && mac_save_system "$2" && mac_prune_backups
+  mac_save_files "$1" && mac_save_settings "${3:-}" && mac_save_system "$2" && mac_prune_backups
 }
 
 # For the dry run: what mac_backup would save. $1: the files in the way.

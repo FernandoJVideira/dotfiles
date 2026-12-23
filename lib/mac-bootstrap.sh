@@ -351,6 +351,19 @@ mac_services() {
     | sed 's|.*/\(LaunchDaemons\)/\(.*\)\.plist|\2 (system)|; s|.*/\(LaunchAgents\)/\(.*\)\.plist|\2 (your user)|'
 }
 
+# mac_settings for people: "-g" is what `defaults` calls the settings that all apps share.
+mac_settings_text() {
+  mac_settings "$1" | awk -F '\t' '{
+    if ($2 == "AppleSymbolicHotKeys") {
+      split($3, shortcut, ":")
+      print "keyboard shortcut " shortcut[1] ": " ($3 ~ /enabled=false/ ? "off" : "on")
+      next
+    }
+    line = ($1 == "-g" ? "all apps" : $1) ", " $2 ": " $3
+    print (length(line) > 110 ? substr(line, 1, 107) "..." : line)
+  }'
+}
+
 # The one store path of system $1 whose name ends in $2; empty when there is none.
 mac_part() {
   local paths
@@ -523,6 +536,9 @@ mac_preview() {
 
   mac_title "Background services"
   mac_list_changes "$(mac_services "$old")" "$(mac_services "$mac_new")"
+
+  mac_title "macOS settings (every switch sets them again)"
+  mac_list_changes "$(mac_settings_text "$old")" "$(mac_settings_text "$mac_new")"
 
   mac_title "Files managed by Nix (additions and removals)"
   mac_list_changes "$(mac_etc_files "$old"; mac_home_files "$old")" "$(mac_etc_files "$mac_new"; mac_home_files "$mac_new")"

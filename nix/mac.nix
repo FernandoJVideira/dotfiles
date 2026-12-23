@@ -10,6 +10,7 @@
     ./options.nix
     ./homebrew.nix
     ./desktop.nix
+    ./macos-settings.nix
     ./proton-pass.nix
   ];
 
