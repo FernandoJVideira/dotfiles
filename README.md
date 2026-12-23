@@ -12,7 +12,7 @@ If you found this by browsing GitHub: feel free to steal whatever's useful, but 
 
 ```
 bootstrap.sh         entry point, dispatches by OS (and by distro, on Linux)
-common/               dotfiles shared by all machines (zsh, nvim, tmux, ghostty, git)
+common/               dotfiles shared by all machines (zsh, nvim, tmux, git)
 macos/                Homebrew, Hyprspace, sketchybar, macOS defaults
 linux/
   arch/                Arch + Skein (arch branch) install flow, Hyprland config
@@ -33,7 +33,7 @@ It reads `uname -s` and hands off to `macos/install.sh` on macOS. On Linux it al
 
 ## macOS
 
-`macos/install.sh` installs Xcode's command line tools, Homebrew, then everything in `Brewfile` (shell utilities, kitty (Ghostty too), sketchybar, Hammerspoon, and casks like Chrome Dev, Notion, Element, Bruno, OrbStack). The list is kept to what the themes, the customizations and the work need; it only installs, so dropping a line never uninstalls anything, and `brew bundle cleanup --file=macos/Brewfile` shows what is installed but no longer listed. Dev tools come from mise instead (see Common). Hyprspace, an AeroSpace fork used as the tiling window manager, gets initialized before the dotfile symlinks go down, so my own `hyprspace/config.toml` overwrites whatever default it generates rather than the other way around.
+`macos/install.sh` installs Xcode's command line tools, Homebrew, then everything in `Brewfile` (shell utilities, kitty, sketchybar, Hammerspoon, and casks like Chrome Dev, Notion, Element, Bruno, OrbStack). The list is kept to what the themes, the customizations and the work need; it only installs, so dropping a line never uninstalls anything, and `brew bundle cleanup --file=macos/Brewfile` shows what is installed but no longer listed. Dev tools come from mise instead (see Common). Hyprspace, an AeroSpace fork used as the tiling window manager, gets initialized before the dotfile symlinks go down, so my own `hyprspace/config.toml` overwrites whatever default it generates rather than the other way around.
 
 A few things only happen conditionally:
 

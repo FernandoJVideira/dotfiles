@@ -46,6 +46,13 @@ in
     # The theme's hooks, templates and own themes. `theme` writes its result in ~/.config/skein/current.
     (linkFolder "common" ".config/skein")
     (linkFolder "macos" ".config/skein")
+
+    # Fastfetch, which runs when a shell opens.
+    (linkFolder "common" ".config/fastfetch")
+
+    # The window manager and the bar. Nix runs the bar (desktop.nix); its colors come from `theme`.
+    (linkFolder "macos" ".config/hyprspace")
+    (linkFolder "macos" ".config/sketchybar")
   ];
 
   # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be
