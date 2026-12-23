@@ -111,18 +111,20 @@ create_brain_vault() {
     fi
   fi
 
-  mkdir -p "$vault/projects" "$vault/knowledge" "$vault/_agent"
+  mkdir -p "$vault/projects" "$vault/archive/projects" "$vault/knowledge" "$vault/profile"
   if [[ ! -e $vault/INDEX.md ]]; then
     cat >"$vault/INDEX.md" <<'INDEX'
 # Brain
 
-The Brain. Everything here is written by Claude from conversations; nothing is a source you edit.
-`projects/<slug>/` holds `state.md` (current status), `decisions.md`, `log.md` (written by hooks), and
-`topics/` (one page per durable how/why, each with a one-line `summary:` in its frontmatter).
-`knowledge/` holds lessons that hold across projects. This file is the catalog: one line per page,
-grouped under Projects and Knowledge.
+Knowledge kept for any agent or person. Current code beats anything written here.
+Find a project below, read its `brief.md`, then open `decisions.md` or `topics/` only when the task needs them.
+`project.yml` lists each project's remotes and older names. `history/` and `archive/` may be out of date.
 
-## Projects
+## Active
+
+## Dormant
+
+## Archived
 
 ## Knowledge
 INDEX
@@ -131,9 +133,9 @@ INDEX
 
   [[ -n $BRAIN_REMOTE ]] && command -v git >/dev/null || return 0
   # per-machine Obsidian settings (and the plugin data that may hold credentials) stay out of git;
-  # the append-only notes merge by union, so two machines adding lines never conflict
+  # the append-only decisions merge by union, so two machines adding lines never conflict
   [[ -e $vault/.gitignore ]] || printf '%s\n' '.obsidian/' '.trash/' '.DS_Store' '*.sync-conflict-*' >"$vault/.gitignore"
-  [[ -e $vault/.gitattributes ]] || printf '%s\n' 'log.md merge=union' 'decisions.md merge=union' >"$vault/.gitattributes"
+  [[ -e $vault/.gitattributes ]] || printf '%s\n' 'decisions.md merge=union' >"$vault/.gitattributes"
   grep -qxF 'projects/*/memory/MEMORY.md merge=union' "$vault/.gitattributes" \
     || { [[ -z $(tail -c 1 "$vault/.gitattributes") ]] || echo >>"$vault/.gitattributes"; echo 'projects/*/memory/MEMORY.md merge=union' >>"$vault/.gitattributes"; }
 

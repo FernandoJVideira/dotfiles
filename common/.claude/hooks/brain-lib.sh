@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Shared by brain-start.sh and brain-end.sh. The Brain is an Obsidian-style vault (default ~/Brain,
-# BRAIN_DIR overrides) holding one folder of notes per project: projects/<slug>/{state,decisions,log}.md.
+# Shared by the brain hooks. The Brain is an Obsidian-style vault (default ~/Brain, BRAIN_DIR overrides)
+# with one folder per project: projects/<id>/ (active, dormant) or archive/projects/<id>/, each with
+# project.yml and brief.md.
 
 BRAIN_DIR="${BRAIN_DIR:-$HOME/Brain}"
 
@@ -13,17 +14,51 @@ brain_field() {
   printf '%s' "$HOOK_INPUT" | jq -r --arg k "$1" '.[$k] // empty' 2>/dev/null
 }
 
-# owner-repo from the git remote (so the Mac and Nobara share a note), else the folder name.
-brain_slug() {
-  local dir="$1" remote name top
+# `key: value` from a project.yml (flat keys only)
+brain_yml() {
+  awk -v k="$2" 'index($0, k ": ") == 1 { sub("^" k ": +", ""); sub(/[ \r]+$/, ""); print; exit }' "$1" 2>/dev/null
+}
+
+# host/owner/repo, lowercase, from an origin URL: scp-like, ssh:// with user and port, https with credentials
+_brain_norm_remote() {
+  local r="$1"
+  r="$(printf '%s' "$r" | tr '[:upper:]' '[:lower:]' | sed -E 's#/+$##; s#\.git$##')"
+  if [[ $r == *://* ]]; then
+    printf '%s' "$r" | sed -E 's#^[^:/]+://##; s#^[^/]*@##; s#^([^/:]+):[0-9]+/#\1/#'
+  else
+    printf '%s' "$r" | sed -E 's#^[^/]*@##; s#^([^/:]+):#\1/#'
+  fi
+}
+
+# brain_resolve <dir>: find the project folder from project.yml files in projects/ and archive/projects/.
+# Prints the folder (one match; exit 0), nothing (unknown; exit 1) or every candidate, one per line (ambiguous; exit 2).
+# With an origin remote only `remotes` are compared. Without one, the lowercased name of the git top level (or of
+# the folder) is compared with `aliases`; `id` never matches, and neither does $HOME.
+brain_resolve() {
+  local dir="$1" remote top name f hits=() out
+  [[ $dir -ef $HOME ]] && return 1
   remote="$(git -C "$dir" remote get-url origin 2>/dev/null || true)"
   if [[ -n $remote ]]; then
-    name="$(printf '%s' "$remote" | sed -E 's#\.git$##; s#^[a-z+]+://##; s#^[^@/]+@##; s#:#/#' | awk -F/ '{ n = NF; if (n >= 2) print $(n-1) "-" $n; else print $n }')"
+    remote="$(_brain_norm_remote "$remote")"
+    name=""
   else
     top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true)"
-    name="$(basename "${top:-$dir}")"
+    top="${top:-$dir}"
+    [[ $top -ef $HOME ]] && return 1
+    name="$(basename "$top" | tr '[:upper:]' '[:lower:]')"
   fi
-  printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//'
+  [[ -n $remote || -n $name ]] || return 1
+  out="$(awk -v rem="$remote" -v ali="$name" '
+    FNR == 1 { sec = ""; hit = 0 }
+    /^[A-Za-z_]+:/ { sec = ($0 ~ /^remotes:/) ? "r" : ($0 ~ /^aliases:/) ? "a" : ""; next }
+    sec != "" && /^[ \t]*-[ \t]/ {
+      v = $0; sub(/^[ \t]*-[ \t]+/, "", v); sub(/[ \t\r]+$/, "", v); v = tolower(v)
+      if (!hit && ((sec == "r" && rem != "" && v == rem) || (sec == "a" && ali != "" && v == ali))) { print FILENAME; hit = 1 }
+    }' "$BRAIN_DIR"/projects/*/project.yml "$BRAIN_DIR"/archive/projects/*/project.yml 2>/dev/null)"
+  [[ -n $out ]] || return 1
+  while IFS= read -r f; do hits+=("${f%/project.yml}"); done <<<"$out"
+  printf '%s\n' "${hits[@]}"
+  [[ ${#hits[@]} -eq 1 ]] || return 2
 }
 
 # `key: value` from the frontmatter (the first --- block) of a note
@@ -32,22 +67,6 @@ brain_front() {
     NR == 1 && $0 != "---" { exit }
     NR > 1 && $0 == "---" { exit }
     NR > 1 && index($0, k ": ") == 1 { sub("^" k ": ", ""); print; exit }' "$1" 2>/dev/null
-}
-
-# the note without its frontmatter
-brain_body() {
-  awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; next } !skip { print }' "$1" 2>/dev/null
-}
-
-# set `key: value` in the frontmatter, adding it if absent
-brain_set_front() {
-  local file="$1" key="$2" value="$3" tmp
-  tmp="$(mktemp "${TMPDIR:-/tmp}/brain.XXXXXX")" || return 1
-  awk -v k="$key" -v v="$value" '
-    NR == 1 { print; if ($0 != "---") bad = 1; infront = 1; next }
-    infront && $0 == "---" { if (!done) print k ": " v; infront = 0; print; next }
-    infront && index($0, k ": ") == 1 { print k ": " v; done = 1; next }
-    { print }' "$file" >"$tmp" && mv "$tmp" "$file"
 }
 
 # --- sync -------------------------------------------------------------------------------------------
@@ -75,7 +94,7 @@ brain_git() {
   GIT_SSH_COMMAND="$(brain_ssh 3)" ${t[@]+"${t[@]}"} git -C "$BRAIN_DIR" "$@"
 }
 
-# commit everything the notes changed (the coordinator's, Obsidian's) so a pull can never trip on them
+# commit everything the notes changed (Claude's, Obsidian's) so a pull can never trip on them
 brain_commit() {
   brain_repo || return 0
   [[ -n $(git -C "$BRAIN_DIR" status --porcelain 2>/dev/null) ]] || return 0
