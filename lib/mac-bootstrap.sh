@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The read-only half of the Mac setup: ./bootstrap.sh --check and --dry-run. Nothing here changes the
-# live system; bootstrap.sh itself installs the Command Line Tools. --dry-run builds the configuration, which only adds files to /nix/store.
+# live system; bootstrap.sh itself gets the Command Line Tools and the repository. --dry-run builds the configuration, which only adds files to /nix/store.
 #
 # What gets installed is declared in flake.nix and nix/; this file only looks and reports.
 # Runs on the bash 3.2 that macOS ships, because a new Mac has nothing newer.
@@ -439,7 +439,7 @@ mac_preview() {
 
 mac_summary() {
   local changed="Nothing was changed."
-  [[ -z ${MAC_TOOLS_INSTALLED:-} ]] || changed="Only the Command Line Tools were installed."
+  [[ -z ${MAC_DONE:-} ]] || changed="Changed so far: $MAC_DONE."
   printf '\n'
   if (( mac_blockers > 0 )); then
     printf '\033[31m%d problem(s) to fix first\033[0m, %d warning(s). %s\n' "$mac_blockers" "$mac_warnings" "$changed"

@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.8.** 1.15 stays open until an update brings newer Nix versions, and 2.7 until 2.18 tries it.
+**Next step: 2.9.** 1.15 stays open until an update brings newer Nix versions, and 2.7 until 2.18 tries it.
 
 ## How to use this list
 
@@ -109,7 +109,7 @@ and shell work as before.
   change them (3.5)
 - [ ] 2.7 Install the Command Line Tools when missing (3.2). Built and tested with stand-ins for Apple's commands;
   Apple's real window is still to be tried, in 2.18
-- [ ] 2.8 Clone the repository when missing, and never touch local changes (3.2)
+- [x] 2.8 Clone the repository when missing, and never touch local changes (3.2)
 - [ ] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6)
 - [ ] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6)
 - [ ] 2.11 Ask, switch, verify, and print the way back. Restore the recorded system if the switch fails (3.5)

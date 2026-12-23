@@ -41,7 +41,7 @@ Small unrelated edits (an alias, a keybinding, a typo) do not need this.
 
 ```bash
 shellcheck bootstrap.sh lib/*.sh tests/*.sh   # one old warning in lib/secrets.sh; add no new ones
-tests/mac-tools.sh          # installing the Command Line Tools, with stand-ins
+tests/mac-first-run.sh      # getting the Command Line Tools and the repository, with stand-ins
 tests/mac-bootstrap.sh      # the Mac setup, on a throwaway home
 tests/claude-settings.sh    # what a switch does to Claude's settings.json
 tests/mac-profiles.sh       # every profile, AI on and off (takes a minute or two)

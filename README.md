@@ -46,7 +46,14 @@ sudo darwin-rebuild switch --rollback    # the way back
 
 To update, run `upd`. It upgrades Homebrew's apps, moves the Flake's inputs to their newest commits (`upd nixpkgs-unstable` moves only that one) and ends with the dry run, so you see the changes before you switch. The versions are recorded in `flake.lock`: commit it when the new system works, or run `git checkout flake.lock` to drop the update.
 
-`./bootstrap.sh --check` only checks, without building. Without an option it first offers to install Apple's Command Line Tools (git) when they are missing, then does the dry run. That part also works with `bootstrap.sh` downloaded on its own, because a new Mac has no git to clone with. Installing a new Mac from nothing is not finished: the script says which steps are missing, and [TODO.md](TODO.md) tracks them.
+`./bootstrap.sh --check` only checks, without building. Without an option it first offers to install Apple's Command Line Tools (git) when they are missing, then does the dry run. Installing a new Mac from nothing is not finished: the script says which steps are missing, and [TODO.md](TODO.md) tracks them.
+
+On a new Mac, which has no git to clone with, download only `bootstrap.sh` and run it: it gets the tools, asks where the repository goes, clones it and continues from there. A repository that is already there is used as it is, never updated.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/FernandoJVideira/dotfiles/master/bootstrap.sh
+bash bootstrap.sh
+```
 
 | File | What it declares |
 |---|---|
