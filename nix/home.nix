@@ -74,6 +74,7 @@ in
     pkgs.nsis # makensis, for Windows installers
     pkgs.tea # Gitea
     pkgs.libwebp # cwebp, the WebP encoder
+    (pkgs.callPackage ./laravel-cli.nix { }) # `laravel`
   ]
   # Agent apps. T3 Code is a Homebrew app (homebrew.nix).
   ++ lib.optional (lib.elem "claude-code" skein.ai.clients) claude-code

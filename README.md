@@ -73,6 +73,7 @@ There are four profiles: `minimal`, `work-development`, `hybrid` (work and games
 - **`~/.ssh/config`** stays yours. A switch only adds the line that makes it read `~/.ssh/config.d`, after saving a copy.
 - **Homebrew** keeps the apps that work better from there. A switch refuses to run while something is installed that `nix/homebrew.nix` does not list.
 - **Homebrew itself** comes from [nix-homebrew](https://github.com/zhaofengli/nix-homebrew) on a Mac that has none, in the version that `flake.lock` pins. `brew update` then only updates the list of apps, and `upd` updates Homebrew. One that is already there stays as it is until `skein.takeOverHomebrew = true` in `nix/hosts/mac.nix`; its apps stay then too. A rollback does not undo that: the preview and `go-back.txt` have the commands.
+- **The Laravel CLI** is not in nixpkgs, so `nix/laravel-cli.nix` packages Laravel's own release. `upd` does not update it: change the version and hash in that file. Answer no when `laravel new` offers to update itself, because that installs a second copy outside Nix and edits `.zshenv`.
 - **Dank Mono** is a paid font, so it is never committed or put in `/nix/store`. A switch copies it from the ignored `fonts/` folder.
 
 ### Switching themes
