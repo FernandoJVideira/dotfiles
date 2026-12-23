@@ -141,14 +141,17 @@ mac_set_first_theme() {
 
 mac_app_runs() { pgrep -x "$1" >/dev/null; }
 
-# Hyprspace and Hammerspoon start at login by themselves, but only after a first start, which leaves a settings file.
-# Hyprspace writes its file only once it may control the Mac. Prints the installed ones that never started.
+# Hyprspace answers its own command only once it may control the Mac. The time limit is for one that waits for that.
+mac_hyprspace_waits() {
+  mac_app_runs Hyprspace && ! perl -e 'alarm 5; exec @ARGV' /opt/homebrew/bin/hyprspace list-workspaces --focused >/dev/null 2>&1
+}
+
+# Hyprspace and Hammerspoon start at login by themselves, but only after a first start. Prints the installed ones
+# that do not run.
 mac_apps_to_start() {
   local app
-  for app in Hyprspace:peachlife.hyprspace Hammerspoon:org.hammerspoon.Hammerspoon; do
-    if [[ -d $MAC_APPS/${app%%:*}.app && ! -e $HOME/Library/Preferences/${app#*:}.plist ]] && ! mac_app_runs "${app%%:*}"; then
-      printf '%s\n' "${app%%:*}"
-    fi
+  for app in Hyprspace Hammerspoon; do
+    if [[ -d $MAC_APPS/$app.app ]] && ! mac_app_runs "$app"; then printf '%s\n' "$app"; fi
   done
 }
 
@@ -158,7 +161,7 @@ mac_start_apps() {
   sleep 3 # until they run
   # macOS's own question can be hidden behind another window, so the settings are opened too. The page itself
   # has another name and link in each macOS version
-  if [[ -d $MAC_APPS/Hyprspace.app && ! -e $HOME/Library/Preferences/peachlife.hyprspace.plist ]]; then
+  if [[ -d $MAC_APPS/Hyprspace.app ]] && mac_hyprspace_waits; then
     open "x-apple.systempreferences:com.apple.preference.security?Privacy"
     mac_info "Hammerspoon does not need this permission here, so you can close its window"
   fi
@@ -219,7 +222,7 @@ mac_setup_label() {
     miniconda) echo "Miniconda, in ~/miniconda3 (from Anaconda, checked against its hash)" ;;
     draft) echo "draft, in ~/.local/bin (from git.fernandovideira.com)" ;;
     affinity) echo "Affinity Photo 2 (from Affinity, 0.8 GB, checked against its hash; needs your licence)" ;;
-    apps) echo "the first start of Hyprspace and Hammerspoon, which then start at login (Hyprspace asks for a permission)" ;;
+    apps) echo "starting Hyprspace and Hammerspoon, which from then on start at login (Hyprspace asks for a permission)" ;;
     claude-plugins) echo "Claude Code's plugins for Go and TypeScript (from Anthropic's marketplace)" ;;
     brain)
       case "$mac_brain_remote" in
@@ -250,14 +253,14 @@ mac_setup_run() {
 
 # What only the user can do.
 mac_setup_by_hand() {
-  if [[ -d $MAC_APPS/Hyprspace.app && ! -e $HOME/Library/Preferences/peachlife.hyprspace.plist ]]; then
+  if [[ -d $MAC_APPS/Hyprspace.app ]] && mac_hyprspace_waits; then
     mac_info "for you: allow Hyprspace to control the Mac, or it cannot arrange windows. In System Settings > Privacy & Security:"
     mac_info "         System & App Protection Override (macOS 27.3 and later; choose Override System Protections),"
     mac_info "         Device Control and Data Access (27.0 to 27.2) or Accessibility (26 and earlier)"
   fi
   if [[ -e $MAC_STATE/theme-not-allowed ]]; then
     mac_info "for you: allow your terminal to control System Events, in System Settings > Privacy & Security > Automation,"
-    mac_info "         then run: theme $MAC_FIRST_THEME. It sets the wallpaper and dark mode, which are still missing"
+    mac_info "         then in a new window: theme $MAC_FIRST_THEME. It sets the wallpaper and dark mode, which are still missing"
     rm -f "$MAC_STATE/theme-not-allowed"
   fi
   if mac_chose development && secret_pending "$HOME/.npmrc"; then

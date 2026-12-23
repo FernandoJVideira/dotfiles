@@ -493,6 +493,7 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
     if [[ -n ${OFFLINE:-} ]]; then export OFFLINE; fi
     osascript() { [[ -z ${NOT_ALLOWED:-} ]]; }
     mac_app_runs() { [[ -e "$TMP/runs $1" ]]; }
+    mac_hyprspace_waits() { mac_app_runs Hyprspace && [[ ! -e $TMP/allowed ]]; }
     open() { echo "open $*"; [[ ${BROKEN_PART:-} == apps ]] || touch "$TMP/runs $(basename "${2:-page}" .app)"; }
     git() { # the clone of a Tmux plugin; anything else is the real one
       if [[ $1 != clone ]]; then command git "$@"; return; fi
@@ -565,25 +566,24 @@ expect "one missing plugin is noticed" "tmux was set up" "$out"
 reject "and only that part runs" "Miniconda" "$out"
 
 # the first start of the apps that then start at login
-prefs="$TMP/setup all/Library/Preferences"
-mkdir -p "$TMP/setup all/apps/"{Hyprspace,Hammerspoon}.app "$prefs"
-expect "an app that does not start is a warning" "not set up: the first start" "$(BROKEN_PART=apps SSH_WORKS=1 setup_case all "$everything" 'y\n')"
-touch "$prefs/org.hammerspoon.Hammerspoon.plist"
+mkdir -p "$TMP/setup all/apps/"{Hyprspace,Hammerspoon}.app
+expect "an app that does not start is a warning" "not set up: starting Hyprspace" "$(BROKEN_PART=apps SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+touch "$TMP/runs Hammerspoon"
 out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
-expect "an app that never started is started" "Hyprspace.app" "$(grep '^open -g' <<<"$out")"
-reject "one that did is not" "Hammerspoon.app" "$(grep '^open -g' <<<"$out")"
+expect "an app that does not run is started" "Hyprspace.app" "$(grep '^open -g' <<<"$out")"
+reject "one that runs is not" "Hammerspoon.app" "$(grep '^open -g' <<<"$out")"
 expect "the settings are opened" "security?Privacy" "$out"
 expect "the permission is left to the user" "allow Hyprspace to control" "$out"
 out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
 expect "a running app is not started again" "nothing is missing" "$out"
 expect "but still needs the permission" "allow Hyprspace to control" "$out"
-touch "$prefs/peachlife.hyprspace.plist"
+touch "$TMP/allowed"
 reject "until it has it" "allow Hyprspace" "$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
 
 # macOS does not let the terminal set the wallpaper
 out="$(NOT_ALLOWED=1 SSH_WORKS=1 setup_case refused "" 'y\n')"
 expect "the theme is set without the wallpaper" "theme set $MAC_FIRST_THEME skip=wallpaper,appearance." "$out"
-expect "and the user is told what to allow" "then run: theme $MAC_FIRST_THEME" "$out"
+expect "and the user is told what to allow" "then in a new window: theme $MAC_FIRST_THEME" "$out"
 
 # the login to Proton Pass
 login() { TYPED="$2" SSH_WORKS=1 setup_case "$1" "ai development" 'y\n'; }
