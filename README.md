@@ -50,7 +50,7 @@ To update, run `upd`. It upgrades Homebrew's apps, moves the Flake's inputs to t
 
 | File | What it declares |
 |---|---|
-| `nix/hosts/mac.nix` | This Mac's choices: the profile, the AI integration, the agent apps |
+| `nix/hosts/mac.nix` | The Mac's choices: the profile, the AI integration, the agent apps. A new Mac uses them too, without asking |
 | `nix/options.nix` | The possible choices and their defaults |
 | `nix/home.nix` | Command-line tools, languages, some apps, the Git config |
 | `nix/dotfiles.nix` | The links from the home folder into this checkout |

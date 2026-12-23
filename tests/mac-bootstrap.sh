@@ -122,6 +122,7 @@ rm "$TMP/repo/nix/extra.nix"
 git -C "$TMP/repo" checkout -q .
 expect "wrong user is refused" "but you are someone" "$(id() { echo someone; }; mac_check_host)"
 expect "the choices are shown" "AI integration:" "$(mac_check_host)"
+expect "and where to change them" "edit nix/hosts/mac.nix" "$(mac_check_host)"
 expect "unknown host is refused" "no Mac called nope" "$(mac_host=nope; mac_check_host)"
 mac_check_host >/dev/null
 mkdir -p "$HOME/.config/git"

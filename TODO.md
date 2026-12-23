@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.6.** 1.15 stays open until an update brings newer Nix versions.
+**Next step: 2.7.** 1.15 stays open until an update brings newer Nix versions.
 
 ## How to use this list
 
@@ -105,7 +105,8 @@ and shell work as before.
 
 - [x] 2.5 Keep Zed's local SSH connections out of `/nix/store`: a build copies the unfiltered file (3.6). Zed's
   `settings.json` is a file of its own on the Mac, and `zed-settings-save` copies it back
-- [ ] 2.6 Ask for the profile, AI and agent apps on a new Mac; keep the choices an existing Mac has (3.5)
+- [x] 2.6 Take the profile, AI and agent apps from `nix/hosts/mac.nix`, on a new Mac too, and show them and where to
+  change them (3.5)
 - [ ] 2.7 Install the Command Line Tools when missing (3.2)
 - [ ] 2.8 Clone the repository when missing, and never touch local changes (3.2)
 - [ ] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6)
@@ -145,7 +146,7 @@ and shell work as before.
 ## Phase 3: the rest of the Mac companion (Roadmap, P4; Product, 12)
 
 - [ ] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are
-- [ ] 3.2 Decide what each of the four profiles means on a Mac, and check `nix/options.nix` against it (Product, 10)
+- [ ] 3.2 Check that `hybrid` installs what the Mac needs. What all four profiles contain is decided in 8.1 (Product, 10)
 - [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
 - [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
 - [ ] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it
@@ -341,5 +342,6 @@ Differences the owner approved.
 | Back up the Mac before the first Nix changes (Roadmap, 8) | Went ahead without one | The owner's decision. The bootstrap still makes backups |
 | Home Manager deploys the config files | Its links point into this checkout, not at copies in the store | Edits work at once, and `theme` can write its files |
 | The same, for Zed's `settings.json` | A file of its own, created once from the repository's | Zed saves SSH hosts and usernames in it, and a build copies the checkout to the store |
+| A new Mac asks about the AI integration, off until turned on (08, 3.5) | No questions: it takes the choices in `nix/hosts/mac.nix`, AI on included | The file is the owner's explicit choice. The default in `nix/options.nix` stays off |
 | Intel or Apple silicon, detected | Apple silicon only | Lix no longer supports Intel Macs |
 | Test AMD and NVIDIA | AMD stays untested and is documented as such | No AMD card to test on |
