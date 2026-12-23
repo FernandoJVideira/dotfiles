@@ -23,6 +23,11 @@
     pkgs.ani-cli # plays with mpv
     pkgs.mise # only for projects that pin versions in their own mise.toml
 
+    # Apps. Home Manager copies them to ~/Applications/Home Manager Apps.
+    pkgs.kitty # its config stays in macos/.config/kitty, next to the theme colors it includes
+    pkgs.element-desktop # Matrix chat
+    pkgs.obsidian # the Brain vault (docs/brain.md)
+
     # Languages
     pkgs.go
     pkgs.nodejs_26

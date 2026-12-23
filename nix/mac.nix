@@ -10,7 +10,12 @@
   nixpkgs.hostPlatform = "aarch64-darwin";
 
   # Packages with a non-free licence are refused unless they are named here.
-  nixpkgs.config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) [ "claude-code" ];
+  nixpkgs.config.allowUnfreePredicate =
+    pkg:
+    lib.elem (lib.getName pkg) [
+      "claude-code"
+      "obsidian"
+    ];
 
   # Which release's defaults to keep. Set once; not a version to bump on updates.
   system.stateVersion = 7;

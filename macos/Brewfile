@@ -11,15 +11,6 @@ cask "cleanshot"
 cask "cloudflare-warp"
 # Drivers for DisplayLink docks, adapters and monitors
 cask "displaylink"
-# Matrix collaboration client
-cask "element"
-cask "font-jetbrains-mono-nerd-font"
-# Zed's terminal font
-cask "font-hack-nerd-font"
-# Terminal emulator that uses platform-native UI and GPU acceleration
-cask "ghostty"
-# Default terminal - fast, GPU-accelerated, kept in sync with the Nobara/Arch style
-cask "kitty"
 # Web browser
 cask "google-chrome@dev"
 # Desktop automation application (the theme picker popup)
@@ -37,8 +28,6 @@ cask "bruno"
 # Document editor
 cask "onlyoffice"
 
-# the Brain vault (docs/brain.md): Claude's project memory, synced through git
-cask "obsidian"
 # Native GUI tool for relational databases
 cask "tableplus"
 # Mesh VPN based on WireGuard

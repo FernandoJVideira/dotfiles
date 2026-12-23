@@ -12,7 +12,7 @@
       "PeachlifeAB/tap"
     ];
 
-    # Apps and fonts.
+    # Apps.
     casks = [
       # Hyprspace is a tiling window manager for macOS, forked from AeroSpace
       "hyprspace"
@@ -26,15 +26,6 @@
       "cloudflare-warp"
       # Drivers for DisplayLink docks, adapters and monitors
       "displaylink"
-      # Matrix collaboration client
-      "element"
-      "font-jetbrains-mono-nerd-font"
-      # Zed's terminal font
-      "font-hack-nerd-font"
-      # Terminal emulator that uses platform-native UI and GPU acceleration
-      "ghostty"
-      # Default terminal - fast, GPU-accelerated, kept in sync with the Nobara/Arch style
-      "kitty"
       # Web browser
       "google-chrome@dev"
       # Desktop automation application (the theme picker popup)
@@ -51,8 +42,6 @@
       "bruno"
       # Document editor
       "onlyoffice"
-      # the Brain vault (docs/brain.md): Claude's project memory, synced through git
-      "obsidian"
       # Native GUI tool for relational databases
       "tableplus"
       # Mesh VPN based on WireGuard
