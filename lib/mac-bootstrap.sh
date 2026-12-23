@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The read-only half of the Mac setup: ./bootstrap.sh --check and --dry-run. Nothing here changes the
-# live system. --dry-run builds the configuration, which only adds files to /nix/store.
+# live system; bootstrap.sh itself installs the Command Line Tools. --dry-run builds the configuration, which only adds files to /nix/store.
 #
 # What gets installed is declared in flake.nix and nix/; this file only looks and reports.
 # Runs on the bash 3.2 that macOS ships, because a new Mac has nothing newer.
@@ -438,12 +438,14 @@ mac_preview() {
 }
 
 mac_summary() {
+  local changed="Nothing was changed."
+  [[ -z ${MAC_TOOLS_INSTALLED:-} ]] || changed="Only the Command Line Tools were installed."
   printf '\n'
   if (( mac_blockers > 0 )); then
-    printf '\033[31m%d problem(s) to fix first\033[0m, %d warning(s). Nothing was changed.\n' "$mac_blockers" "$mac_warnings"
+    printf '\033[31m%d problem(s) to fix first\033[0m, %d warning(s). %s\n' "$mac_blockers" "$mac_warnings" "$changed"
     return 1
   fi
-  printf '\033[32mNo problems found\033[0m, %d warning(s). Nothing was changed.\n' "$mac_warnings"
+  printf '\033[32mNo problems found\033[0m, %d warning(s). %s\n' "$mac_warnings" "$changed"
 }
 
 mac_help() {
@@ -459,7 +461,8 @@ Sets this Mac up from the Flake in this repository (nix-darwin and Home Manager)
   --help        this text
 
 Needs: an Apple silicon Mac with macOS $MAC_SUPPORTED_MAJOR, an administrator account and a network connection.
-The part that installs and switches is not written yet, so running it without an option does a dry run.
+Without an option it offers to install Apple's Command Line Tools when they are missing, then does a dry run.
+The part that installs the rest and switches is not written yet.
 EOF
 }
 
