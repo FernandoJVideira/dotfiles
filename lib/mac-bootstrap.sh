@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# The read-only half of the Mac setup: ./bootstrap.sh --check and --dry-run. Nothing here changes the
-# live system; bootstrap.sh itself gets the Command Line Tools and the repository. --dry-run builds the configuration, which only adds files to /nix/store.
+# The Mac setup, once bootstrap.sh has the Command Line Tools and the repository. Without an option it asks
+# before it installs Lix on a Mac that has no Nix (mac_install_nix). Everything else only looks and reports:
+# --check builds nothing, and --dry-run builds the configuration, which only adds files to /nix/store.
 #
-# What gets installed is declared in flake.nix and nix/; this file only looks and reports.
+# What gets installed is declared in flake.nix and nix/, not here.
 # Runs on the bash 3.2 that macOS ships, because a new Mac has nothing newer.
 
 MAC_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,6 +14,14 @@ MAC_BREW=/opt/homebrew/bin/brew
 MAC_APPS=/Applications
 MAC_PROFILE=/nix/var/nix/profiles/system
 MAC_RUNNING=/run/current-system
+MAC_NIX_DIR=/nix
+
+# The Lix a new Mac starts with. After the first switch, nix.package in nix/mac.nix decides the version.
+# Lix publishes no hashes: the installer's is from the file that set up the first Mac, the package's from
+# its download. For a new version, change all three (shasum -a 256 FILE).
+MAC_LIX_VERSION=2.95.2
+MAC_LIX_INSTALLER_SHA256=3c71fdcfeddac8fa075b626b6e0ddd9ba73af930e47b4fa027e22c7279f596ae
+MAC_LIX_SHA256=e913209b741e4633acc8cd16e28c395163b5064f8f3211877baaab42d7372f1d
 
 mac_blockers=0
 mac_warnings=0
@@ -32,10 +41,20 @@ mac_run_nix() { "$mac_nix" --extra-experimental-features 'nix-command flakes' "$
 # Nix may be installed without being on this shell's PATH.
 mac_find_nix() {
   local candidate
-  for candidate in "$(command -v nix 2>/dev/null)" /run/current-system/sw/bin/nix /nix/var/nix/profiles/default/bin/nix; do
+  for candidate in "$(command -v nix 2>/dev/null)" "$MAC_RUNNING/sw/bin/nix" "$MAC_NIX_DIR/var/nix/profiles/default/bin/nix"; do
     [[ -n $candidate && -x $candidate ]] && { mac_nix="$candidate"; return 0; }
   done
   return 1
+}
+
+# An uninstalled Nix leaves an empty /nix until the next restart, and that is no problem.
+mac_nix_leftovers() { [[ -e $MAC_NIX_DIR && -n "$(ls -A "$MAC_NIX_DIR" 2>&1)" ]]; }
+
+mac_block_leftovers() {
+  mac_block "$MAC_NIX_DIR exists but there is no nix command: an earlier install was not finished or removed"
+  if [[ -x $MAC_NIX_DIR/nix-installer && -f $MAC_NIX_DIR/receipt.json ]]; then
+    mac_info "to clean it up: sudo $MAC_NIX_DIR/nix-installer uninstall. Then run this again"
+  fi
 }
 
 mac_check_machine() {
@@ -64,7 +83,7 @@ mac_check_machine() {
   free="$(df -g "$HOME" | awk 'NR == 2 { print $4 }')"
   if (( free < MAC_MIN_FREE_GB )); then
     mac_block "$free GB free: at least $MAC_MIN_FREE_GB GB are needed"
-  elif [[ ! -d /nix/store ]] && (( free < MAC_FRESH_FREE_GB )); then
+  elif [[ ! -d $MAC_NIX_DIR/store ]] && (( free < MAC_FRESH_FREE_GB )); then
     mac_warn "$free GB free: a new setup can need about $MAC_FRESH_FREE_GB GB"
   else
     mac_ok "$free GB free"
@@ -96,8 +115,8 @@ mac_check_tools() {
     else
       mac_block "$version, but its daemon does not answer"
     fi
-  elif [[ -e /nix ]]; then
-    mac_block "/nix exists but there is no nix command: an earlier install was not finished or removed"
+  elif mac_nix_leftovers; then
+    mac_block_leftovers
   else
     mac_info "Nix: missing"
   fi
@@ -236,6 +255,71 @@ mac_show_plan() {
   mac_step "Ask, then switch to the new configuration, which also links the dotfiles (needs your password)"
   mac_step "Set up what needs a login or a download, such as Proton Pass and the Tmux plugins"
   mac_info "Claude's hooks and settings: added when the AI integration is on, taken out when it is off"
+}
+
+# Downloads $1 to $2 and compares it with the SHA-256 $3.
+mac_download() {
+  local hash
+  if ! curl -fL --proto '=https' --tlsv1.2 --progress-bar -o "$2" "$1"; then
+    mac_block "could not download $1"
+    return 1
+  fi
+  hash="$(shasum -a 256 "$2")"
+  hash="${hash%% *}"
+  if [[ $hash != "$3" ]]; then
+    mac_block "$1 is not the file this setup was tested with, so nothing was installed"
+    mac_info "expected $3"
+    mac_info "received $hash"
+    return 1
+  fi
+  mac_ok "${1##*/}: the hash is right"
+}
+
+# Asks, then installs the pinned Lix. Sets mac_nix when it worked; adds a problem when it did not.
+mac_install_nix() {
+  local answer="" dir installer package
+  mac_title "Install Lix $MAC_LIX_VERSION (Nix)"
+  mac_info "Nix builds the configuration in this repository; Lix is the version of Nix used here."
+  mac_info "Its installer creates a disk volume for $MAC_NIX_DIR, a group with 32 hidden build users, a background service,"
+  mac_info "its settings in /etc/nix, and lines that load Nix in the system's shell files. It needs your password."
+  if [[ "$(fdesetup isactive 2>/dev/null)" == true ]]; then
+    mac_info "FileVault is on, so the volume is encrypted too."
+  else
+    mac_info "FileVault is off, so the volume is not encrypted. Turn it on first if you want that."
+  fi
+  mac_info "To remove it all later: sudo $MAC_NIX_DIR/nix-installer uninstall"
+  read -r -p "Download it now? The installer shows its plan and asks again. [y/N] " answer || true
+  case "$answer" in
+    y | Y | yes) ;;
+    *) printf '\n'; mac_info "not installed"; return 0 ;;
+  esac
+
+  dir="$(mktemp -d)" || { mac_block "could not create a temporary folder"; return 0; }
+  installer="$dir/lix-installer"
+  package="$dir/lix-$MAC_LIX_VERSION-aarch64-darwin.tar.xz"
+  # Without --nix-package-url the installer would download Lix itself, unchecked. The exit code is not used:
+  # what counts is what is there afterwards.
+  if mac_download "https://install.lix.systems/lix/$MAC_LIX_VERSION/lix-installer-aarch64-darwin" "$installer" "$MAC_LIX_INSTALLER_SHA256" &&
+    mac_download "https://releases.lix.systems/lix/lix-$MAC_LIX_VERSION/${package##*/}" "$package" "$MAC_LIX_SHA256"; then
+    chmod +x "$installer"
+    "$installer" install macos --explain --enable-flakes --nix-package-url "$package" || true
+    if mac_find_nix; then
+      MAC_DONE="${MAC_DONE:+$MAC_DONE, }Lix was installed"
+      if mac_run_nix store ping >/dev/null 2>&1; then
+        mac_ok "$("$mac_nix" --version | sed -n 1p), and its daemon answers"
+        mac_info "terminals that are already open find nix only after you open a new one"
+      else
+        mac_block "Lix is installed, but its daemon does not answer. Restart the Mac and run this again"
+      fi
+    elif mac_nix_leftovers; then
+      MAC_DONE="${MAC_DONE:+$MAC_DONE, }the installation of Lix was started"
+      mac_block_leftovers
+    else
+      mac_block "Lix was not installed. Run this again to retry"
+    fi
+  fi
+  rm -f "$installer" "$package"
+  rmdir "$dir"
 }
 
 # Prints the lines that differ between two lists, marked + (new) or - (gone).
@@ -461,13 +545,13 @@ Sets this Mac up from the Flake in this repository (nix-darwin and Home Manager)
   --help        this text
 
 Needs: an Apple silicon Mac with macOS $MAC_SUPPORTED_MAJOR, an administrator account and a network connection.
-Without an option it offers to install Apple's Command Line Tools when they are missing, then does a dry run.
-The part that installs the rest and switches is not written yet.
+Without an option it asks to install what is missing, Apple's Command Line Tools and Lix (Nix), then does a dry run.
+The part that switches is not written yet.
 EOF
 }
 
 mac_main() {
-  local mode=dry-run
+  local mode=setup
   while (( $# > 0 )); do
     case "$1" in
       --check) mode=check ;;
@@ -489,7 +573,17 @@ mac_main() {
   mac_check_host
   mac_show_plan
 
-  if [[ $mode == dry-run ]]; then
+  if [[ $mode == setup && -z $mac_nix ]]; then
+    if (( mac_blockers == 0 )); then
+      mac_install_nix
+      [[ -z $mac_nix ]] || (( mac_blockers > 0 )) || mac_check_host
+    else
+      mac_title "Install Lix"
+      mac_info "not offered until the problems above are fixed"
+    fi
+  fi
+
+  if [[ $mode != check ]]; then
     if [[ -z $mac_nix ]]; then
       mac_title "Preview"
       mac_info "not possible without Nix: the build needs it"

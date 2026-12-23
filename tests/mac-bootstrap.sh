@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the read-only half of the Mac setup (lib/mac-bootstrap.sh): the situations a healthy Mac never
+# Tests for the Mac setup (lib/mac-bootstrap.sh): the situations a healthy Mac never
 # shows. Works on a throwaway home and clone; run it on a Mac that has Nix: tests/mac-bootstrap.sh
 # shellcheck disable=SC2030,SC2031 # the settings changed inside $(...) are meant to stay there
 set -uo pipefail
@@ -177,6 +177,95 @@ if [[ -x $MAC_BREW ]]; then
   expect "manually installed app is noticed" "Zed.app" "$out"
   reject "absent app is not" "Spotify" "$out"
 fi
+
+# --- installing Lix, with stand-ins for the downloads and the installer; ends with what the summary says
+cat >"$TMP/installer" <<'EOF'
+#!/bin/bash
+echo "installer: $*"
+package="${*: -1}"
+[[ "$(cat "$package")" == lix ]] || exit 1
+case "$LIX_RESULT" in
+  works)
+    mkdir -p "$NIX_DIR/var/nix/profiles/default/bin"
+    printf '#!/bin/bash\n[[ $* != *ping* ]] || exit "${PING:-0}"\necho "nix (Lix) stand-in"\n' >"$NIX_DIR/var/nix/profiles/default/bin/nix"
+    chmod +x "$NIX_DIR/var/nix/profiles/default/bin/nix"
+    ;;
+  half) mkdir -p "$NIX_DIR"; cp "$0" "$NIX_DIR/nix-installer"; touch "$NIX_DIR/receipt.json"; exit 1 ;;
+  declined) mkdir -p "$NIX_DIR" ;;
+esac
+EOF
+printf lix >"$TMP/package"
+sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+# install_lix FOLDER RESULT ANSWER [INSTALLER_HASH] [PACKAGE_HASH]; FOLDER stands for /nix, a new one per case
+install_lix() (
+  export LIX_RESULT="$2" NIX_DIR="$TMP/lix/$1" PATH=/usr/bin:/bin:/usr/sbin:/sbin
+  MAC_NIX_DIR="$NIX_DIR"
+  MAC_RUNNING="$TMP/none"
+  MAC_LIX_INSTALLER_SHA256="${4:-$(sha "$TMP/installer")}"
+  MAC_LIX_SHA256="${5:-$(sha "$TMP/package")}"
+  mac_nix=""
+  mac_blockers=0
+  mkdir -p "$TMP/downloads"
+  mktemp() { mkdir "$TMP/downloads/lix" && echo "$TMP/downloads/lix"; }
+  curl() { # the address is the last argument, the file the one before
+    echo "download: ${*: -1}"
+    [[ $LIX_RESULT != offline ]] || return 1
+    case "${*: -1}" in *installer*) cp "$TMP/installer" "${*: -2:1}" ;; *) cp "$TMP/package" "${*: -2:1}" ;; esac
+  }
+  printf '%b' "$3" >"$TMP/answer"
+  mac_install_nix <"$TMP/answer" 2>&1
+  mac_summary
+  echo "left: $(ls "$TMP/downloads")."
+)
+out="$(install_lix no works '\n')"
+expect "Enter does not install Lix" "not installed" "$out"
+reject "and downloads nothing" "download:" "$out"
+expect "and changes nothing" "Nothing was changed" "$out"
+reject "no terminal does not install either" "download:" "$(install_lix no works '')"
+out="$(install_lix no works 'y\n' 0000)"
+expect "a wrong installer hash stops" "not the file this setup was tested with" "$out"
+reject "and does not run it" "installer: " "$out"
+expect "and leaves no download" "left: ." "$out"
+expect "and counts as a problem" "1 problem(s)" "$out"
+out="$(install_lix no works 'y\n' "" 0000)"
+expect "a wrong Lix hash stops" "expected 0000" "$out"
+reject "before the installer runs" "installer: " "$out"
+expect "no network is explained" "could not download" "$(install_lix no offline 'y\n')"
+out="$(install_lix declined declined 'y\n')"
+expect "saying no in the installer is noticed" "Lix was not installed" "$out"
+expect "and an empty folder is not an old install" "Nothing was changed" "$out"
+out="$(install_lix half half 'y\n')"
+expect "a failed install names the way out" "nix-installer uninstall. Then run this again" "$out"
+expect "and the summary mentions it" "installation of Lix was started" "$out"
+expect "the next run stops at it" "not finished or removed" "$(MAC_NIX_DIR="$TMP/lix/half"; MAC_RUNNING="$TMP/none"; PATH=/usr/bin:/bin:/usr/sbin:/sbin; mac_check_tools)"
+expect "a daemon that does not answer is a problem" "Restart the Mac" "$(PING=1 install_lix silent works 'y\n')"
+out="$(install_lix works works 'y\n')"
+expect "the pinned version is downloaded" "https://install.lix.systems/lix/$MAC_LIX_VERSION/lix-installer-aarch64-darwin" "$out"
+expect "Lix is handed over as a checked file" "--nix-package-url $TMP/downloads" "$out"
+expect "a finished install is recognised" "daemon answers" "$out"
+expect "and reported" "Lix was installed" "$out"
+expect "and leaves no download either" "left: ." "$out"
+
+# which options may install: the parts around it are replaced, so only the order and the conditions are tested
+run_main() (
+  mac_check_machine() { mac_blockers="$BLOCKERS"; }
+  mac_check_tools() { mac_nix="$HAS_NIX"; }
+  mac_check_repo() { :; }
+  mac_check_host() { echo "host:${mac_nix:-none}"; }
+  mac_show_plan() { :; }
+  mac_install_nix() { echo "asked"; mac_nix=new; }
+  mac_preview() { echo "preview"; }
+  mac_main "$@"
+)
+for option in --check --dry-run; do
+  reject "$option never installs Lix" "asked" "$(BLOCKERS=0 HAS_NIX="" run_main "$option")"
+done
+out="$(BLOCKERS=0 HAS_NIX="" run_main)"
+expect "without an option it asks, then goes on" $'asked\nhost:new\npreview' "$out"
+reject "not when there is a problem" "asked" "$(BLOCKERS=1 HAS_NIX="" run_main)"
+out="$(BLOCKERS=0 HAS_NIX=old run_main)"
+reject "not when Nix is there" "asked" "$out"
+expect "but the preview is made" "preview" "$out"
 
 ln -s "$(readlink "$MAC_RUNNING")" "$TMP/running"
 ln -s /nix/store "$TMP/profile"
