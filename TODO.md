@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.7, Neovim.**
+**Next step: 1.8, Kitty's configuration.**
 
 ## How to use this list
 
@@ -73,7 +73,7 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
 - [x] 1.4 Kitty, as a package
 - [x] 1.5 Tmux
 - [x] 1.6 Zsh
-- [ ] 1.7 Neovim. Its plugin lock file must stay writable
+- [x] 1.7 Neovim
 - [ ] 1.8 Kitty's configuration. `theme` must still be able to write its colors
 - [ ] 1.9 Fonts and shared theme assets
 - [ ] 1.10 The remaining folders in `common/.config` and `macos/.config`, one at a time. Ghostty was removed: ask whether its folder goes too

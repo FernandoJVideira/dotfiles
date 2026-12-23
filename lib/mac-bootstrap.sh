@@ -19,7 +19,7 @@ MAC_RUNNING=/run/current-system
 # The mise list is for Linux: on the Mac, Nix installs those tools. Home Manager links the rest (nix/dotfiles.nix).
 MAC_EXCLUDES=(
   ".claude/skills/*/evals" ".config/mise/conf.d/dotfiles.toml"
-  ".config/tmux/tmux.conf" ".zshenv" ".config/zsh"
+  ".config/tmux/tmux.conf" ".zshenv" ".config/zsh" ".config/nvim"
 )
 
 mac_blockers=0

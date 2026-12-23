@@ -36,5 +36,8 @@ in
     { ".zshenv".source = link "common/.zshenv"; }
     (linkFolder "common" ".config/zsh")
     (linkFolder "macos" ".config/zsh")
+
+    # Neovim. lazy.nvim updates lazy-lock.json through its link, and the theme writes lua/themes/ next to these.
+    (linkFolder "common" ".config/nvim")
   ];
 }
