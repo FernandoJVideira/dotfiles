@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.6, Zsh.**
+**Next step: 1.7, Neovim.**
 
 ## How to use this list
 
@@ -64,7 +64,7 @@ documents each number them differently.
 ## Phase 1: the Mac's dotfiles in Home Manager (Roadmap, P3)
 
 Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from the Bash linking
-(`MAC_COMMON_EXCLUDES` in `lib/mac-bootstrap.sh`), run the checks in `AGENTS.md`, look at the dry run, then switch
+(`MAC_EXCLUDES` in `lib/mac-bootstrap.sh`), run the checks in `AGENTS.md`, look at the dry run, then switch
 **(ask)** and try the tool. Links point into this checkout, and the files stay as they are.
 
 - [x] 1.1 Nix, nix-darwin and Home Manager on this Mac, as the output `mac`
@@ -72,7 +72,7 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
 - [x] 1.3 Shared command-line tools and development tools
 - [x] 1.4 Kitty, as a package
 - [x] 1.5 Tmux
-- [ ] 1.6 Zsh. A mistake can break every new terminal: keep one open and have the way back ready
+- [x] 1.6 Zsh
 - [ ] 1.7 Neovim. Its plugin lock file must stay writable
 - [ ] 1.8 Kitty's configuration. `theme` must still be able to write its colors
 - [ ] 1.9 Fonts and shared theme assets

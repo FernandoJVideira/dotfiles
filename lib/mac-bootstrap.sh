@@ -17,7 +17,10 @@ MAC_APPS=/Applications
 MAC_PROFILE=/nix/var/nix/profiles/system
 MAC_RUNNING=/run/current-system
 # The mise list is for Linux: on the Mac, Nix installs those tools. Home Manager links the rest (nix/dotfiles.nix).
-MAC_COMMON_EXCLUDES=(".claude/skills/*/evals" ".config/mise/conf.d/dotfiles.toml" ".config/tmux/tmux.conf")
+MAC_EXCLUDES=(
+  ".claude/skills/*/evals" ".config/mise/conf.d/dotfiles.toml"
+  ".config/tmux/tmux.conf" ".zshenv" ".config/zsh"
+)
 
 mac_blockers=0
 mac_warnings=0
@@ -239,13 +242,7 @@ mac_replaced_files() {
       elif [[ -e $target ]] && ! cmp -s "$file" "$target"; then
         printf '%s\n' "$target"
       fi
-    done < <(
-      if [[ $dir == */common ]]; then
-        list_dotfiles "$dir" "${MAC_COMMON_EXCLUDES[@]}"
-      else
-        list_dotfiles "$dir"
-      fi
-    )
+    done < <(list_dotfiles "$dir" "${MAC_EXCLUDES[@]}")
   done
 }
 
