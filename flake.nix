@@ -15,6 +15,8 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Homebrew itself, at the version nix-homebrew was tested with.
+    nix-homebrew.url = "github:zhaofengli/nix-homebrew";
   };
 
   # What this flake provides. Only `darwin-rebuild switch` changes the system.
@@ -24,6 +26,7 @@
       nixpkgs-unstable,
       nix-darwin,
       home-manager,
+      nix-homebrew,
       ...
     }:
     let
@@ -48,6 +51,7 @@
               })
             ];
           }
+          nix-homebrew.darwinModules.nix-homebrew
           home-manager.darwinModules.home-manager
           {
             home-manager.useGlobalPkgs = true; # one nixpkgs for both

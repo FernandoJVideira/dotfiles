@@ -150,7 +150,7 @@ mac_check_tools() {
   if [[ -x $MAC_BREW ]]; then
     mac_ok "Homebrew"
   else
-    mac_info "Homebrew: missing"
+    mac_info "Homebrew: missing. The switch installs it"
   fi
 }
 
@@ -412,11 +412,35 @@ mac_home_conflicts() {
   done < <(cd "$files/" && find . \( -type l -o -type f \) -not -name .keep | sort)
 }
 
-# The Homebrew apps that system $1 declares.
+# What the switch to $mac_new does with Homebrew itself:
+#   missing   installs it       own       leaves yours alone
+#   replace   pins yours        pinned    is already done
+mac_homebrew() {
+  local code="${MAC_BREW%/bin/brew}/Library/Homebrew"
+  if [[ -L $code ]]; then
+    echo pinned
+  elif [[ ! -e $code ]]; then
+    echo missing
+  elif grep -q 'keeping the Homebrew that is already here' "$mac_new/activate" 2>/dev/null; then # nix/homebrew.nix
+    echo own
+  else
+    echo replace
+  fi
+}
+
+# How to get a Homebrew without Nix again.
+mac_unpin_homebrew() {
+  local folder="${MAC_BREW%/bin/brew}"
+  echo "  rm $folder/bin/brew $folder/Library/Homebrew $folder/.managed_by_nix_darwin"
+  echo "  rm -r $folder/Library/.homebrew-is-managed-by-nix"
+  echo "and then run the installer from https://brew.sh. The apps stay."
+}
+
+# The Homebrew apps that system $1 declares, without the source that a full name starts with.
 mac_casks() {
   local brewfile
   brewfile="$(mac_part "$1" Brewfile)"
-  [[ -z $brewfile ]] || sed -n 's/^cask "\([^"]*\)".*/\1/p' "$brewfile"
+  [[ -z $brewfile ]] || sed -n 's#^cask "\([^"]*/\)*\([^"/]*\)".*#\2#p' "$brewfile"
 }
 
 # The ones of list $1 that are not installed.
@@ -460,7 +484,7 @@ mac_show_commands() {
     mac_info "A rollback does not reinstall or remove Homebrew apps."
   else
     mac_info "rollback: sudo darwin-uninstaller, then sudo /nix/nix-installer uninstall"
-    mac_info "Homebrew and the apps it installed stay."
+    mac_info "The apps from Homebrew stay, but Homebrew itself needs Nix. ~/.local/state/dotfiles/go-back.txt will say how to replace it."
   fi
 }
 
@@ -515,6 +539,15 @@ mac_preview() {
     mac_info "none declared"
     return 0
   fi
+  case "$(mac_homebrew)" in
+    missing) mac_info "Homebrew itself is installed first, in the version that flake.lock pins" ;;
+    own) mac_info "Homebrew itself stays as it is. To let Nix pin it, set skein.takeOverHomebrew in nix/hosts/mac.nix" ;;
+    replace)
+      mac_warn "Homebrew's own files are replaced by the version that flake.lock pins. Its apps stay. A rollback does not undo this; to undo it yourself:"
+      mac_unpin_homebrew | mac_list
+      ;;
+    pinned) mac_ok "Homebrew itself comes from Nix" ;;
+  esac
   wanted="$(mac_casks "$mac_new")"
   extra="$(comm -12 <(printf '%s\n' "$wanted" | sort -u) <(mac_packages "$mac_new" | sed 's/-[0-9].*//' | sort -u))"
   if [[ -n $extra ]]; then

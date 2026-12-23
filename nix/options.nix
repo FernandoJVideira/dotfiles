@@ -42,6 +42,15 @@ in
       description = "Agent apps to install. Turning ai.enable off leaves them installed.";
     };
 
+    takeOverHomebrew = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Whether a switch may replace a Homebrew that is already there with the pinned one. Its apps stay. Going back
+        to an older system does not undo it. A Mac without Homebrew gets the pinned one either way.
+      '';
+    };
+
     # Worked out from the profile, so that no other file has to know the profile names.
     development = mkOption {
       type = types.bool;

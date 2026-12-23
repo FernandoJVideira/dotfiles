@@ -132,7 +132,11 @@ mac_save_system() {
       echo "  sudo darwin-uninstaller"
       echo "and, to remove Nix as well:"
       echo "  sudo $MAC_NIX_DIR/nix-installer uninstall"
-      echo "Homebrew and the apps it installed stay."
+      echo "The apps from Homebrew stay."
+    fi
+    if [[ "$(mac_homebrew)" != own ]]; then
+      echo "Homebrew itself then still comes from Nix, and stops working when Nix is removed or cleaned up. For one without Nix:"
+      mac_unpin_homebrew
     fi
     [[ -z $mac_backup_dir ]] || echo "Your own files from before it: $mac_backup_dir/restore.txt"
   } >"$MAC_STATE/go-back.txt"

@@ -61,7 +61,7 @@ bash bootstrap.sh
 | `nix/options.nix` | The possible choices and their defaults |
 | `nix/home.nix` | Command-line tools, languages, some apps, the Git config |
 | `nix/dotfiles.nix` | The links from the home folder into this checkout |
-| `nix/homebrew.nix` | The apps Homebrew installs |
+| `nix/homebrew.nix` | Homebrew itself, and the apps it installs |
 | `nix/desktop.nix` | sketchybar, the window borders, the fonts |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
 
@@ -72,6 +72,7 @@ There are four profiles: `minimal`, `work-development`, `hybrid` (work and games
 - **Backups.** The dry run lists the files that will be saved before a switch: the ones in the way and the ones a switch edits. They go to `~/.local/state/dotfiles`, and `go-back.txt` there has the commands to go back. The five newest backups are kept, plus any that holds a file moved out of the way. Only a switch through `./bootstrap.sh` saves them, not `darwin-rebuild`.
 - **`~/.ssh/config`** stays yours. A switch only adds the line that makes it read `~/.ssh/config.d`, after saving a copy.
 - **Homebrew** keeps the apps that work better from there. A switch refuses to run while something is installed that `nix/homebrew.nix` does not list.
+- **Homebrew itself** comes from [nix-homebrew](https://github.com/zhaofengli/nix-homebrew) on a Mac that has none, in the version that `flake.lock` pins. `brew update` then only updates the list of apps, and `upd` updates Homebrew. One that is already there stays as it is until `skein.takeOverHomebrew = true` in `nix/hosts/mac.nix`; its apps stay then too. A rollback does not undo that: the preview and `go-back.txt` have the commands.
 - **Dank Mono** is a paid font, so it is never committed or put in `/nix/store`. A switch copies it from the ignored `fonts/` folder.
 
 ### Switching themes

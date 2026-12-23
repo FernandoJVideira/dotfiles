@@ -137,6 +137,8 @@ backup_tests() (
   expect "the running system is kept from cleanup" "nix build --out-link $MAC_STATE/previous-system /nix/store/old-system" "$out"
   expect "the way back is written down" "--set /nix/store/old-system && sudo /nix/store/old-system/activate" "$(cat "$MAC_STATE/go-back.txt")"
   expect "and names the saved files" "$mac_backup_dir/restore.txt" "$(cat "$MAC_STATE/go-back.txt")"
+  reject "and leaves your own Homebrew out" "brew.sh" "$(mac_homebrew() { echo own; }; mac_save_system "" >/dev/null; cat "$MAC_STATE/go-back.txt")"
+  expect "but says how to replace the one from Nix" "https://brew.sh" "$(mac_homebrew() { echo replace; }; mac_save_system "" >/dev/null; cat "$MAC_STATE/go-back.txt")"
   expect "only the user can open the backups" "700" "$(/usr/bin/stat -f %Lp "$MAC_STATE/backups")"
   expect "a name with spaces is saved" "app" "$(cat "$mac_backup_dir/home/.config/my app/a file")"
   expect "a link is saved as a link" "/nowhere" "$(readlink "$mac_backup_dir/home/.config/dangling")"
@@ -233,7 +235,48 @@ expect "new Mac: packages" "+ ripgrep-" "$out"
 expect "new Mac: size of the install" "total size" "$out"
 expect "new Mac: services" "+ org.nixos.nix-daemon (system)" "$out"
 expect "new Mac: apps" "hyprspace" "$out"
+expect "new Mac: Homebrew itself comes first" "Homebrew itself is installed first" "$out"
 expect "new Mac: way back" "nix-installer uninstall" "$out"
+
+# --- Homebrew itself: a folder stands in for /opt/homebrew
+mac_new="$(cd "$MAC_ROOT" && mac_run_nix build --no-link --print-out-paths ".#darwinConfigurations.$mac_host.config.system.build.toplevel" 2>/dev/null)"
+expect "an app from someone else's source has its full name" 'cask "peachlifeab/tap/hyprspace", trusted: true' "$(cat "$(mac_part "$mac_new" Brewfile)")"
+reject "which is shortened to compare it" "/" "$(mac_casks "$mac_new")"
+brew_case() { # STATE: what mac_homebrew says
+  (
+    dir="$TMP/homebrew $1"; MAC_BREW="$dir/bin/brew"
+    mkdir -p "$dir/bin" "$dir/Library" "$dir/new"
+    # shellcheck disable=SC2016
+    printf '#!/bin/sh\nexit 0\n' >"$MAC_BREW"
+    chmod +x "$MAC_BREW"
+    case "$1" in
+      own | replace) mkdir "$dir/Library/Homebrew" ;;
+      pinned) mkdir "$dir/Library/.homebrew-is-managed-by-nix"; ln -s /nix/store/brew "$dir/Library/Homebrew"; touch "$dir/.managed_by_nix_darwin" ;;
+    esac
+    if [[ $1 == replace ]]; then
+      grep -v 'keeping the Homebrew' "$mac_new/activate" >"$dir/new/activate"
+      mac_new="$dir/new"
+    fi
+    mac_homebrew
+    mac_unpin_homebrew | sed -n 's/^  //p' >"$TMP/unpin.sh"
+    sed -i '' "s|$dir|'$dir'|g" "$TMP/unpin.sh"
+    # shellcheck disable=SC1091
+    [[ $1 != pinned ]] || (set -e; source "$TMP/unpin.sh"; find "$dir" -name '*rew*' -mindepth 1; echo "unpinned")
+  )
+}
+for state in missing own replace; do expect "Homebrew: $state" "[$state]" "[$(brew_case "$state")]"; done
+expect "Homebrew: pinned, and the way back leaves nothing of it" $'pinned\nunpinned' "$(brew_case pinned)"
+# the lines around nix-homebrew's own, really run
+sed -n '/^if .*Library\/Homebrew && /,/^fi$/p' "$mac_new/activate" >"$TMP/guard.sh"
+expect "the switch has them" "setup-homebrew" "$(cat "$TMP/guard.sh")"
+guard() { sed "s|/opt/homebrew|$TMP/guarded|g; s|^/nix/store/.*-setup-homebrew|echo set up|" "$TMP/guard.sh" | bash 2>&1; }
+expect "no Homebrew: it is set up" "set up" "$(guard)"
+mkdir -p "$TMP/guarded/Library/Homebrew"
+expect "your own Homebrew is kept" "keeping the Homebrew" "$(guard)"
+reject "and not set up" "set up" "$(guard)"
+rmdir "$TMP/guarded/Library/Homebrew"
+ln -s /nix/store/brew "$TMP/guarded/Library/Homebrew"
+expect "one from Nix is set up again" "set up" "$(guard)"
 expect "own Tmux config is in the way" "$HOME/.config/tmux/tmux.conf" "$out"
 expect "own Zsh config is in the way" "$HOME/.config/zsh/.zshrc" "$out"
 expect "own Neovim config is in the way" "$HOME/.config/nvim/init.lua" "$out"

@@ -35,7 +35,7 @@ check() {
 
 for ai in false true; do
   list="$(names minimal $ai "")"
-  check "minimal, AI $ai" "$list" has kitty neovim hyprspace spicetify-cli
+  check "minimal, AI $ai" "$list" has kitty neovim peachlifeab/tap/hyprspace spicetify-cli
   check "minimal, AI $ai" "$list" lacks go orbstack steam claude-code herdr t3-code gopls
   list="$(names work-development $ai "")"
   check "work-development, AI $ai" "$list" has kitty go orbstack
@@ -57,6 +57,19 @@ check "hybrid, AI on" "$list" has gopls "${agent_files[@]}"
 check "hybrid, AI on" "$list" lacks .claude/skills/teacher/evals/vue-vfor-syntax/prompt.md
 check "minimal, AI on" "$(names minimal true "")" has "${agent_files[@]}"
 check "agent apps stay with AI off" "$(names minimal false '"claude-code" "herdr" "t3-code"')" has claude-code herdr t3-code
+
+# Homebrew itself: a Mac's own one is only replaced when that is asked for
+for takeover in false true; do
+  text="$(nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply "
+    mac: (mac.extendModules { modules = [ ({ lib, ... }: { skein.takeOverHomebrew = lib.mkForce $takeover; }) ]; }).config.system.activationScripts.setup-homebrew.text" 2>/dev/null)"
+  found=false
+  [[ $text != *"keeping the Homebrew"* ]] || found=true
+  if [[ $text == *setup-homebrew* && $found != "$takeover" ]]; then
+    echo "ok    takeOverHomebrew = $takeover"
+  else
+    echo "FAIL  takeOverHomebrew = $takeover"; failed=1
+  fi
+done
 
 [[ -z "$(names nonsense false "")" ]] && echo "ok    an unknown profile is refused" || { echo "FAIL  an unknown profile evaluates"; failed=1; }
 exit "$failed"

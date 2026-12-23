@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.17.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12, 2.13, 2.31
-and 2.32 until the virtual Mac tries them.
+**Next step: 2.17.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12, 2.13, 2.19
+and 2.31 until the virtual Mac tries them.
 
 ## How to use this list
 
@@ -118,14 +118,14 @@ and shell work as before.
 - [x] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6). The dry run lists them;
   2.11 is the first to use it, and 2.23 tries it for real
 - [ ] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
-  (3.5). Built and tested with small stand-in systems; a real switch, failure and way back are still to be tried, in
-  2.21 to 2.23
+  (3.5). Built and tested with small stand-in systems, and a real switch on this Mac worked; a real failure and way
+  back are still to be tried, in 2.22 and 2.23
 - [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
   the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2).
   It lists what is missing and asks once; Spicetify comes from Nix instead, and `upd` updates `draft`. Built and
-  tested with stand-ins; missing: the owner's switch to Nix's Spicetify, after which `~/.spicetify` can go, and the
-  real downloads on a new Mac, in 2.18
+  tested with stand-ins; Nix's Spicetify is active on this Mac; missing: a first
+  `spicetify-theme-sync --force` with it, after which `~/.spicetify` can go, and the real downloads on a new Mac, in 2.18
 - [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
   finished, and the next run offers to finish it or go back; a stopped run says what was done and what was not; a
   second run at the same time stops. Built and tested with stand-in switches that are killed halfway; a real
@@ -133,12 +133,11 @@ and shell work as before.
 - [ ] 2.13 Proton Pass login without the token reaching a log or the store (3.6). The Brain waits for it (2.31). A new
   Mac also does not know the Gitea server's SSH host key yet, and the Brain's check never asks, so handle that too.
   The bootstrap asks for the token after the switch and keeps it in the login Keychain, the agent's service logs in
-  with it, and `nix/mac.nix` pins the server's key. Built and tested with a stand-in Keychain and service; missing: a
-  switch that puts the pinned key on this Mac, and a real first login, in 2.18
-- [ ] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
+  with it, and `nix/mac.nix` pins the server's key. Built and tested with a stand-in Keychain and service; the pinned key
+  is active on this Mac; missing: a real first login, in 2.18
+- [x] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
   its cask, which would stop the switch on a new Mac. The bootstrap installs it after the switch, from Affinity's
-  server and checked against its hash; when that fails, the rest goes on. Missing: the owner's
-  `brew uninstall --cask affinity-photo` and the first install by the bootstrap. Needed before 2.18
+  server and checked against its hash; when that fails, the rest goes on. Done on this Mac
 
 ### Tests, first in a disposable virtual Mac (3.7)
 
@@ -146,8 +145,12 @@ and shell work as before.
 - [x] 2.15 A checkout with local changes
 - [x] 2.16 `--check` and `--dry-run` leave the system unchanged
 - [ ] 2.17 Set up the virtual Mac (Tart), and write down how to reset it
+- [ ] 2.19 Install and pin Homebrew itself (nix-homebrew): a Mac without it gets it in the switch, which nix-darwin
+  otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`. Hyprspace now has its
+  full name, because Homebrew trusts an app from another source only by that. Built; installing it, taking over a copy
+  of a real Homebrew and going back worked in a temporary folder. Missing: a real switch in 2.18, then the takeover on
+  this Mac **(ask)**
 - [ ] 2.18 A clean Mac without Nix, from nothing to finished
-- [ ] 2.19 Install and pin Homebrew itself (nix-homebrew). Only then on this Mac **(ask)**
 - [ ] 2.20 Declining the switch changes nothing
 - [ ] 2.21 An approved switch, and a second run after it
 - [ ] 2.22 An interruption, and the recovery from it

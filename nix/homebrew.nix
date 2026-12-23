@@ -1,10 +1,36 @@
-# What Homebrew installs on the Mac. Nix only writes the list; Homebrew does the installing.
+# Homebrew on the Mac: the program itself, pinned in flake.lock, and what it installs.
+# For the apps, Nix only writes the list; Homebrew does the installing.
 # The names are plain strings, so a typo shows up when brew runs, not when Nix builds.
 { config, lib, ... }:
 let
   inherit (config) skein; # this Mac's choices (options.nix)
 in
 {
+  nix-homebrew = {
+    enable = true;
+    user = config.system.primaryUser;
+    autoMigrate = skein.takeOverHomebrew;
+    # nix/mac.nix already puts brew's folder in the PATH.
+    enableBashIntegration = false;
+    enableFishIntegration = false;
+    enableZshIntegration = false;
+  };
+
+  # nix-homebrew stops the switch halfway when it finds a Homebrew it did not install. This skips it instead, so
+  # that Homebrew stays as it is. mkBefore and mkAfter put these lines around nix-homebrew's own.
+  system.activationScripts.setup-homebrew.text = lib.mkIf (!skein.takeOverHomebrew) (
+    lib.mkMerge [
+      (lib.mkBefore ''
+        if [[ -e /opt/homebrew/Library/Homebrew && ! -L /opt/homebrew/Library/Homebrew ]]; then
+          echo "keeping the Homebrew that is already here (skein.takeOverHomebrew is off)" >&2
+        else
+      '')
+      (lib.mkAfter ''
+        fi
+      '')
+    ]
+  );
+
   homebrew = {
     enable = true;
 
@@ -18,8 +44,9 @@ in
 
     # Apps. First the ones for every profile.
     casks = [
-      # Hyprspace is a tiling window manager for macOS, forked from AeroSpace
-      "hyprspace"
+      # Hyprspace is a tiling window manager for macOS, forked from AeroSpace. Homebrew only trusts an app from
+      # someone else's source by its full name.
+      "peachlifeab/tap/hyprspace"
       # Screen capturing tool
       "cleanshot"
       # Drivers for DisplayLink docks, adapters and monitors

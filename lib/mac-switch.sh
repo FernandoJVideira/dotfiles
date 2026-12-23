@@ -76,7 +76,7 @@ mac_verify() {
   if [[ -z $missing ]]; then
     : # none declared
   elif [[ ! -x $MAC_BREW ]]; then
-    mac_warn "Homebrew is missing, so these apps were skipped. Install it from https://brew.sh and run this again:"
+    mac_warn "Homebrew is missing, although the switch installs it, so these apps were skipped. The reason is in the output above:"
     printf '%s\n' "$missing" | mac_list
   else
     missing="$(mac_missing_casks "$missing")"
