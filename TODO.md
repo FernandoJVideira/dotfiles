@@ -148,8 +148,8 @@ and shell work as before.
 - [ ] 2.19 Install and pin Homebrew itself (nix-homebrew): a Mac without it gets it in the switch, which nix-darwin
   otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`. Hyprspace now has its
   full name, because Homebrew trusts an app from another source only by that. Built; installing it, taking over a copy
-  of a real Homebrew and going back worked in a temporary folder. Missing: a real switch in 2.18, then the takeover on
-  this Mac **(ask)**
+  of a real Homebrew and going back worked in a temporary folder. Missing: a real switch in 2.18, then the takeover
+  in 2.33 and 2.34
 - [ ] 2.18 A clean Mac without Nix, from nothing to finished
 - [ ] 2.20 Declining the switch changes nothing
 - [ ] 2.21 An approved switch, and a second run after it
@@ -158,7 +158,10 @@ and shell work as before.
 - [ ] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one
 - [ ] 2.25 No credentials in logs, the repository or the store
 - [ ] 2.26 No doubled Homebrew apps, no unasked background process
+- [ ] 2.33 A virtual Mac with its own Homebrew and a few of the apps: take it over with `skein.takeOverHomebrew`, check
+  that the apps stay, and go back
 - [ ] 2.27 A full run on this Mac **(ask)**
+- [ ] 2.34 Take over the Homebrew on this Mac. The owner wants this once 2.33 has worked; the owner runs the switch
 
 ### Clean up
 
