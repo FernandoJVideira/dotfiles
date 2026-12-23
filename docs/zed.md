@@ -9,8 +9,8 @@ covers what the settings do, the keys, the Hugo image bind, and how to change th
 Agent and remote, Extensions and Privacy. A new setting belongs under the matching header. The next
 section follows the same order, so you can find a setting here the way you find it in the file.
 
-`common/.config/zed/` holds `settings.json` and `keymap.json`, and the installers symlink each file in it
-into `~/.config/zed`. Edit the files in the repo. Zed reloads settings on save, so most changes show up
+`common/.config/zed/` holds `settings.json` and `keymap.json`, and each file in it is linked
+into `~/.config/zed` (by the installers on Linux, by Home Manager on the Mac). Edit the files in the repo. Zed reloads settings on save, so most changes show up
 at once. If something does not apply, restart Zed. Both files are JSONC: comments and trailing commas are
 allowed.
 

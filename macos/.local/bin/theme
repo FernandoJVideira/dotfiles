@@ -15,7 +15,7 @@
 # ~/.local/share/skein (themes + templates + the two scripts below, a few hundred KB;
 # a theme's wallpapers are fetched the first time it is picked) and runs
 # skein-theme-color / skein-theme-set-templates from it. Those need bash 4+, hence
-# Homebrew's bash; this driver itself runs on the system bash 3.2.
+# the bash from Nix; this driver itself runs on the system bash 3.2.
 #
 # What happens on `theme set`, same order as skein-theme-set:
 #   1. stage the theme in ~/.config/skein/current/next-theme and render every

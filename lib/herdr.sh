@@ -4,7 +4,7 @@
 # you can go from Neovim straight down into the Claude pane `hdev` opens). The keys are bound in
 # common/.config/herdr/config.base.toml, the Neovim half is common/.config/nvim/lua/plugins/herdr.lua.
 #
-# Herdr itself comes from the Brewfile (macOS) or mise (Linux installers).
+# Herdr itself comes from Nix (the Mac) or mise (Linux installers).
 #
 # The plugin is third-party code that gets compiled (one `cc` command) and then run by Herdr on
 # every Ctrl+h/j/k/l, so it is pinned to the commit that was read in full before being adopted
@@ -25,12 +25,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
 HERDR_NAV_REPO="aimdevlee/herdr-nvim-nav"
 HERDR_NAV_REF="ec047fd6d8d0269d54a34e9405af28d8aad4c8f0"
 
-# Homebrew puts herdr on PATH; mise installs it under its own prefix, which only shell
+# Nix puts herdr on PATH; mise installs it under its own prefix, which only shell
 # activation puts on PATH, so ask mise too.
 _herdr_bin() {
   local mise path
   command -v herdr 2>/dev/null && return 0
-  for mise in "$(command -v mise 2>/dev/null)" "$HOME/.local/bin/mise" /opt/homebrew/bin/mise; do
+  for mise in "$(command -v mise 2>/dev/null)" "$HOME/.local/bin/mise"; do
     [[ -x $mise ]] || continue
     path="$("$mise" which herdr 2>/dev/null)" && [[ -x $path ]] && { echo "$path"; return 0; }
   done

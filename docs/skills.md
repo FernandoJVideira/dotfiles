@@ -5,7 +5,7 @@ What each skill is and where it comes from is in the README. This page is how to
 A skill runs in two ways. Claude Code picks one on its own when the request matches the
 skill's description ("build a settings page" brings in `vue-ui-design`), or you call it by name:
 `/coordinator add CSV export to the invoices page`. Calling it by name is the reliable way when
-it matters. A skill added or changed by the installer shows up from the next session on.
+it matters. A skill that was added or changed shows up from the next session on.
 
 ## coordinator: multi-file work
 

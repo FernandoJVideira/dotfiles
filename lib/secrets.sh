@@ -2,7 +2,7 @@
 # Two secrets this repo can't ship: ~/.npmrc (the Gitea token for the @fernandojvideira npm registry,
 # every OS) and the Proton Pass personal access token the SSH agent logs in with. The token lives in
 # the system keyring: the login keyring on Linux (secret-tool), the login Keychain on macOS (security).
-# Linux's agent unit reads it at every start; on macOS the installer uses it for `pass-cli login --pat`
+# Linux's agent unit reads it at every start; on macOS proton_login_pat uses it for `pass-cli login --pat`
 # when there is no session, and the web login is the fallback. create_secret_templates writes ~/.npmrc with everything but the token, and only when
 # the file doesn't exist, so a file that is already there is never touched. migrate_pat_file moves a
 # token left in the old ~/.config/proton-pass-cli/pat into the keyring and deletes the file.

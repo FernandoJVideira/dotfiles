@@ -17,8 +17,8 @@ source. Claude writes what is settled; you read it (Obsidian is the viewer).
 On Linux the bootstrap does everything. On the Mac a switch adds and removes the hooks and settings with
 `skein.ai.enable`, and the rest is still being moved to Nix (`TODO.md`). It sets up the vault (cloned from the server when the
 machine has none, otherwise started and pushed), the hooks, the skill overrides, `gopls` and
-`typescript-language-server` (mise), Anthropic's `gopls-lsp` and `typescript-lsp` plugins, and Obsidian
-itself (Homebrew cask, Arch package, Nobara Flatpak `md.obsidian.Obsidian`). Nothing to set up by hand,
+`typescript-language-server` (mise; Nix on the Mac), Anthropic's `gopls-lsp` and `typescript-lsp` plugins, and Obsidian
+itself (Nix on the Mac, Arch package, Nobara Flatpak `md.obsidian.Obsidian`). Nothing to set up by hand,
 except that the machine reaches the server through the Proton Pass SSH agent (the installer asks for
 the tokens that log it in; the hooks use its socket even when the session was started from the desktop
 app, and never prompt). Without that access the vault stays local, the session tells you, and a rerun of
@@ -148,7 +148,7 @@ Measure with `claude -p "ok" --output-format json` (the `usage` block); `/contex
 
 ## Code intelligence
 
-`gopls` and `typescript-language-server` are installed with mise, and Anthropic's `gopls-lsp` and
+`gopls` and `typescript-language-server` are installed with mise (Nix on the Mac), and Anthropic's `gopls-lsp` and
 `typescript-lsp` plugins are on (`claude plugin install gopls-lsp@claude-plugins-official`). Claude
 looks symbols up through the language server and sees type errors after an edit, instead of grepping and
 reading files. There is no official Vue plugin yet.

@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.15, the `upd` alias and old comments.**
+**Next step: 1.16, waiting for the owner's yes.**
 
 ## How to use this list
 
@@ -84,7 +84,9 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, run the checks in `A
 - [x] 1.13 Claude's hooks and settings follow `skein.ai.enable` too. Turning it off is tested on copies only; 1.16 does it on the Mac
 - [x] 1.14 Stop the Bash linking on the Mac. `macos/install.sh` and `macos/Brewfile` are gone, `common/install.sh`
   is for Linux only, and a switch adds the `Include` to `~/.ssh/config`. What else a new Mac needs is 2.31
-- [ ] 1.15 Point the `upd` alias and old comments at the new way of updating
+- [ ] 1.15 `upd` updates Homebrew's apps and the Flake, then shows the dry run and leaves the switch to the owner
+  (Roadmap, P1; 08, 3.2). Old comments and docs name Nix. In use; missing: an
+  update that brings newer Nix versions, and the switch to it
 - [ ] 1.16 **(ask)** Turn the AI integration off and on again on the Mac: links and hooks go and come back, nothing of the user's changes (Roadmap, P8)
 
 **Finished when** a switch sets up every dotfile, nothing on the Mac is linked by Bash, and themes, terminal, editor

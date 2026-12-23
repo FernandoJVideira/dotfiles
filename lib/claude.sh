@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code setup that isn't a plain symlink: the Brain vault skeleton, and the hook entries in
-# ~/.claude/settings.json. The files themselves come from common/.claude (symlinked by symlink_dotfiles).
+# ~/.claude/settings.json. The files themselves come from common/.claude (linked by symlink_dotfiles on
+# Linux, by Home Manager on the Mac).
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/secrets.sh"

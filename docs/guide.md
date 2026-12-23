@@ -22,8 +22,9 @@ deeper references are [herdr.md](herdr.md) (multiplexer), [claude-review.md](cla
 
 ## Setting up a machine
 
-Clone the repo and run the entry point. It picks the macOS, Arch or Nobara installer by itself, and every
-script is safe to run again.
+Clone the repo and run the entry point. On Linux it picks the Arch or Nobara installer by itself, and every
+script is safe to run again. On a Mac it only checks and previews for now; the README's macOS section has the
+command that applies the setup.
 
 ```bash
 git clone https://github.com/FernandoJVideira/dotfiles.git ~/Developer/Personal/dotfiles
@@ -74,7 +75,7 @@ afterwards. The last lines of the output list anything that still needs you:
 Edit files in the repo, not in your home folder. Every file under `common/`, `macos/` and `linux/<distro>/`
 is symlinked to the same path under `$HOME`, so a change is live as soon as you save it. A file you add
 to the repo only gets its link the next time the installer runs, or when you create it yourself with
-`ln -sf`.
+`ln -sf`. On the Mac it needs `git add` and a switch.
 
 ## A working day
 
@@ -134,7 +135,7 @@ startup. Syntax highlighting, autosuggestions and substring history search are o
 | `sz` | reload `.zshrc` |
 | `c`, `ip`, `myip` | clear, local addresses, public address |
 | `h`, `hs` | `hdev`, `herdr server stop` |
-| `upd` | macOS only: `brew update && brew upgrade` |
+| `upd` | macOS only: fetches updates for Homebrew's apps and Nix, then shows what a switch would change |
 
 Ssh shortcuts to your servers go in `~/.config/zsh/local.zsh` (untracked), and `ssh` itself runs with `TERM=xterm-256color`.
 
@@ -157,13 +158,13 @@ second when something else writes them, which is how Claude's edits appear.
 Go, TypeScript/JavaScript, Vue, HTML and CSS have language servers: completion, hover (`K`), `gd`
 (definition), `<leader>ra` (rename) and diagnostics. The first time you open a file, Mason installs
 what is missing in the background (`gopls`, `vtsls`, `vue-language-server`, the HTML and CSS servers,
-`goimports`, `prettier`); it needs Go and Node, which mise provides. Saving formats the buffer
+`goimports`, `prettier`); it needs Go and Node, which mise (Linux) or Nix (the Mac) provides. Saving formats the buffer
 (goimports and gofmt for Go, prettier for TypeScript, JavaScript, Vue, HTML, CSS, JSON and YAML, stylua for Lua; the language
 server's own formatting for anything else), and `<leader>fm` does it on demand. `:FormatToggle` turns format on save off and on,
 and `:noautocmd w` saves once without it. Typing `<div>` closes the tag, and
 renaming the opening tag renames the closing one (nvim-ts-autotag, in HTML, JSX/TSX and Vue). The
 highlighting and tag handling come from treesitter parsers, which Neovim builds in the background on
-first run with the `tree-sitter` CLI (mise installs it); run `:checkhealth nvim-treesitter` if a
+first run with the `tree-sitter` CLI (from mise or Nix); run `:checkhealth nvim-treesitter` if a
 language has no colors. In a Vue project the `vue_ls` server handles the template and styles and `vtsls`
 the TypeScript, so both are attached to a `.vue` file.
 
@@ -279,7 +280,8 @@ and a few related files under `linux/<distro>/.config/hypr`. Monitors are set in
 
 ## Dev tools and the draft CLI
 
-mise installs the dev tools on every OS from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`:
+On the Mac, Nix installs the dev tools (`nix/home.nix`), and mise is only there for projects that pin their own
+versions. On Linux, mise installs them from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`:
 Go, Node, pnpm, Java (Temurin 27 and 17), .NET 10, Neovim, gh, just, cloudflared, golang-migrate, Herdr
 and Claude Code. tmux and hugo stay with the system package manager (Nobara takes tmux from mise).
 
@@ -291,7 +293,7 @@ mise upgrade                  # moves everything forward
 ```
 
 A tool every machine should have is one line in `conf.d/dotfiles.toml`. `./bootstrap.sh` only installs what
-is missing, so versions don't move until you run `mise upgrade`. Go is pinned to `1.27.3`.
+is missing, so versions don't move until you run `mise upgrade`. On the Mac it is a line in `nix/home.nix` and a switch. Go is pinned to `1.27.3`.
 
 `draft` scaffolds projects:
 
@@ -305,7 +307,7 @@ draft key             # a new cryptographic key
 draft version
 ```
 
-`./bootstrap.sh` installs the latest release when `draft` is missing or older, so rerunning it updates draft.
+`./bootstrap.sh` installs the latest release when `draft` is missing or older, so rerunning it updates draft (Linux only for now).
 Generated clients use `@fernandojvideira/vue-ui-kit`, which npm and pnpm fetch from the Gitea registry
 using the token in `~/.npmrc`.
 
@@ -313,10 +315,11 @@ using the token in `~/.npmrc`.
 
 | To update | Run |
 |---|---|
-| this repo's config on a machine | `git pull`, then `./bootstrap.sh` |
-| Homebrew packages (macOS) | `upd` |
+| this repo's config on Linux | `git pull`, then `./bootstrap.sh` |
+| this repo's config on the Mac | `git pull`, then `sudo darwin-rebuild switch --flake .#mac` |
+| apps and tools on the Mac | `upd`, then the switch command it prints. Commit `flake.lock` when it works |
 | Skein and the Linux desktop | `skeinctl update` |
-| dev tools | `mise upgrade` |
+| dev tools on Linux | `mise upgrade` |
 | Spotify's theming after a Spotify update | `spicetify-theme-sync --force` |
 
 To change something, edit the file under `common/`, `macos/` or `linux/<distro>/`, commit it, and
@@ -335,7 +338,7 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | `/ide` doesn't list Neovim | Neovim has to be running in the same project folder |
 | Caps Lock doesn't switch in a game (Linux) | `capslock-mode status` shows the class and process it sees and the option it wants and has; `Super+Ctrl+F12` forces it meanwhile |
 | no cursor-line tint or bold line number in Neovim | `:lua require('nvchad.utils').reload()` rebuilds the highlight cache |
-| a tool is missing after `./bootstrap.sh` | `mise install` shows which one failed and why |
+| a tool is missing after `./bootstrap.sh` (Linux) | `mise install` shows which one failed and why |
 | Spotify isn't themed | start it once, then `spicetify-theme-sync --force` |
 | Zed lacks an extension | `zed-extensions-check` |
 | an image won't paste into Claude | use `Ctrl+V`, not `Cmd+V`, with an image on the clipboard |

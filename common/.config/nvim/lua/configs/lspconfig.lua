@@ -1,7 +1,7 @@
 require("nvchad.configs.lspconfig").defaults()
 
 -- Language servers, and the formatters conform uses (configs/conform.lua). Mason installs the ones that
--- are missing, in the background, the first time a file is opened (needs go and node, which mise provides).
+-- are missing, in the background, the first time a file is opened (needs go and node, from mise or Nix).
 local mason_packages = {
   "gopls",
   "goimports",
