@@ -39,5 +39,8 @@ in
 
     # Neovim. lazy.nvim updates lazy-lock.json through its link, and the theme writes lua/themes/ next to these.
     (linkFolder "common" ".config/nvim")
+
+    # Kitty. Its colors are not here: kitty.conf includes the file that `theme` writes in ~/.config/skein.
+    (linkFolder "macos" ".config/kitty")
   ];
 }

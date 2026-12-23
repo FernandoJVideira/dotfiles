@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.8, Kitty's configuration.**
+**Next step: 1.9, fonts and shared theme assets.**
 
 ## How to use this list
 
@@ -74,7 +74,7 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
 - [x] 1.5 Tmux
 - [x] 1.6 Zsh
 - [x] 1.7 Neovim
-- [ ] 1.8 Kitty's configuration. `theme` must still be able to write its colors
+- [x] 1.8 Kitty's configuration
 - [ ] 1.9 Fonts and shared theme assets
 - [ ] 1.10 The remaining folders in `common/.config` and `macos/.config`, one at a time. Ghostty was removed: ask whether its folder goes too
 - [ ] 1.11 `macos/.local/bin/theme`, Hammerspoon and `macos/Library`

@@ -37,7 +37,7 @@ in
     pkgs.tree-sitter # nvim-treesitter builds its parsers with this
 
     # Apps. Home Manager copies them to ~/Applications/Home Manager Apps.
-    pkgs.kitty # its config stays in macos/.config/kitty, next to the theme colors it includes
+    pkgs.kitty # its config: dotfiles.nix
     pkgs.element-desktop # Matrix chat
     pkgs.obsidian # the Brain vault (docs/brain.md)
   ]
