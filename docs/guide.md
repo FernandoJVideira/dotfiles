@@ -328,7 +328,7 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 
 | Symptom | What to check |
 |---|---|
-| `hdev: command not found` | `~/.local/bin` isn't linked or on the PATH: run `./bootstrap.sh` |
+| `hdev: command not found` | `~/.local/bin` isn't linked or on the PATH: run `./bootstrap.sh` (Linux) or `sudo darwin-rebuild switch --flake .#mac` (the Mac) |
 | `Ctrl+h` does nothing in Herdr | the navigation plugin isn't installed: `herdr plugin list`, then `./bootstrap.sh` |
 | Herdr's colors lag behind a theme switch | resize the window, or `Ctrl+B` then `Shift+R` |
 | the Claude pane is stuck on a startup prompt | click into it and answer it, usually the folder trust question |
@@ -353,6 +353,7 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | `common/.config/mise/conf.d` | the tracked dev tool list |
 | `common/.config/skein` | theme templates and the hooks that run on every theme change |
 | `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vue-ui-design) |
-| `macos/` | Brewfile, Hyprspace, sketchybar, the `theme` command, macOS defaults |
+| `flake.nix`, `nix/` | what Nix installs and links on the Mac |
+| `macos/` | Hyprspace, sketchybar, the `theme` command, macOS defaults |
 | `linux/arch`, `linux/nobara` | distro installers, Hyprland files, systemd units |
 | `linux/common` | what both distros share: the Caps Lock as Super module and its `capslock-mode` script |

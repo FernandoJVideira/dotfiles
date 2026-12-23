@@ -14,18 +14,17 @@ expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no 
 reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
 
 git clone -q "$ROOT" "$TMP/repo"
-cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/symlink.sh" "$TMP/repo/lib/"
+cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/ssh.sh" "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
 # shellcheck disable=SC1091 # the same file as below
-expect "another checkout path is refused" "change skein.checkout" "$(set +eu; source "$TMP/repo/lib/mac-bootstrap.sh"; set +e; git -C "$TMP/repo" add -A; mac_find_nix && mac_check_host)"
+expect "another checkout path is refused" "change skein.checkout" "$(source "$TMP/repo/lib/mac-bootstrap.sh"; git -C "$TMP/repo" add -A; mac_find_nix && mac_check_host)"
 sed -i '' "s|checkout = .*|checkout = \"$TMP/repo\";|" "$TMP/repo/nix/hosts/mac.nix"
 git -C "$TMP/repo" add -A
 git -C "$TMP/repo" -c user.name=t -c user.email=t -c commit.gpgsign=false commit -qam test 2>/dev/null
 mkdir "$TMP/home"
 # shellcheck source=lib/mac-bootstrap.sh
 source "$TMP/repo/lib/mac-bootstrap.sh"
-set +e # the library turns it on; a failed check here must not end the run
 HOME="$TMP/home"
 
 # --- the checkout
@@ -44,23 +43,13 @@ expect "untracked .nix file is reported" "nix/extra.nix" "$out"
 expect "secret is found" "docs/guide.md" "$out"
 reject "secret is not printed" "$fake_token" "$out"
 
-# --- files that linking would replace
-out="$(mac_replaced_files)"
-expect "empty home: nothing replaced" "" "$out"
-[[ -z $out ]] || { echo "FAIL  empty home lists files"; failed=1; }
-mkdir -p "$HOME/.claude/hooks" "$HOME/.config/mise/conf.d"
-echo mine >"$HOME/.claude/hooks/brain-lib.sh"
-echo mine >"$HOME/.config/mise/conf.d/dotfiles.toml"
-cp "$TMP/repo/common/.claude/hooks/brain-end.sh" "$HOME/.claude/hooks/brain-end.sh"
-# Home Manager links all of these now, so the exclude list is emptied to see the check itself work
-out="$(MAC_EXCLUDES=(".config/mise"); mac_replaced_files)"
-expect "own file is listed" "$HOME/.claude/hooks/brain-lib.sh" "$out"
-reject "identical file is not listed" "brain-end.sh" "$out"
-reject "the mise list is left out" "mise" "$out"
+# --- files of the user's own where Home Manager puts its links; the build test below looks for them
 mkdir -p "$HOME/.config/tmux" "$HOME/.config/zsh" "$HOME/.config/nvim" "$HOME/.config/kitty" "$HOME/.config/skein/themed" "$HOME/.config/fastfetch" \
   "$HOME/.config/hyprspace" "$HOME/.config/sketchybar" "$HOME/.config/spicetify/Themes/skein" \
   "$HOME/.config/herdr" "$HOME/.config/zed" "$HOME/.local/bin" "$HOME/.hammerspoon" "$HOME/.ssh/config.d" \
-  "$HOME/.agents" "$HOME/.claude/skills/teacher"
+  "$HOME/.agents" "$HOME/.claude/hooks" "$HOME/.claude/skills/teacher"
+echo mine >"$HOME/.claude/hooks/brain-lib.sh"
+cp "$TMP/repo/common/.claude/hooks/brain-end.sh" "$HOME/.claude/hooks/brain-end.sh"
 echo mine >"$HOME/.agents/AGENTS.md"
 echo mine >"$HOME/.claude/CLAUDE.md"
 echo mine >"$HOME/.claude/skills/teacher/SKILL.md"
@@ -78,28 +67,24 @@ echo mine >"$HOME/.config/zed/settings.json"
 echo mine >"$HOME/.config/skein/themed/macos-colors.sh.tpl"
 echo mine >"$HOME/.config/nvim/init.lua"
 echo mine | tee "$HOME/.config/tmux/tmux.conf" "$HOME/.config/zsh/.zshrc" >"$HOME/.config/zsh/aliases.macos.zsh"
-out="$(mac_replaced_files)"
-reject "Home Manager's links are left out: Tmux" "tmux" "$out"
-reject "Home Manager's links are left out: Zsh" "zsh" "$out"
-reject "Home Manager's links are left out: Neovim" "nvim" "$out"
-reject "Home Manager's links are left out: Kitty" "kitty" "$out"
-reject "Home Manager's links are left out: Fastfetch" "fastfetch" "$out"
-reject "Home Manager's links are left out: Hyprspace" "hyprspace" "$out"
-reject "Home Manager's links are left out: SketchyBar" "sketchybar" "$out"
-reject "Home Manager's links are left out: Spicetify" "spicetify" "$out"
-reject "Home Manager's links are left out: Herdr" "herdr" "$out"
-reject "Home Manager's links are left out: Zed" ".config/zed" "$out"
-reject "Home Manager's links are left out: scripts" ".local/bin" "$out"
-reject "Home Manager's links are left out: Hammerspoon" "hammerspoon" "$out"
-reject "Home Manager's links are left out: SSH hosts" "config.d" "$out"
-reject "Home Manager's links are left out: AGENTS.md" ".agents" "$out"
-reject "Home Manager's links are left out: CLAUDE.md" "CLAUDE.md" "$out"
-reject "Home Manager's links are left out: hooks" "brain-" "$out"
-reject "Home Manager's links are left out: skills" "skills" "$out"
-reject "Home Manager's links are left out: the theme" "macos-colors.sh.tpl" "$out"
+
+# --- the Include in ~/.ssh/config, which a switch adds (nix/dotfiles.nix)
+ssh_include() { bash -c 'source "$1/lib/ssh.sh" && ensure_ssh_include' ssh-include "$TMP/repo"; }
+ssh_include >/dev/null
+expect "new SSH config gets the Include" "Include config.d/*.conf" "$(cat "$HOME/.ssh/config")"
+expect "new SSH config is private" "600" "$(/usr/bin/stat -f %Lp "$HOME/.ssh/config")"
+printf 'Host mine\n  User me\n' >"$HOME/.ssh/config"
+ssh_include >/dev/null
+expect "own SSH config: Include first, the rest kept" $'Include config.d/*.conf\n\nHost mine\n  User me' "$(cat "$HOME/.ssh/config")"
+expect "own SSH config is saved first" $'Host mine\n  User me' "$(cat "$HOME/.ssh/config.pre-dotfiles")"
+reject "the saved copy has no Include" "Include" "$(cat "$HOME/.ssh/config.pre-dotfiles")"
+before="$(cat "$HOME/.ssh/config")"
+expect "a second run says nothing" "[]" "[$(ssh_include)]"
+expect "a second run changes nothing" "[$before]" "[$(cat "$HOME/.ssh/config")]"
 
 # --- plan without Nix
 expect "plan without Nix installs it" "Install Lix" "$(mac_show_plan)"
+reject "nothing is linked outside the switch" "Link the dotfiles" "$(mac_show_plan)"
 expect "the plan says what happens to Claude's settings" "Claude's hooks and settings" "$(mac_show_plan)"
 out="$(mac_find_nix() { return 1; }; mac_check_host)"
 expect "host waits for Nix" "once Nix is installed" "$out"
@@ -138,6 +123,7 @@ expect "own SSH host is in the way" "$HOME/.ssh/config.d/gitea.conf" "$out"
 expect "own AGENTS.md is in the way" "$HOME/.agents/AGENTS.md" "$out"
 expect "own CLAUDE.md is in the way" "$HOME/.claude/CLAUDE.md" "$out"
 expect "own hook with the same name is in the way" "$HOME/.claude/hooks/brain-lib.sh" "$out"
+reject "identical hook is not in the way" "$HOME/.claude/hooks/brain-end.sh" "$out"
 expect "own skill with the same name is in the way" "$HOME/.claude/skills/teacher/SKILL.md" "$out"
 expect "own theme template is in the way" "$HOME/.config/skein/themed/macos-colors.sh.tpl" "$out"
 expect "flake check runs" "nix flake check" "$out"

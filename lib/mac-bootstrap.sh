@@ -5,9 +5,6 @@
 # What gets installed is declared in flake.nix and nix/; this file only looks and reports.
 # Runs on the bash 3.2 that macOS ships, because a new Mac has nothing newer.
 
-# shellcheck source=lib/symlink.sh
-source "$(dirname "${BASH_SOURCE[0]}")/symlink.sh"
-
 MAC_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MAC_SUPPORTED_MAJOR=27         # the macOS release this was tested on
 MAC_MIN_FREE_GB=15             # less than this and the build is refused
@@ -16,15 +13,6 @@ MAC_BREW=/opt/homebrew/bin/brew
 MAC_APPS=/Applications
 MAC_PROFILE=/nix/var/nix/profiles/system
 MAC_RUNNING=/run/current-system
-# The mise list is for Linux: on the Mac, Nix installs those tools. Home Manager links the rest (nix/dotfiles.nix).
-MAC_EXCLUDES=(
-  ".config/mise/conf.d/dotfiles.toml"
-  ".config/tmux/tmux.conf" ".zshenv" ".config/zsh" ".config/nvim" ".config/kitty"
-  ".config/skein" ".config/fastfetch" ".config/hyprspace" ".config/sketchybar"
-  ".config/spicetify" ".config/herdr" ".config/zed"
-  ".local/bin" ".hammerspoon" ".ssh/config.d"
-  ".agents" ".claude"
-)
 
 mac_blockers=0
 mac_warnings=0
@@ -235,23 +223,8 @@ mac_eval() {
   (cd "$MAC_ROOT" && mac_run_nix eval --no-write-lock-file --raw ".#darwinConfigurations.$mac_host.config.$1" 2>/dev/null)
 }
 
-# Files in the home folder that linking the dotfiles would replace and that are not already the same.
-mac_replaced_files() {
-  local dir file target
-  for dir in "$MAC_ROOT/macos" "$MAC_ROOT/common"; do
-    while IFS= read -r -d '' file; do
-      target="$HOME/${file#"$dir"/}"
-      if [[ -L $target ]]; then
-        [[ "$(readlink "$target")" == "$file" ]] || printf '%s (a link to %s)\n' "$target" "$(readlink "$target")"
-      elif [[ -e $target ]] && ! cmp -s "$file" "$target"; then
-        printf '%s\n' "$target"
-      fi
-    done < <(list_dotfiles "$dir" "${MAC_EXCLUDES[@]}")
-  done
-}
-
 mac_show_plan() {
-  local replaced step=0
+  local step=0
   mac_title "Plan"
   mac_step() { step=$((step + 1)); printf '  %d. %s\n' "$step" "$*"; }
 
@@ -259,17 +232,9 @@ mac_show_plan() {
   [[ -n $mac_nix ]] || mac_step "Install Lix (Nix). It creates a /nix volume, build users and a background service, and needs your password"
   mac_step "Build the configuration and show what it changes"
   mac_step "Save the files that would be replaced, and note the running system for a rollback"
-  mac_step "Ask, then switch to the new configuration (needs your password)"
-  mac_step "Link the dotfiles into your home folder"
+  mac_step "Ask, then switch to the new configuration, which also links the dotfiles (needs your password)"
+  mac_step "Set up what needs a login or a download, such as Proton Pass and the Tmux plugins"
   mac_info "Claude's hooks and settings: added when the AI integration is on, taken out when it is off"
-
-  replaced="$(mac_replaced_files)"
-  if [[ -n $replaced ]]; then
-    mac_info "Your files that linking would replace (saved first):"
-    printf '%s\n' "$replaced" | mac_list
-  else
-    mac_info "Linking replaces none of your files"
-  fi
 }
 
 # Prints the lines that differ between two lists, marked + (new) or - (gone).

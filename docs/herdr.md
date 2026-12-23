@@ -133,7 +133,7 @@ Edit `common/.config/herdr/config.base.toml` (the keys, the settings), not `~/.c
 |---|---|
 | `hdev` lands on an old workspace or dead shells | Herdr restored the last layout (a restart does that). Your project is still there as its own workspace; if its `dev` tab is just shells, `hdev --fresh` rebuilds it. For a really empty start, see "Starting from scratch" above |
 | `Ctrl+h` does nothing in a pane | the navigation plugin isn't installed: `herdr plugin list`; run `./bootstrap.sh` or `herdr plugin install aimdevlee/herdr-nvim-nav --ref ec047fd6d8d0269d54a34e9405af28d8aad4c8f0` |
-| `hdev: command not found` | `~/.local/bin` isn't linked or on PATH: `./bootstrap.sh` (or `common/install.sh`) |
+| `hdev: command not found` | `~/.local/bin` isn't linked or on PATH: `./bootstrap.sh` (Linux) or `sudo darwin-rebuild switch --flake .#mac` (the Mac) |
 | Claude pane is a plain shell | no `claude` on PATH: `mise use --global claude-code` |
 | A key combo does nothing | the terminal or the OS took it first; `prefix ?` shows what Herdr is bound to |
 | Config change not picked up | `herdr config check`, then `prefix Shift+R` |

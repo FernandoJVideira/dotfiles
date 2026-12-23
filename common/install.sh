@@ -2,6 +2,11 @@
 
 set -euo pipefail
 
+if [[ "$(uname -s)" == Darwin ]]; then
+  echo "This is for Linux. On the Mac a switch links the dotfiles: see ./bootstrap.sh --help." >&2
+  exit 1
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$SCRIPT_DIR/../lib/symlink.sh"

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SSH glue for the second Proton Pass agent, the one that serves the "Deploy" vault (the main agent serves
 # only "SSH"). The Host block that uses it is common/.ssh/config.d/vue-ui-kit-deploy.conf, linked into
-# ~/.ssh/config.d by symlink_dotfiles; ensure_ssh_include makes ~/.ssh/config read that directory.
+# ~/.ssh/config.d by symlink_dotfiles (Linux) or Home Manager (the Mac); ensure_ssh_include
+# makes ~/.ssh/config read that directory.
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
 

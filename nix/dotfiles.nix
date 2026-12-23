@@ -97,6 +97,13 @@ in
       || warnEcho "Claude's settings were not updated (see above)."
   '';
 
+  # ~/.ssh/config is the user's own file, so it is not a link either. A switch only makes sure that it reads
+  # ~/.ssh/config.d, and saves a copy (config.pre-dotfiles) before the first change.
+  home.activation.sshInclude = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run bash -c 'source "$1/lib/ssh.sh" && ensure_ssh_include' ssh-include ${lib.escapeShellArg skein.checkout} \
+      || warnEcho "~/.ssh/config was not updated (see above)."
+  '';
+
   # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be
   # copied to /nix/store, which every user can read. This runs at each switch and copies it from the checkout.
   home.activation.licensedFonts = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

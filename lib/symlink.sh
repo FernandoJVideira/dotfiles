@@ -17,7 +17,7 @@ list_dotfiles(){
         excludes+=(-not -path "$dir/$ex" -not -path "$dir/$ex/*")
     done
 
-    find "$dir" -type f -not -name "install.sh" -not -name "macos-defaults.sh" -not -name "configure-monitors.sh" -not -name ".DS_Store" ${excludes[@]+"${excludes[@]}"} -print0
+    find "$dir" -type f -not -name "install.sh" -not -name "configure-monitors.sh" -not -name ".DS_Store" ${excludes[@]+"${excludes[@]}"} -print0
 }
 
 symlink_dotfiles(){

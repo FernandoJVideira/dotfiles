@@ -192,6 +192,7 @@ holds the rules. From Matt Pocock's [skills](https://github.com/mattpocock/skill
 
 1. Start a new session. Skills load at session start.
 2. `ls -l ~/.claude/skills`: each one should be a link into this repo's
-   `common/.claude/skills`. If one is missing, run `common/install.sh`.
+   `common/.claude/skills`. If one is missing, run
+   `./bootstrap.sh` on Linux, or `sudo darwin-rebuild switch --flake .#mac` on the Mac.
 3. Check that its `SKILL.md` starts with a `---` block holding `name` and `description`; a skill
    without them isn't listed.

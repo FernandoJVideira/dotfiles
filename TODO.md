@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.14, no more Bash linking on the Mac.**
+**Next step: 1.15, the `upd` alias and old comments.**
 
 ## How to use this list
 
@@ -63,8 +63,7 @@ documents each number them differently.
 
 ## Phase 1: the Mac's dotfiles in Home Manager (Roadmap, P3)
 
-Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from the Bash linking
-(`MAC_EXCLUDES` in `lib/mac-bootstrap.sh`), run the checks in `AGENTS.md`, look at the dry run, then switch
+Pattern for each tool: add its files to `nix/dotfiles.nix`, run the checks in `AGENTS.md`, look at the dry run, then switch
 **(ask)** and try the tool. Links point into this checkout, and the files stay as they are.
 
 - [x] 1.1 Nix, nix-darwin and Home Manager on this Mac, as the output `mac`
@@ -83,9 +82,8 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
 - [x] 1.11 `theme` and the other scripts in `.local/bin`, Hammerspoon and `.ssh/config.d`. `macos/Library` was empty and is gone
 - [x] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)
 - [x] 1.13 Claude's hooks and settings follow `skein.ai.enable` too. Turning it off is tested on copies only; 1.16 does it on the Mac
-- [ ] 1.14 Stop the Bash linking on the Mac. `common/install.sh` still serves Linux, so change only the Mac's path.
-  It also adds the `Include` for `.ssh/config.d` to `~/.ssh/config`, creates the Brain vault and installs Claude's
-  two LSP plugins, which a new Mac still needs
+- [x] 1.14 Stop the Bash linking on the Mac. `macos/install.sh` and `macos/Brewfile` are gone, `common/install.sh`
+  is for Linux only, and a switch adds the `Include` to `~/.ssh/config`. What else a new Mac needs is 2.31
 - [ ] 1.15 Point the `upd` alias and old comments at the new way of updating
 - [ ] 1.16 **(ask)** Turn the AI integration off and on again on the Mac: links and hooks go and come back, nothing of the user's changes (Roadmap, P8)
 
@@ -110,6 +108,9 @@ and shell work as before.
 - [ ] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6)
 - [ ] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6)
 - [ ] 2.11 Ask, switch, verify, and print the way back. Restore the recorded system if the switch fails (3.5)
+- [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
+  Zed's Git filter, the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
+  config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2)
 - [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6)
 - [ ] 2.13 Proton Pass login without the token reaching a log or the store (3.6)
 
@@ -125,7 +126,7 @@ and shell work as before.
 - [ ] 2.21 An approved switch, and a second run after it
 - [ ] 2.22 An interruption, and the recovery from it
 - [ ] 2.23 Backup and rollback, by really using them
-- [ ] 2.24 AI off and on, on a running system (so far both only evaluate)
+- [ ] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one
 - [ ] 2.25 No credentials in logs, the repository or the store
 - [ ] 2.26 No doubled Homebrew apps, no unasked background process
 - [ ] 2.27 A full run on this Mac **(ask)**
@@ -133,7 +134,7 @@ and shell work as before.
 ### Clean up
 
 - [ ] 2.28 Finder, Dock and trackpad settings in nix-darwin, a few at a time **(ask)**. Leave light or dark mode out: `theme` controls it (Roadmap, P4)
-- [ ] 2.29 Remove `macos/Brewfile`, `macos/install.sh` and `macos/macos-defaults.sh`
+- [ ] 2.29 Remove `macos/macos-defaults.sh`, once 2.28 covers it
 - [ ] 2.30 Usage guide, README and `docs/`, with recovery steps (3.7)
 
 **Finished when** one documented command sets up a clean Mac, a second run changes nothing, and every test above passed.

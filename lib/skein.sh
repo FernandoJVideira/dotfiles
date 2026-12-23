@@ -3,21 +3,6 @@
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
 
-# ~/.config, ~/.local/state and ~/.cache: omadora -> skein, the old path left behind as a symlink so
-# anything that still mentions it keeps working. Run it before symlink_dotfiles, which links into the
-# new directory. (A Linux machine's Skein checkout also moves its user units: skein-migrate-names.)
-migrate_skein_dirs() {
-  local pair old new
-  for pair in ".config" ".local/state" ".cache"; do
-    old="$HOME/$pair/omadora"
-    new="$HOME/$pair/skein"
-    if [[ -d $old && ! -L $old && ! -e $new ]]; then
-      mkdir -p "$(dirname "$new")"
-      mv "$old" "$new" && ln -s "$new" "$old" && log "Moved $old to $new"
-    fi
-  done
-}
-
 # migrate_skein_checkout <dir> <repo url> <ref>: an existing Omadora checkout (~/.local/share/omadora)
 # becomes <dir>, follows the repo's new URL and moves to <ref>, where the renamed code lives.
 migrate_skein_checkout() {
