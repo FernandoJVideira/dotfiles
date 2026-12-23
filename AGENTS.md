@@ -33,7 +33,8 @@ Small unrelated edits (an alias, a keybinding, a typo) do not need this.
 - This repository is public: no hosts, logins, secrets or personal details, in `TODO.md` either.
 - Never run `darwin-rebuild switch`, or change disks, boot, encryption or network access, without explicit approval.
   Explain the effect and the way back first.
-- Never commit local content of `common/.config/zed/settings.json`.
+- Never commit local content of `common/.config/zed/settings.json`. On the Mac, Zed's own settings are in
+  `~/.config/zed/settings.json`; `zed-settings-save` copies them here without the SSH connections.
 - Nix only sees files Git knows about: `git add -N` a new one before building.
 
 ## Checks

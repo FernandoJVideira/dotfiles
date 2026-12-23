@@ -61,8 +61,10 @@ in
     # mkIf: only on a Mac that has the app. Herdr's config.toml is not here: herdr-theme-sync writes it.
     (lib.mkIf (lib.elem "herdr" skein.ai.clients) (linkFolder "common" ".config/herdr"))
 
-    # Zed saves its settings through the link, into the checkout.
-    (lib.mkIf skein.development (linkFolder "common" ".config/zed"))
+    # Zed's keymap and theme template. settings.json is not a link: see zedSettings below.
+    (lib.mkIf skein.development (
+      removeAttrs (linkFolder "common" ".config/zed") [ ".config/zed/settings.json" ]
+    ))
 
     # The `theme` command, the scripts its hooks run, and `hdev`. Other programs keep files here too.
     (linkFolder "common" ".local/bin")
@@ -96,6 +98,16 @@ in
       claude-settings ${lib.escapeShellArg skein.checkout} ${if skein.ai.enable then "on" else "off"} \
       || warnEcho "Claude's settings were not updated (see above)."
   '';
+
+  # Zed writes SSH hosts and usernames into its settings.json. A link would put them in the checkout, and a build
+  # copies the checkout to /nix/store, which every user can read. So a switch only creates the file when there is
+  # none; `zed-settings-save` copies later changes back to the repository.
+  home.activation.zedSettings = lib.mkIf skein.development (
+    lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      run bash -c 'source "$1/lib/zed.sh" && zed_create_settings' zed-settings ${lib.escapeShellArg skein.checkout} \
+        || warnEcho "Zed's settings were not set up (see above)."
+    ''
+  );
 
   # ~/.ssh/config is the user's own file, so it is not a link either. A switch only makes sure that it reads
   # ~/.ssh/config.d, and saves a copy (config.pre-dotfiles) before the first change.

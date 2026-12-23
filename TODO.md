@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.5.** 1.15 stays open until an update brings newer Nix versions.
+**Next step: 2.6.** 1.15 stays open until an update brings newer Nix versions.
 
 ## How to use this list
 
@@ -103,7 +103,8 @@ and shell work as before.
 
 ### The half that installs
 
-- [ ] 2.5 Keep Zed's local SSH connections out of `/nix/store`: a build copies the unfiltered file (3.6)
+- [x] 2.5 Keep Zed's local SSH connections out of `/nix/store`: a build copies the unfiltered file (3.6). Zed's
+  `settings.json` is a file of its own on the Mac, and `zed-settings-save` copies it back
 - [ ] 2.6 Ask for the profile, AI and agent apps on a new Mac; keep the choices an existing Mac has (3.5)
 - [ ] 2.7 Install the Command Line Tools when missing (3.2)
 - [ ] 2.8 Clone the repository when missing, and never touch local changes (3.2)
@@ -111,7 +112,7 @@ and shell work as before.
 - [ ] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6)
 - [ ] 2.11 Ask, switch, verify, and print the way back. Restore the recorded system if the switch fails (3.5)
 - [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
-  Zed's Git filter, the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
+  the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2)
 - [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6)
 - [ ] 2.13 Proton Pass login without the token reaching a log or the store (3.6)
@@ -339,5 +340,6 @@ Differences the owner approved.
 | The four profiles already exist in this repository | They are new, defined in `nix/options.nix` | The audit found only `skein` and `apps`, on Linux |
 | Back up the Mac before the first Nix changes (Roadmap, 8) | Went ahead without one | The owner's decision. The bootstrap still makes backups |
 | Home Manager deploys the config files | Its links point into this checkout, not at copies in the store | Edits work at once, and `theme` can write its files |
+| The same, for Zed's `settings.json` | A file of its own, created once from the repository's | Zed saves SSH hosts and usernames in it, and a build copies the checkout to the store |
 | Intel or Apple silicon, detected | Apple silicon only | Lix no longer supports Intel Macs |
 | Test AMD and NVIDIA | AMD stays untested and is documented as such | No AMD card to test on |

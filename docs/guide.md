@@ -341,6 +341,7 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | a tool is missing after `./bootstrap.sh` (Linux) | `mise install` shows which one failed and why |
 | Spotify isn't themed | start it once, then `spicetify-theme-sync --force` |
 | Zed lacks an extension | `zed-extensions-check` |
+| a change to Zed's settings is not in the repo (Mac) | `zed-settings-save` |
 | an image won't paste into Claude | use `Ctrl+V`, not `Cmd+V`, with an image on the clipboard |
 | `vue-ui-kit-deploy` is denied, or the installer warns the Deploy agent serves no key | grant the token access to the `Deploy` vault (above), then restart `proton-pass-deploy-agent.service` (Linux) or `launchctl kickstart -k gui/$(id -u)/com.proton.pass.deploy-agent` (macOS) |
 | the Proton Pass agent isn't running | Linux: put the token in the keyring with `secret-tool store --label='Proton Pass personal access token' service proton-pass-cli account pat`, then restart the unit. macOS: `pass-cli login`, or store the token in the Keychain (see above) and run `pass-cli login --pat`, then `launchctl kickstart -k gui/$(id -u)/com.proton.pass.agent` |

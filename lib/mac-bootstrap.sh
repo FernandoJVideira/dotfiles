@@ -220,7 +220,7 @@ mac_check_host() {
 }
 
 mac_eval() {
-  (cd "$MAC_ROOT" && mac_run_nix eval --no-write-lock-file --raw ".#darwinConfigurations.$mac_host.config.$1" 2>/dev/null)
+  (cd "$MAC_ROOT" && mac_run_nix eval --no-write-lock-file "${2:---raw}" ".#darwinConfigurations.$mac_host.config.$1" 2>/dev/null)
 }
 
 mac_show_plan() {
@@ -324,6 +324,18 @@ mac_app_conflicts() {
     done
 }
 
+# Zed's settings are a file of its own, so they and the repository's can drift apart (lib/zed.sh).
+mac_show_zed() {
+  mac_title "Zed's settings"
+  # shellcheck disable=SC2016 # expanded by the inner bash
+  case "$(bash -c 'source "$1/lib/zed.sh" && zed_compare_settings' zed-settings "$MAC_ROOT")" in
+    same) mac_ok "the same as the repository's" ;;
+    different) mac_info "not the same as the repository's; a switch keeps yours. zed-settings-save copies yours to the repository" ;;
+    none) mac_info "a switch creates ~/.config/zed/settings.json from the repository's" ;;
+    *) mac_warn "could not be compared with the repository's" ;;
+  esac
+}
+
 # The exact commands behind the approval and the way back. $1: the running system, empty on a new Mac.
 mac_show_commands() {
   mac_title "What approving would run, and the way back"
@@ -378,6 +390,8 @@ mac_preview() {
     mac_warn "the switch would stop at these files, which Nix did not create. They have to be moved aside first:"
     printf '%s\n' "$conflicts" | mac_list
   fi
+
+  if [[ "$(mac_eval skein.development --json)" == true ]]; then mac_show_zed; fi
 
   mac_title "Homebrew apps"
   brewfile="$(mac_part "$mac_new" Brewfile)"

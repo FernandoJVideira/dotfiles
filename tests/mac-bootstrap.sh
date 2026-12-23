@@ -14,7 +14,7 @@ expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no 
 reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
 
 git clone -q "$ROOT" "$TMP/repo"
-cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/ssh.sh" "$TMP/repo/lib/"
+cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
 # shellcheck disable=SC1091 # the same file as below
@@ -63,7 +63,7 @@ echo mine >"$HOME/.config/hyprspace/config.toml"
 echo mine >"$HOME/.config/sketchybar/sketchybarrc"
 echo mine >"$HOME/.config/spicetify/Themes/skein/user.css"
 echo mine >"$HOME/.config/herdr/config.base.toml"
-echo mine >"$HOME/.config/zed/settings.json"
+echo mine | tee "$HOME/.config/zed/settings.json" >"$HOME/.config/zed/keymap.json"
 echo mine >"$HOME/.config/skein/themed/macos-colors.sh.tpl"
 echo mine >"$HOME/.config/nvim/init.lua"
 echo mine | tee "$HOME/.config/tmux/tmux.conf" "$HOME/.config/zsh/.zshrc" >"$HOME/.config/zsh/aliases.macos.zsh"
@@ -81,6 +81,33 @@ reject "the saved copy has no Include" "Include" "$(cat "$HOME/.ssh/config.pre-d
 before="$(cat "$HOME/.ssh/config")"
 expect "a second run says nothing" "[]" "[$(ssh_include)]"
 expect "a second run changes nothing" "[$before]" "[$(cat "$HOME/.ssh/config")]"
+
+# --- Zed's own settings file, which a switch creates (nix/dotfiles.nix)
+zed() { HOME="$TMP/zedhome" bash -c 'source "$1/lib/zed.sh" && "$2"' zed "$TMP/repo" "$1" 2>&1; }
+zed_mine="$TMP/zedhome/.config/zed/settings.json"
+zed_repo="$TMP/repo/common/.config/zed/settings.json"
+git -C "$TMP/repo" show HEAD:common/.config/zed/settings.json >"$TMP/zed.clean"
+expect "Zed: no file yet" "none" "$(zed zed_compare_settings)"
+# what Zed left in the checkout while the file was still a link
+{ printf '{\n  "ssh_connections": [\n    { "host": "private-host", "projects": [ { "paths": ["/x"] } ] }\n  ],\n'; tail -n +2 "$TMP/zed.clean"; } >"$zed_repo"
+zed zed_create_settings >/dev/null
+expect "Zed: the connections move to the new file" "private-host" "$(cat "$zed_mine")"
+expect "Zed: the new file is private" "600" "$(/usr/bin/stat -f %Lp "$zed_mine")"
+expect "Zed: the checkout is as committed again" "[]" "[$(diff "$TMP/zed.clean" "$zed_repo")]"
+expect "Zed: apart from the connections they are the same" "same" "$(zed zed_compare_settings)"
+expect "Zed: a second switch says nothing" "[]" "[$(zed zed_create_settings)]"
+sed -i '' 's/"cursor_blink": true/"cursor_blink": false/' "$zed_mine"
+expect "Zed: a change is noticed" "different" "$(zed zed_compare_settings)"
+zed zed_create_settings >/dev/null
+expect "Zed: a switch keeps the change" '"cursor_blink": false' "$(cat "$zed_mine")"
+zed zed_save_settings >/dev/null
+expect "Zed: saving reaches the repository" '"cursor_blink": false' "$(cat "$zed_repo")"
+reject "Zed: saving leaves the connections out" "private-host" "$(cat "$zed_repo")"
+expect "Zed: saving keeps them on the Mac" "private-host" "$(cat "$zed_mine")"
+: >"$zed_mine"
+expect "Zed: an empty file is not saved" "nothing was saved" "$(zed zed_save_settings)"
+expect "Zed: the repository keeps its settings" '"cursor_blink": false' "$(cat "$zed_repo")"
+cp "$TMP/zed.clean" "$zed_repo"
 
 # --- plan without Nix
 expect "plan without Nix installs it" "Install Lix" "$(mac_show_plan)"
@@ -115,7 +142,9 @@ expect "own Hyprspace config is in the way" "$HOME/.config/hyprspace/config.toml
 expect "own SketchyBar config is in the way" "$HOME/.config/sketchybar/sketchybarrc" "$out"
 expect "own Spicetify theme is in the way" "$HOME/.config/spicetify/Themes/skein/user.css" "$out"
 expect "own Herdr config is in the way" "$HOME/.config/herdr/config.base.toml" "$out"
-expect "own Zed settings are in the way" "$HOME/.config/zed/settings.json" "$out"
+reject "own Zed settings are not in the way" "$HOME/.config/zed/settings.json" "$out"
+expect "own Zed settings are compared" "a switch keeps yours" "$out"
+expect "own Zed keymap is in the way" "$HOME/.config/zed/keymap.json" "$out"
 expect "own theme command is in the way" "$HOME/.local/bin/theme" "$out"
 expect "own script is in the way" "$HOME/.local/bin/hdev" "$out"
 expect "own Hammerspoon config is in the way" "$HOME/.hammerspoon/init.lua" "$out"
