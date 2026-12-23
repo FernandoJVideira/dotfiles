@@ -13,13 +13,13 @@ it matters. A skill added or changed by the installer shows up from the next ses
 /coordinator add a "last seen" column to the members table, sortable, backed by the API
 ```
 
-It's a mode, like caveman. `hdev` starts Claude with it on (`HDEV_COORDINATOR=0` for a plain
-Claude), or type `/coordinator` yourself, alone or with the first task. It stays on: you don't type
-the command again. It starts from the project's notes in the Brain ([brain.md](brain.md)), so it
-already knows where the project stands.
+It's an opt-in mode, like caveman. Sessions start plain: type `/coordinator` yourself, alone or
+with the first task, or start `hdev` with `HDEV_COORDINATOR=1`. It stays on: you don't type
+the command again. The session starts with a pointer to the project's brief in the Brain
+([brain.md](brain.md)); it reads the brief when past decisions could matter.
 
 It **discusses by default and builds only when you say to**: "implement", "build it", "go". Until
-then it reads code, weighs options and logs decisions, with no sub-agents and no edits. Once you say
+then it reads code, weighs options and records settled decisions, with no sub-agents and no edits. Once you say
 go, it runs its workflow (discover, plan, implement, verify, review), and afterwards it is back to
 discussing. Its workflow and prompt templates are only loaded at that point, which is most of the
 token saving.

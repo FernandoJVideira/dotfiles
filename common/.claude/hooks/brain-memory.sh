@@ -2,22 +2,26 @@
 # Sourced by brain-start.sh. Claude Code keeps a project's auto-memory in ~/.claude/projects/<dir>/memory, where
 # <dir> embeds this machine's path; moving it into the vault and symlinking it back makes every machine share it.
 
-# brain_link_memory <cwd> <slug>: silent, never fails. Leaves the old directory untouched if anything goes wrong.
+# brain_link_memory <cwd> <project folder>: silent, never fails. Leaves the old directory untouched if anything goes wrong.
 brain_link_memory() {
-  local cwd="$1" slug="$2" enc src dst
+  local cwd="$1" proj="$2" enc src dst
   enc="${cwd//[^A-Za-z0-9]/-}"
   src="$HOME/.claude/projects/$enc/memory"
-  dst="$BRAIN_DIR/projects/$slug/memory"
-  [[ -n $cwd && -n $slug ]] || return 0
+  dst="$proj/memory"
+  [[ -n $cwd && -n $proj ]] || return 0
   [[ -L $src && $src -ef $dst ]] && return 0
   (_brain_link_memory "$src" "$dst") >/dev/null 2>&1 || true
   return 0
 }
 
 _brain_link_memory() {
-  local src="$1" dst="$2" f name host ext
+  local src="$1" dst="$2" f name host ext cur
   if [[ -L $src ]]; then
-    return 0
+    # a link another machine left at an old project name: repoint it, but never touch one that points elsewhere
+    cur="$(readlink "$src")"
+    [[ ! -e $src && $cur == "$BRAIN_DIR"/* ]] || return 0
+    mkdir -p "$dst" && ln -sfn "$dst" "$src"
+    return
   elif [[ ! -e $src ]]; then
     mkdir -p "$dst" "$(dirname "$src")" && ln -s "$dst" "$src"
     return

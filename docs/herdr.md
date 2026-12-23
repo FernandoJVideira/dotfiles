@@ -41,6 +41,8 @@ the layout is added to it as a `dev` tab and the rest is left alone. If Herdr is
 starts it in the background first (the saved layout of the last session comes back too) and then
 builds the project next to it.
 
+Claude starts plain. `HDEV_COORDINATOR=1 hdev` starts it with the coordinator skill on.
+
 After a Herdr restart the restored `dev` tab is just shells (processes don't survive a restart).
 `hdev` notices that the agent isn't running and says so; `hdev --fresh` closes that tab and
 builds it again.

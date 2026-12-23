@@ -4,7 +4,7 @@ The README explains how the repo is built. This guide is for living in what it i
 day goes, which keys do what, how to change things, and what to check when something looks wrong. The
 deeper references are [herdr.md](herdr.md) (multiplexer), [claude-review.md](claude-review.md)
 (reviewing Claude's edits in Neovim), [skills.md](skills.md) (Claude Code skills),
-[zed.md](zed.md) (Zed settings and keys) and [brain.md](brain.md) (the project memory Claude starts every session with).
+[zed.md](zed.md) (Zed settings and keys) and [brain.md](brain.md) (the project memory Claude points to at every session start).
 
 ## Contents
 
@@ -204,7 +204,7 @@ send them to Claude, then `Ctrl+j` down to its pane and type. Everything is laid
 `Shift+Tab` in Claude cycles its modes: asking before every edit, applying them directly (auto mode), and
 planning. Paste an image with `Ctrl+V`, not `Cmd+V`.
 
-The skills are slash commands. The first two are modes that stay on for the session:
+The skills are slash commands. The first two are opt-in modes that stay on for the session:
 
 | Command | What it does |
 |---|---|

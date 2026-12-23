@@ -27,7 +27,7 @@ br="$(git -C "$BRAIN_DIR" symbolic-ref -q --short HEAD)"
 if brain_git fetch -q origin "$br" >/dev/null 2>&1; then echo "fetch: ok"; else echo "fetch: failed"; fi
 echo "status: $status"
 echo "note: ${BRAIN_SYNC_NOTE:-}"
-echo "slug: $(brain_slug "$PWD")"
+echo "project: $(brain_resolve "$PWD" | paste -sd, -)"
 echo "changed:"
 git -C "$BRAIN_DIR" diff --name-only "$old" HEAD
 rm -f "$BRAIN_DIR/.git/brain-notice"
@@ -43,8 +43,8 @@ Report from the output:
 - Nothing changed and `fetch: ok`: "Brain already current".
 - Nothing changed and `fetch: failed`: say the server could not be reached, so the local copy may be stale.
 - `note:` set or `status` non-zero: show the note and tell the user the command it names. Do not touch the vault.
-- Paths changed: re-read the ones this session relies on: `INDEX.md`, `knowledge/*`, and
-  `projects/<slug>/*` for the printed slug. Only name notes of other projects, do not read them.
+- Paths changed: re-read the ones this session relies on: `INDEX.md`, `knowledge/*`, `profile/*`, and
+  the files under the printed project folder. Only name notes of other projects, do not read them.
 - A `*.conflict-*` file appeared: the newer version was kept and the other parked beside it. Fold anything
   still true into the real page, then delete the conflict file, as the Brain rules say.
 
