@@ -21,6 +21,7 @@ MAC_EXCLUDES=(
   ".claude/skills/*/evals" ".config/mise/conf.d/dotfiles.toml"
   ".config/tmux/tmux.conf" ".zshenv" ".config/zsh" ".config/nvim" ".config/kitty"
   ".config/skein" ".config/fastfetch" ".config/hyprspace" ".config/sketchybar"
+  ".config/spicetify" ".config/herdr" ".config/zed"
 )
 
 mac_blockers=0

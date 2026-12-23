@@ -53,6 +53,15 @@ in
     # The window manager and the bar. Nix runs the bar (desktop.nix); its colors come from `theme`.
     (linkFolder "macos" ".config/hyprspace")
     (linkFolder "macos" ".config/sketchybar")
+
+    # Spotify's theme. spicetify-theme-sync writes color.ini next to it.
+    (linkFolder "common" ".config/spicetify")
+
+    # mkIf: only on a Mac that has the app. Herdr's config.toml is not here: herdr-theme-sync writes it.
+    (lib.mkIf (lib.elem "herdr" skein.ai.clients) (linkFolder "common" ".config/herdr"))
+
+    # Zed saves its settings through the link, into the checkout.
+    (lib.mkIf skein.development (linkFolder "common" ".config/zed"))
   ];
 
   # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be

@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.10, the remaining configuration folders.**
+**Next step: 1.11, the theme command, the other scripts and Hammerspoon.**
 
 ## How to use this list
 
@@ -76,11 +76,10 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
 - [x] 1.7 Neovim
 - [x] 1.8 Kitty's configuration
 - [x] 1.9 Fonts and shared theme assets. Dank Mono is paid, so an activation script copies it from the ignored `fonts/` folder
-- [ ] 1.10 The remaining folders in `common/.config` and `macos/.config`. The folders of Ghostty and lf are deleted
+- [x] 1.10 The remaining folders in `common/.config` and `macos/.config`. The folders of Ghostty and lf are deleted
   - [x] Fastfetch
   - [x] Hyprspace and SketchyBar
-  - [ ] Herdr. Only `config.base.toml` is linked; `herdr-theme-sync` writes `config.toml`
-  - [ ] Zed. It writes `settings.json` itself, and the `zed-ssh` Git filter must keep working
+  - [x] Spicetify, Herdr and Zed. Herdr and Zed only on a Mac that has the app
 - [ ] 1.11 `macos/.local/bin/theme`, Hammerspoon and `macos/Library`
 - [ ] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)
 - [ ] 1.13 Claude's hooks and settings follow `skein.ai.enable` too
