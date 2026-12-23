@@ -1,6 +1,6 @@
 # Notice
 
-`vue-ui-design` is an original skill written for the `@fernandojvideira/vue-ui-kit`. Parts of
+`vue-ui-design` is an original skill written for the `@fernandojvideira/vanta`. Parts of
 its guidance are adapted from two other skills; nothing from them is copied verbatim.
 
 - **Anthropic's `frontend-design` skill**, from

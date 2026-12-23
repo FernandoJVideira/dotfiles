@@ -1,17 +1,18 @@
 ---
 name: vue-ui-design
 description: >
-  Design and build clean, minimal Vue or Nuxt interfaces with the @fernandojvideira/vue-ui-kit
+  Design and build clean, minimal Vue or Nuxt interfaces with Vanta (@fernandojvideira/vanta)
   (shadcn-vue style: reka-ui, Tailwind v4, CSS tokens) that don't read as AI-generated. Reads
   a style brief from the prompt (accent, neutral, radius, density, font, mode, motion, depth)
   and maps it onto the kit's tokens. Use for any new page, screen, component or restyle in a
-  Vue/Nuxt app, for "make it look less generic", and for frontend slices the coordinator hands
-  out.
+  Vue/Nuxt app, for phone layouts that should feel like a native iOS/Android app (mobile web,
+  PWA, Capacitor), for "make it look less generic", and for frontend slices the coordinator
+  hands out.
 ---
 
 # Vue UI design
 
-Build interfaces with the user's Vue UI kit (`@fernandojvideira/vue-ui-kit`) that look calm,
+Build interfaces with the user's Vue UI framework, Vanta (`@fernandojvideira/vanta`) that look calm,
 specific and made on purpose. The kit is built the shadcn-vue way, so its components already
 have good defaults; most generic-looking UI comes from what gets put around them: a card around
 everything, a gradient behind everything, an animation on everything.
@@ -33,6 +34,9 @@ good one.
 - `references/patterns.md`: patterns by screen type (lists and tables, dashboards, search and
   filters, onboarding, landing pages, long-running tasks). Read the section for the screen you
   are building, after the plan names the surface.
+- `references/mobile.md`: phones, as close to a native app as the web allows (shell and safe
+  areas, installed mode, tab bar and push navigation, bottom sheets, lists, touch, keyboard).
+  Read it for every app screen: assume each one will be used on a phone.
 
 ## 1. Read the project first
 
@@ -41,7 +45,7 @@ Before designing, find out what is already decided:
 - **Vue or Nuxt.** `nuxt.config.*` means Nuxt: pages live in `pages/` (Nuxt 4: `app/pages/`),
   layouts in `layouts/`, and the main CSS is usually `app/assets/css/main.css`. Plain Vue with
   Vite: `src/`, a router file, and the CSS imported from `main.ts`.
-- **The kit's setup.** Find the CSS file that imports `@fernandojvideira/vue-ui-kit/theme.css`.
+- **The kit's setup.** Find the CSS file that imports `@fernandojvideira/vanta/theme.css`.
   If there is none, set it up as `references/kit.md` describes. If a component renders
   unstyled, the `@source` path is wrong.
 - **The standing brief.** A `/* style brief: ... */` comment at the top of that CSS file, or a
@@ -55,8 +59,9 @@ Before designing, find out what is already decided:
 ## 2. Resolve the style brief
 
 Combine, in this order of precedence: what the prompt says, the standing brief, then the
-defaults in `references/style-brief.md` (light-first, neutral zinc, the kit's near-black
-primary, radius 0.5rem, comfortable density, system font, subtle motion, borders over shadows).
+defaults in `references/style-brief.md` (the kit's Vanta theme: graphite neutrals with a violet
+primary, lavender in dark; radius 0.5rem, comfortable density, Geist with a system fallback,
+subtle motion, borders over shadows; light and dark both designed).
 
 The user can say it loosely ("teal, sharp corners, compact, feels like Linear") or as knobs:
 
@@ -112,13 +117,13 @@ defaults that make generated UI look generated:
 Use the kit's components for everything they cover (the list is in `references/kit.md`):
 `Button`, `Input`, `FormField`, `Select`, `Dialog`, `Sheet`, `Tabs`, `Table`, `Sidebar`,
 `EmptyState`, `Skeleton`, `Toaster`/`toast`, `Navbar*`, `Hero*`, `Footer*` and the rest. Import
-them from `@fernandojvideira/vue-ui-kit` (Nuxt doesn't auto-import them unless the project lists
+them from `@fernandojvideira/vanta` (Nuxt doesn't auto-import them unless the project lists
 them in `imports.presets`).
 
 **Color.** Only token utilities: `bg-background`, `text-foreground`, `text-muted-foreground`,
 `bg-muted`, `border-border`, `bg-primary`, `text-primary`, `ring-ring`. No raw palette classes
 (`bg-blue-500`, `text-gray-600`): they break dark mode and the user's brief. The one exception is
-a data status color, which follows `StatCard`'s emerald/red. Secondary text is
+a data status color: the kit's `text-success`, `text-warning` and `text-destructive` tokens. Secondary text is
 `text-muted-foreground`, not a lighter gray you picked.
 
 **Type.** Hierarchy comes from size, weight and space, not from boxes. A small scale goes a long
@@ -171,10 +176,9 @@ the scroll. Everything respects `prefers-reduced-motion` (the kit's own componen
 yours must too, with `motion-safe:` / `motion-reduce:`).
 
 **Accessibility floor.** Visible focus on everything interactive, full keyboard operation, tap
-targets of at least 40px on touch (`size="lg"` buttons or padding on mobile), labels for every
+targets of at least 44px on touch (`references/mobile.md`), labels for every
 control (`FormField` wires the `id`), `aria-label` on icon-only buttons, 4.5:1 for text, 3:1 for
-control borders (the kit's light `--input` already is; its dark `--input` is not, so raise it as
-`references/style-brief.md` shows). Layouts work
+control borders (the kit's `--input` passes in both modes; check any override you add). Layouts work
 from 375px up without horizontal scroll.
 
 **Code comments.** Only when extremely necessary: a non-obvious why, a constraint, a trap. One
@@ -206,4 +210,4 @@ If you can't remove anything from a utility screen, look again.
 ## Credits
 
 Built on Anthropic's `frontend-design` skill (Apache-2.0) and s1gmamale1's `apple-design-skills`
-(MIT), adapted to the Vue UI kit. See `NOTICE.md`.
+(MIT), adapted to Vanta. See `NOTICE.md`.
