@@ -38,15 +38,20 @@ proton_agent_expected() {
   command -v pass-cli >/dev/null && pass-cli info >/dev/null 2>&1
 }
 
-# the agent (started earlier by the OS installer) needs a few seconds to log in; give it up to 20
+# does the Proton Pass agent answer? It only runs with a working login (ssh-add exits with 2 when nothing answers)
+ssh_agent_answers() {
+  local sock="$HOME/.ssh/proton-pass-agent.sock" rc=0
+  SSH_AUTH_SOCK="$sock" ssh-add -l >/dev/null 2>&1 || rc=$?
+  [[ -S $sock && $rc -ne 2 ]]
+}
+
+# the agent (started earlier by the OS installer) needs a few seconds to log in; give it $1 seconds, 20 by default
 wait_for_ssh_agent() {
-  local sock="$HOME/.ssh/proton-pass-agent.sock" rc
-  for _ in $(seq 10); do
-    SSH_AUTH_SOCK="$sock" ssh-add -l >/dev/null 2>&1; rc=$?
-    [[ -S $sock && $rc -ne 2 ]] && return 0
+  local end=$((SECONDS + ${1:-20}))
+  until ssh_agent_answers; do
+    (( SECONDS < end )) || return 1
     sleep 2
   done
-  return 1
 }
 
 # the default isn't reachable from here, so this is someone else's machine (or the owner's, not logged in

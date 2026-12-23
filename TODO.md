@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.13.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12 and 2.31
-until the virtual Mac tries them.
+**Next step: 2.32.** 1.15 stays open until an update brings newer Nix versions, and 2.7, 2.9, 2.11, 2.12, 2.13 and
+2.31 until the virtual Mac tries them.
 
 ## How to use this list
 
@@ -12,6 +12,8 @@ until the virtual Mac tries them.
   Phase 12 can run next to the others, and phase 4 next to phases 1 to 3.
 - Before a step, read the spec sections named in brackets. After it, check the result against them, tick it here and
   move the "Next step" line.
+- The order in the list is the order of work. A step that is added later gets the next free number and is put where
+  it belongs, so a number never changes and need not be in order.
 - A phase is finished when its **finished when** line is true, not when its last step is.
 - Phases 4 onward are outlines. Break a phase into smaller steps when you start it.
 
@@ -118,9 +120,6 @@ and shell work as before.
 - [ ] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
   (3.5). Built and tested with small stand-in systems; a real switch, failure and way back are still to be tried, in
   2.21 to 2.23
-- [ ] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
-  its cask, so a new Mac cannot install it, and that stops the switch before the dotfiles are linked. Find a way for
-  a new Mac to go on without it, and say where to download it. Needed before 2.18
 - [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
   the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2).
@@ -132,7 +131,13 @@ and shell work as before.
   second run at the same time stops. Built and tested with stand-in switches that are killed halfway; a real
   interruption is still to be tried, in 2.22
 - [ ] 2.13 Proton Pass login without the token reaching a log or the store (3.6). The Brain waits for it (2.31). A new
-  Mac also does not know the Gitea server's SSH host key yet, and the Brain's check never asks, so handle that too
+  Mac also does not know the Gitea server's SSH host key yet, and the Brain's check never asks, so handle that too.
+  The bootstrap asks for the token after the switch and keeps it in the login Keychain, the agent's service logs in
+  with it, and `nix/mac.nix` pins the server's key. Built and tested with a stand-in Keychain and service; missing: a
+  switch that puts the pinned key on this Mac, and a real first login, in 2.18
+- [ ] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
+  its cask, so a new Mac cannot install it, and that stops the switch before the dotfiles are linked. Find a way for
+  a new Mac to go on without it, and say where to download it. Needed before 2.18
 
 ### Tests, first in a disposable virtual Mac (3.7)
 

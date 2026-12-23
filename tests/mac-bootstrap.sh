@@ -14,7 +14,7 @@ expect() { if [[ $3 == *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: no 
 reject() { if [[ $3 != *"$2"* ]]; then echo "ok    $1"; else echo "FAIL  $1: found \"$2\" in:"; echo "$3"; failed=1; fi; }
 
 git clone -q "$ROOT" "$TMP/repo"
-cp "$ROOT/lib/mac-bootstrap.sh" "$ROOT/lib/mac-backup.sh" "$ROOT/lib/mac-switch.sh" "$ROOT/lib/mac-setup.sh" "$ROOT/lib/mac-resume.sh" "$ROOT/lib/ssh.sh" "$ROOT/lib/zed.sh" "$TMP/repo/lib/"
+cp "$ROOT/lib/"*.sh "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
 # shellcheck disable=SC1091 # the same file as below
@@ -433,7 +433,24 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
     install_draft() { made draft .local/bin/draft; }
     install_lsp_plugins() { made claude .claude/plugins/installed_plugins.json "gopls-lsp@x typescript-lsp@x"; }
     create_brain_vault() { echo "brain from $BRAIN_REMOTE"; made brain Brain/INDEX.md; }
-    brain_remote_answers() { [[ -n ${SSH_WORKS:-} ]]; }
+    brain_remote_answers() { [[ -n ${SSH_WORKS:-} ]] && ssh_agent_answers; }
+    # Proton Pass: logged in, unless the case sets TYPED, which is what the user types when asked for the token. The
+    # service logs in when the Keychain holds good-token. Every command with its arguments goes into a file.
+    pass="$TMP/pass $1"; mkdir -p "$pass"
+    ssh_agent_answers() { [[ -z ${TYPED+x} || -e $pass/answers ]]; }
+    sleep() { SECONDS=$((SECONDS + 30)); }
+    ask_secret() { echo "asked"; printf -v "$2" '%s' "$TYPED"; }
+    launchctl() {
+      echo "launchctl $*" >>"$pass/commands"
+      if [[ -z ${OFFLINE:-} && "$(cat "$pass/keychain" 2>/dev/null)" == good-token ]]; then touch "$pass/answers"; fi
+    }
+    security() {
+      echo "security $*" >>"$pass/commands"
+      case "$1" in
+        -i) if [[ -z ${LOCKED:-} ]]; then sed 's/.* -w "\(.*\)"$/\1/' >"$pass/keychain"; else cat >/dev/null; fi ;;
+        find-generic-password) cat "$pass/keychain" 2>/dev/null ;;
+      esac
+    }
     mac_has_terminal() { [[ -z ${NO_TERMINAL:-} ]]; }
     choices="$2"
     mac_read_choices() { [[ -z ${NO_CHOICES:-} ]] || return 1; mac_setup_choices="$choices"; }
@@ -470,8 +487,43 @@ out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
 expect "one missing plugin is noticed" "tmux was set up" "$out"
 reject "and only that part runs" "Miniconda" "$out"
 
+# the login to Proton Pass
+login() { TYPED="$2" SSH_WORKS=1 setup_case "$1" "ai development" 'y\n'; }
+out="$(TYPED="" SSH_WORKS=1 setup_case login "ai development" '' list)"
+expect "a new Mac lists the login" "the login to Proton Pass" "$out"
+expect "and the Brain, which waits for it" "the Brain (its server does not answer yet" "$out"
+reject "listing does not ask for the token" "asked" "$out"
+out="$(login login "")"
+expect "Enter skips the token" "not set up: the login to Proton Pass" "$out"
+expect "and the rest goes on" "draft was set up" "$out"
+expect "the Brain is not called done" "not set up: the Brain" "$out"
+expect "and nothing is made for it" "[]" "[$(ls -d "$TMP/setup login/Brain" 2>/dev/null)]"
+expect "nothing is saved" "[]" "[$(cat "$TMP/pass login/keychain" 2>/dev/null)]"
+all="$out"
+out="$(login login "bad-token")"
+expect "a token that is refused is a warning" "not set up: the login to Proton Pass" "$out"
+expect "and says where the reason is" "/tmp/proton-agent.error.log" "$out"
+all="$all$out"
+out="$(login login "good-token")"
+expect "the next run tries the saved token first" "trying the token that is in the login Keychain" "$out"
+expect "then asks for another one" "asked" "$out"
+expect "which logs in" "proton was set up" "$out"
+expect "and the Brain comes in the same run" "brain from $BRAIN_DEFAULT_REMOTE" "$out"
+expect "without warnings" "0 warning(s)" "$out"
+all="$all$out"
+expect "the Keychain has the token" "good-token" "$(cat "$TMP/pass login/keychain")"
+reject "the output never shows a token" "-token" "${all//access-token/}"
+reject "no command shows a token" "-token" "$(cat "$TMP/pass login/commands")"
+expect "the service is started again" "kickstart -k gui/$UID/com.proton.pass.agent" "$(cat "$TMP/pass login/commands")"
+rm "$TMP/pass login/answers"
+out="$(login login "")"
+expect "a saved token that works is enough" "proton was set up" "$out"
+reject "and nothing is asked" "asked" "$out"
+expect "a locked Keychain is said" "could not be saved" "$(LOCKED=1 login locked "good-token")"
+
 out="$(setup_case waiting "$everything" 'y\n')"
-expect "without a login the Brain waits" "log in to Proton Pass" "$out"
+expect "without its server the Brain waits" "the Brain's server does not answer" "$out"
+expect "and is not called done" "not set up: the Brain" "$out"
 expect "and no empty one is made" "[]" "[$(ls -d "$TMP/setup waiting/Brain" 2>/dev/null)]"
 expect "a Brain for this Mac only can be asked for" "brain from none" "$(BRAIN_REMOTE=none setup_case waiting "$everything" 'y\n')"
 out="$(BROKEN_PART=miniconda setup_case broken "$everything" 'y\n')"

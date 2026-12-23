@@ -52,6 +52,11 @@
     JAVA_HOME = "${pkgs.temurin-bin-27}";
   };
 
+  # The Gitea server's public key, so that a new Mac refuses any other server that answers to its name. It is not
+  # a secret. When the server gets a new key, change it here; until the next switch, ssh refuses to connect.
+  programs.ssh.knownHosts."git.fernandovideira.com".publicKey =
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdIM/8DdqVsQxuQfBYP39f1AaQViNhQMienVSW9BSPs";
+
   programs.zsh = {
     # Goes into /etc/zshenv: tells zsh that its config is in ~/.config/zsh.
     shellInit = ''

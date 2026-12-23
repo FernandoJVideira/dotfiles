@@ -35,17 +35,18 @@ cd ~/Developer/Personal/dotfiles
 On a first Arch install, the Skein installer ends with a reboot, so run `./bootstrap.sh` once more
 afterwards. The last lines of the output list anything that still needs you:
 
-- `./bootstrap.sh` asks first for the two tokens (hidden input; Enter skips one): a Gitea token with the
-  `package` scope for `~/.npmrc`, and a Proton Pass personal access token for the system keyring (GNOME
-  Keyring through `secret-tool` on Linux, the login Keychain through `security` on macOS). A skipped
-  `~/.npmrc` is created with a `REPLACE_WITH_...` placeholder, and a token already in place is never asked
-  about or touched. On Linux, a token left in the old `~/.config/proton-pass-cli/pat` is moved into the
-  keyring and the file deleted on the next run. Once the Linux keyring holds the token
+- On Linux, `./bootstrap.sh` asks first for the two tokens (hidden input; Enter skips one): a Gitea token with
+  the `package` scope for `~/.npmrc`, and a Proton Pass personal access token for the keyring (GNOME Keyring,
+  through `secret-tool`). A skipped `~/.npmrc` is created with a `REPLACE_WITH_...` placeholder, and a token
+  already in place is never asked about or touched. A token left in the old `~/.config/proton-pass-cli/pat` is
+  moved into the keyring and the file deleted on the next run. Once the keyring holds the token
   (`secret-tool store --label='Proton Pass personal access token' service proton-pass-cli account pat`),
-  run `systemctl --user restart proton-pass-agent.service`. On macOS the installer logs in with that token
-  when `pass-cli info` fails, e.g. no session or one that cannot be decrypted (it runs `pass-cli logout --force` first; `pass-cli login --pat`), and uses the web login (`pass-cli login`)
-  when there is no token either. To store it by hand on macOS:
-  `security add-generic-password -U -s proton-pass-cli -a pat -l 'Proton Pass personal access token' -w`.
+  run `systemctl --user restart proton-pass-agent.service`.
+- On the Mac, `./bootstrap.sh` asks for the Proton Pass token after the switch, when the SSH agent does not
+  answer. It saves it in the login Keychain, and the agent's service logs in with it. When a saved token no
+  longer works, it asks for a new one.
+- The Mac knows the Gitea server's public key from `nix/mac.nix` and refuses a server with another one. When the
+  server gets a new key, change it there and switch.
 - A second Proton Pass agent serves the `Deploy` vault (the vue-ui-kit deploy key) on
   `~/.ssh/proton-deploy-agent.sock`, because `pass-cli ssh-agent` loads one vault per process and the main
   agent has to stay on `SSH` only. A personal access token is granted vaults one by one, so give each
@@ -344,7 +345,7 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | a change to Zed's settings is not in the repo (Mac) | `zed-settings-save` |
 | an image won't paste into Claude | use `Ctrl+V`, not `Cmd+V`, with an image on the clipboard |
 | `vue-ui-kit-deploy` is denied, or the installer warns the Deploy agent serves no key | grant the token access to the `Deploy` vault (above), then restart `proton-pass-deploy-agent.service` (Linux) or `launchctl kickstart -k gui/$(id -u)/com.proton.pass.deploy-agent` (macOS) |
-| the Proton Pass agent isn't running | Linux: put the token in the keyring with `secret-tool store --label='Proton Pass personal access token' service proton-pass-cli account pat`, then restart the unit. macOS: `pass-cli login`, or store the token in the Keychain (see above) and run `pass-cli login --pat`, then `launchctl kickstart -k gui/$(id -u)/com.proton.pass.agent` |
+| the Proton Pass agent isn't running | Linux: put the token in the keyring with `secret-tool store --label='Proton Pass personal access token' service proton-pass-cli account pat`, then restart the unit. macOS: run `./bootstrap.sh`, which tries the saved token again and asks for a new one if it does not work; the reason is in `/tmp/proton-agent.error.log` |
 
 ## Where things live
 

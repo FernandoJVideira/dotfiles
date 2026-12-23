@@ -22,6 +22,9 @@ MAC_FIRST_THEME=gruvbox-classic
 mac_setup_choices="" # this Mac's choices, as words: development ai claude-code herdr
 mac_brain_remote=""  # where the Brain comes from; empty when it does not answer
 
+# This shell can be from before the switch, so it does not know the new commands.
+mac_new_commands() { export PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:$MAC_RUNNING/sw/bin:$PATH"; }
+
 mac_chose() { [[ " $mac_setup_choices " == *" $1 "* ]]; }
 
 mac_read_choices() {
@@ -67,6 +70,37 @@ mac_install_miniconda() {
   return "$result"
 }
 
+# Starts the Proton Pass service again (nix/proton-pass.nix), which logs in with the token from the Keychain, and
+# waits until it answers. launchd can hold a service back for 30 seconds after a failed start.
+mac_start_proton() {
+  launchctl kickstart -k "gui/$UID/com.proton.pass.agent" >/dev/null 2>&1 || true
+  wait_for_ssh_agent 45
+}
+
+# The token goes from the terminal to the Keychain, and from there to the service. It is never printed, and never
+# part of a command, because every user of the Mac can see those.
+mac_login_proton() {
+  local token=""
+  if pat_ready; then
+    mac_info "trying the token that is in the login Keychain (up to 45 seconds)"
+    if mac_start_proton; then return 0; fi
+    mac_info "it does not work. Proton Pass may not be reachable, or the token is no longer valid"
+  fi
+  mac_info "Paste a Proton Pass personal access token that can read the vault SSH. It is valid for a year at most, and"
+  mac_info "pass-cli personal-access-token makes one on a computer that is logged in. Enter skips this."
+  ask_secret "Proton Pass token (hidden): " token || return 1
+  [[ -n $token ]] || return 1
+  if ! pat_store "$token"; then
+    mac_info "the token could not be saved: the login Keychain may be locked"
+    return 1
+  fi
+  mac_info "saved in the login Keychain; logging in (up to 45 seconds)"
+  if ! mac_start_proton; then
+    mac_info "Proton Pass did not log in. The reason is in /tmp/proton-agent.error.log"
+    return 1
+  fi
+}
+
 # A vault with a history, or one without git, for this Mac only. Git without a history is an unfinished download.
 mac_has_brain() {
   local vault="${BRAIN_DIR:-$HOME/Brain}"
@@ -83,12 +117,14 @@ mac_find_brain() {
   local remote="${BRAIN_REMOTE:-}"
   [[ -n $remote || ! -s $BRAIN_REMOTE_FILE ]] || remote="$(sed -n 1p "$BRAIN_REMOTE_FILE")"
   [[ -n $remote ]] || remote="$BRAIN_DEFAULT_REMOTE"
-  if [[ $remote == none ]] || brain_remote_answers "$remote"; then mac_brain_remote="$remote"; else mac_brain_remote=""; fi
+  if [[ $remote == none ]] || (mac_new_commands; brain_remote_answers "$remote"); then mac_brain_remote="$remote"; else mac_brain_remote=""; fi
 }
 
-# The missing parts, one word per line, in the order they are set up: the theme's hooks write Herdr's config.
+# The missing parts, one word per line, in the order they are set up: the login is first, because it is the only one
+# that asks something and the Brain needs it, and the theme's hooks write Herdr's config.
 mac_setup_missing() {
   local plugins="$HOME/.claude/plugins/installed_plugins.json"
+  if ! ssh_agent_answers; then echo proton; fi
   if mac_chose development && [[ ! -e $HOME/.npmrc ]]; then echo npmrc; fi
   if [[ ! -s $HOME/.config/skein/current/theme.name ]]; then echo theme; fi
   if [[ -n "$(mac_missing_tmux_plugins)" ]]; then echo tmux; fi
@@ -104,11 +140,12 @@ mac_setup_missing() {
   if mac_chose ai && mac_chose claude-code && mac_chose development; then
     { grep -qs gopls-lsp@ "$plugins" && grep -qs typescript-lsp@ "$plugins"; } || echo claude-plugins
   fi
-  if mac_chose ai && [[ -n $mac_brain_remote ]] && ! mac_has_brain; then echo brain; fi
+  if mac_chose ai && ! mac_has_brain; then echo brain; fi
 }
 
 mac_setup_label() {
   case "$1" in
+    proton) echo "the login to Proton Pass, for your SSH keys (asks for a personal access token)" ;;
     npmrc) echo "npm's settings in ~/.npmrc, without the token" ;;
     theme) echo "the first theme, $MAC_FIRST_THEME (downloads Skein's themes; macOS may ask whether your terminal may control System Events)" ;;
     tmux) echo "Tmux's plugins (from GitHub)" ;;
@@ -117,12 +154,19 @@ mac_setup_label() {
     miniconda) echo "Miniconda, in ~/miniconda3 (from Anaconda, checked against its hash)" ;;
     draft) echo "draft, in ~/.local/bin (from git.fernandovideira.com)" ;;
     claude-plugins) echo "Claude Code's plugins for Go and TypeScript (from Anthropic's marketplace)" ;;
-    brain) if [[ $mac_brain_remote == none ]]; then echo "the Brain, a new one for this Mac only"; else echo "the Brain (from $mac_brain_remote)"; fi ;;
+    brain)
+      case "$mac_brain_remote" in
+        none) echo "the Brain, a new one for this Mac only" ;;
+        "") echo "the Brain (its server does not answer yet; it needs your SSH key from Proton Pass)" ;;
+        *) echo "the Brain (from $mac_brain_remote)" ;;
+      esac
+      ;;
   esac
 }
 
 mac_setup_run() {
   case "$1" in
+    proton) mac_login_proton ;;
     npmrc) create_npmrc_template ;;
     theme) "$HOME/.local/bin/theme" set "$MAC_FIRST_THEME" ;;
     tmux) mac_install_tmux_plugins ;;
@@ -131,7 +175,7 @@ mac_setup_run() {
     miniconda) mac_install_miniconda ;;
     draft) install_draft ;;
     claude-plugins) install_lsp_plugins ;;
-    brain) BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
+    brain) [[ -z $mac_brain_remote ]] || BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
   esac
 }
 
@@ -148,7 +192,11 @@ mac_setup_by_hand() {
     mac_info "for you: open Spotify once, then run spicetify-theme-sync to give it the theme's colors"
   fi
   if mac_chose ai && [[ -z $mac_brain_remote ]] && ! mac_has_brain; then
-    mac_info "for you: log in to Proton Pass (pass-cli login), then run this again to get the Brain."
+    if ssh_agent_answers; then
+      mac_info "for you: the Brain's server does not answer. Check that your SSH key is allowed there, then run this again."
+    else
+      mac_info "for you: the Brain waits for the login to Proton Pass. Run this again to log in."
+    fi
     mac_info "         For a Brain on this Mac only: BRAIN_REMOTE=none ./bootstrap.sh"
   fi
 }
@@ -189,11 +237,13 @@ mac_setup() {
   for part in $missing; do
     printf '\n'
     mac_info "$(mac_setup_label "$part")"
-    # This shell is from before the switch, so it does not know the new commands. No input: the answer above
-    # counts for all. The exit code is not used: what counts is what is there afterwards. A part can leave a
-    # program running, which must not keep the lock (9).
+    # The Brain's server may answer now, after the login.
+    if [[ $part == brain && -z $mac_brain_remote ]]; then mac_find_brain; fi
+    # No input: the answer above counts for all, and only the login asks something, from the terminal itself. The
+    # exit code is not used: what counts is what is there afterwards. A part can leave a program running, which must
+    # not keep the lock (9).
     (
-      export PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:$MAC_RUNNING/sw/bin:$PATH"
+      mac_new_commands
       mac_setup_run "$part"
     ) </dev/null 9>&- || true
     left="$(mac_setup_missing)"

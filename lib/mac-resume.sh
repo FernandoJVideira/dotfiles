@@ -138,6 +138,8 @@ mac_remove_downloads() {
 
 # Runs when the script ends before its summary: Ctrl-C, a closed terminal, or an error nobody expected.
 mac_stopped() {
+  # stopped while a token was typed: show again what is typed
+  { stty echo </dev/tty; } 2>/dev/null || true
   mac_remove_downloads
   printf '\n\nStopped before the end.\n'
   printf '  done:      %s\n' "${MAC_DONE:-nothing was changed}"
