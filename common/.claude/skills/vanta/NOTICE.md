@@ -1,6 +1,6 @@
 # Notice
 
-`vue-ui-design` is an original skill written for the `@fernandojvideira/vanta`. Parts of
+`vanta` is an original skill written for the `@fernandojvideira/vanta`. Parts of
 its guidance are adapted from two other skills; nothing from them is copied verbatim.
 
 - **Anthropic's `frontend-design` skill**, from
@@ -19,6 +19,10 @@ its guidance are adapted from two other skills; nothing from them is copied verb
   meaning or only decoration?"), light-first with one accent, the utility versus flagship motion
   budget, dimming instead of inverting for dark mode, respond-in-100ms, and designing every
   state.
+
+`references/gestures.md` follows the ideas, formulas and spring values of Apple's talk "Designing Fluid
+Interfaces" (WWDC 2018). They were read in an `apple-design` skill whose file names no author or license, so
+its text and code are not copied here.
 
 The kit's component names, tokens and setup come from the kit's own documentation. The
 shadcn-vue conventions (reka-ui primitives, `cva` variants, `cn()`, `H S% L%` tokens) are the

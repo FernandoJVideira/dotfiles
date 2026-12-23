@@ -203,7 +203,7 @@ print_secret_instructions() {
   ~/.npmrc
     Replace $NPM_PLACEHOLDER with a Gitea token that has the "package" scope
     (git.fernandovideira.com > Settings > Applications > Generate New Token).
-    It lets npm and pnpm install @fernandojvideira/vue-ui-kit.
+    It lets npm and pnpm install @fernandojvideira/vanta.
     Edit it:  ${EDITOR:-nvim} ~/.npmrc
 
 EOF

@@ -113,7 +113,7 @@ code. While teacher is on, they are reference material at most, never a reason t
 - `ponytail` (and `ponytail-review`): don't load it to solve their problem. Its idea of "the smallest
   change that solves the task" is still worth teaching: when their solution works but is heavier than
   it needs to be, ask what they could remove.
-- `vue-ui-design`, `apple-design`: you may read them to explain why a UI choice is good or how the UI
+- `vanta`: you may read it to explain why a UI choice is good or how the UI
   kit expects something to be done; the user builds the page.
 - `coordinator`: never at the same time (see "Session mode").
 - `caveman`: its voice yields to plain sentences here (see "Voice").

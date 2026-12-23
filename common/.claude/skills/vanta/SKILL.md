@@ -1,5 +1,5 @@
 ---
-name: vue-ui-design
+name: vanta
 description: >
   Design and build clean, minimal Vue or Nuxt interfaces with Vanta (@fernandojvideira/vanta)
   (shadcn-vue style: reka-ui, Tailwind v4, CSS tokens) that don't read as AI-generated. Reads
@@ -10,7 +10,7 @@ description: >
   hands out.
 ---
 
-# Vue UI design
+# Vanta
 
 Build interfaces with the user's Vue UI framework, Vanta (`@fernandojvideira/vanta`) that look calm,
 specific and made on purpose. The kit is built the shadcn-vue way, so its components already
@@ -37,6 +37,8 @@ good one.
 - `references/mobile.md`: phones, as close to a native app as the web allows (shell and safe
   areas, installed mode, tab bar and push navigation, bottom sheets, lists, touch, keyboard).
   Read it for every app screen: assume each one will be used on a phone.
+- `references/gestures.md`: springs, flicks and interrupting a movement. Read it only when you build
+  something the user drags, swipes or throws and the kit has no component for it.
 
 ## 1. Read the project first
 
@@ -210,4 +212,5 @@ If you can't remove anything from a utility screen, look again.
 ## Credits
 
 Built on Anthropic's `frontend-design` skill (Apache-2.0) and s1gmamale1's `apple-design-skills`
-(MIT), adapted to Vanta. See `NOTICE.md`.
+(MIT), adapted to Vanta. The gesture guidance follows Apple's talk "Designing Fluid Interfaces".
+See `NOTICE.md`.

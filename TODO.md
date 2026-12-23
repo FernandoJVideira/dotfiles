@@ -246,7 +246,10 @@ machine.
 
 ## Phase 10: the AI experience on both systems (Roadmap, P8; Product, 6.7, 6.8 and 7.6)
 
-- [ ] 10.1 List every skill with its origin, license and old and new name. None is dropped without a decision **(ask)**
+- [ ] 10.1 List every skill with its origin, license and old and new name. None is dropped without a decision **(ask)**.
+  Decided: next to Anthropic's own, only this repository's skills stay. `vue-ui-design` is now `vanta`, after
+  the kit. `apple-design`, `brand-guide` and `design-taste-frontend` are gone; what `vanta` needed from the
+  first is in its `references/gestures.md`. Missing: the full list, and Linux
 - [ ] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
 - [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins
 - [ ] 10.4 The Agents page on Linux uses the Core

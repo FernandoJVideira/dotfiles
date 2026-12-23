@@ -3,7 +3,7 @@
 What each skill is and where it comes from is in the README. This page is how to drive them.
 
 A skill runs in two ways. Claude Code picks one on its own when the request matches the
-skill's description ("build a settings page" brings in `vue-ui-design`), or you call it by name:
+skill's description ("build a settings page" brings in `vanta`), or you call it by name:
 `/coordinator add CSV export to the invoices page`. Calling it by name is the reliable way when
 it matters. A skill that was added or changed shows up from the next session on.
 
@@ -73,13 +73,13 @@ For anything visual, put the look in the same request and it hands it to every f
 /coordinator build the billing settings page. style: accent=indigo density=compact
 ```
 
-## vue-ui-design: interfaces with the UI kit
+## vanta: interfaces with the Vanta UI kit
 
 ```
-/vue-ui-design build the onboarding screen for new workspaces
+/vanta build the onboarding screen for new workspaces
 ```
 
-It builds with `@fernandojvideira/vue-ui-kit`, in Vue or Nuxt, and keeps the result minimal: one
+It builds with `@fernandojvideira/vanta`, in Vue or Nuxt, and keeps the result minimal: one
 accent, hierarchy from type and space, no card soup, no gradients or entrance animations on app
 screens, and loading, empty and error states with real copy. It reads the project first, so new
 screens match the existing ones.
@@ -89,13 +89,13 @@ screens match the existing ones.
 Say it in words:
 
 ```
-/vue-ui-design redo the dashboard: warmer, rounder, more breathing room, teal accent
+/vanta redo the dashboard: warmer, rounder, more breathing room, teal accent
 ```
 
 or as knobs on one line, which is exact:
 
 ```
-/vue-ui-design build the pricing page. style: accent=teal neutral=stone radius=lg density=airy font=Geist motion=subtle
+/vanta build the pricing page. style: accent=teal neutral=stone radius=lg density=airy font=Geist motion=subtle
 ```
 
 | Knob | Values | Default |
@@ -114,7 +114,7 @@ or as knobs on one line, which is exact:
 
 It answers with the brief it resolved ("Brief: teal on stone, lg radius, airy, Geist..."), so a
 misread shows up before any code. What each value changes, down to the CSS token, is in
-`common/.claude/skills/vue-ui-design/references/style-brief.md`.
+`common/.claude/skills/vanta/references/style-brief.md`.
 
 A brief applies to that task only. To make it the project's look, add "make it the default": the
 skill writes a `/* style brief: ... */` line at the top of the app's main CSS, and every later

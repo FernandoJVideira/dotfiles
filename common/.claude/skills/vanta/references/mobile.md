@@ -161,7 +161,7 @@ Native platforms animate navigation, so the app should too, at the `subtle` sett
   Vue's `<Transition>` keyed on the route, or the View Transitions API where supported.
 - Sheets slide up from the bottom (250 to 300ms) and follow the finger while dragged; let go
   past a third of their height or with a fast flick and they dismiss, otherwise they settle back.
-  For drag physics, springs and interruptible gestures, use the `apple-design` skill.
+  The kit's `BottomSheet` does this. For a drag or swipe you build yourself, read `gestures.md`.
 - Under `prefers-reduced-motion`, replace slides with a short fade.
 
 ## 10. Kit gaps

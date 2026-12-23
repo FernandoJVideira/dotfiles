@@ -211,7 +211,7 @@ The skills are slash commands. The first two are opt-in modes that stay on for t
 |---|---|
 | `/coordinator` | an Opus coordinator splits the task, sends Sonnet workers to implement it, checks their work and talks design with you before anything is built. `stop coordinator` ends it |
 | `/caveman` | terse replies with every technical fact kept. `stop caveman` ends it |
-| `/vue-ui-design` | builds Vue and Nuxt screens with the UI kit, in a minimal style. The look is set per prompt, for example `style: accent=teal radius=sm density=compact` |
+| `/vanta` | builds Vue and Nuxt screens with the UI kit, in a minimal style. The look is set per prompt, for example `style: accent=teal radius=sm density=compact` |
 | `/humanizer` | rewrites AI-sounding prose, and cuts repeats. Give it a file name to edit that file |
 | `/ponytail` | the smallest change that fully solves the task. `/ponytail lite` or `ultra` changes how hard it pushes; `stop ponytail` ends it |
 | `/ponytail-review` | reviews the uncommitted change (or a branch, PR or files you name), callers included. Numbered findings, changes nothing |
@@ -308,7 +308,7 @@ draft version
 ```
 
 `./bootstrap.sh` installs the latest release when `draft` is missing or older, so rerunning it updates draft (Linux only for now).
-Generated clients use `@fernandojvideira/vue-ui-kit`, which npm and pnpm fetch from the Gitea registry
+Generated clients use `@fernandojvideira/vanta`, which npm and pnpm fetch from the Gitea registry
 using the token in `~/.npmrc`.
 
 ## Keeping it up to date
@@ -355,7 +355,7 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | `common/.config/herdr`, `common/.local/bin/hdev` | Herdr's base config and the project launcher |
 | `common/.config/mise/conf.d` | the tracked dev tool list |
 | `common/.config/skein` | theme templates and the hooks that run on every theme change |
-| `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vue-ui-design) |
+| `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vanta) |
 | `flake.nix`, `nix/` | what Nix installs and links on the Mac |
 | `macos/` | Hyprspace, sketchybar, the `theme` command, macOS defaults |
 | `linux/arch`, `linux/nobara` | distro installers, Hyprland files, systemd units |
