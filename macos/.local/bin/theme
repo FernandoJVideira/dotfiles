@@ -293,7 +293,7 @@ set_theme() {
   rm -rf "$NEXT_THEME_DIR"
   mkdir -p "$NEXT_THEME_DIR"
   [[ -d $THEMES_DIR/$name ]] && cp -R "$THEMES_DIR/$name/." "$NEXT_THEME_DIR/"
-  [[ -d $USER_THEMES_DIR/$name ]] && cp -R "$USER_THEMES_DIR/$name/." "$NEXT_THEME_DIR/"
+  [[ -d $USER_THEMES_DIR/$name ]] && cp -RL "$USER_THEMES_DIR/$name/." "$NEXT_THEME_DIR/" # -L: files, not links into /nix/store
   [[ -f $NEXT_THEME_DIR/colors.toml ]] || die "theme $name has no colors.toml"
 
   "$BASH5" "$SKEIN_ROOT/libexec/skein-theme-set-templates" || {

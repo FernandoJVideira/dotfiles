@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 1.9, fonts and shared theme assets.**
+**Next step: 1.10, the remaining configuration folders.**
 
 ## How to use this list
 
@@ -75,7 +75,7 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, exclude them from th
 - [x] 1.6 Zsh
 - [x] 1.7 Neovim
 - [x] 1.8 Kitty's configuration
-- [ ] 1.9 Fonts and shared theme assets
+- [x] 1.9 Fonts and shared theme assets. Dank Mono is paid, so an activation script copies it from the ignored `fonts/` folder
 - [ ] 1.10 The remaining folders in `common/.config` and `macos/.config`, one at a time. Ghostty was removed: ask whether its folder goes too
 - [ ] 1.11 `macos/.local/bin/theme`, Hammerspoon and `macos/Library`
 - [ ] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)

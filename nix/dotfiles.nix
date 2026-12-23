@@ -42,5 +42,27 @@ in
 
     # Kitty. Its colors are not here: kitty.conf includes the file that `theme` writes in ~/.config/skein.
     (linkFolder "macos" ".config/kitty")
+
+    # The theme's hooks, templates and own themes. `theme` writes its result in ~/.config/skein/current.
+    (linkFolder "common" ".config/skein")
+    (linkFolder "macos" ".config/skein")
   ];
+
+  # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be
+  # copied to /nix/store, which every user can read. This runs at each switch and copies it from the checkout.
+  home.activation.licensedFonts = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    fontFound=
+    for font in ${lib.escapeShellArg skein.checkout}/fonts/*.ttf ${lib.escapeShellArg skein.checkout}/fonts/*.otf; do
+      [[ -f $font ]] || continue
+      fontFound=1
+      target="$HOME/Library/Fonts/$(basename "$font")"
+      if ! cmp -s "$font" "$target"; then
+        run mkdir -p "$HOME/Library/Fonts"
+        run install -m 644 "$font" "$target"
+      fi
+    done
+    if [[ -z $fontFound ]]; then
+      warnEcho "No Dank Mono in the checkout's fonts/ folder: JetBrainsMono Nerd Font is used instead."
+    fi
+  '';
 }
