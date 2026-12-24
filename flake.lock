@@ -115,7 +115,24 @@
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-unstable": "nixpkgs-unstable"
+        "nixpkgs-unstable": "nixpkgs-unstable",
+        "skein": "skein"
+      }
+    },
+    "skein": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798136867,
+        "narHash": "sha256-i2++9uhYhb4EhsJ5XF3tUtVvqlzOyEjlnsHfN/tvYcY=",
+        "owner": "FernandoJVideira",
+        "repo": "skein",
+        "rev": "e79c2bb44319fa4de8f4fcedfc316893bae1af01",
+        "type": "github"
+      },
+      "original": {
+        "owner": "FernandoJVideira",
+        "repo": "skein",
+        "type": "github"
       }
     }
   },

@@ -141,6 +141,9 @@ would change. Then:
 - **Take the update:** run `./bootstrap.sh`, and commit `flake.lock` when everything works.
 - **Drop it:** `git checkout flake.lock`. Homebrew's apps keep their new versions.
 
+`skein-core`, which starts Claude Code with the notes that match a task, comes from the Skein repository. `upd skein` gets its
+newest version from there.
+
 When Homebrew itself comes from Nix, `upd` updates it through `flake.lock` as well. To get changes that were made on
 another machine, run `git pull`, then `./bootstrap.sh`.
 
