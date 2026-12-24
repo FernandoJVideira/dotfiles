@@ -3,8 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.27** **(ask)**, the full run on this Mac; it also closes 2.28 and 2.31. After it comes 2.34. 1.15 waits
-for an update that brings newer Nix versions.
+**Next step: 2.30**, which finishes phase 2. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -119,13 +118,12 @@ and shell work as before.
 - [x] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
   (3.5). Built and tested with small stand-in systems, and real switches worked on this Mac and
   in the virtual one, where two also failed for real. The real way back worked there in 2.23
-- [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
+- [x] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
   the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2).
   It lists what is missing and asks once; Spicetify comes from Nix instead, and `upd` updates `draft`. Built and
   tested with stand-ins; Nix's Spicetify is active on this Mac; the real downloads
-  worked in the virtual Mac. So did the Brain. Missing: a first `spicetify-theme-sync --force` on this Mac,
-  after which `~/.spicetify` can go
+  worked in the virtual Mac. So did the Brain. Nix's Spicetify patched Spotify on this Mac, so `~/.spicetify` can go
 - [x] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
   finished, and the next run offers to finish it or go back; a stopped run says what was done and what was not; a
   second run at the same time stops. Built and tested with stand-in switches that are killed halfway, and
@@ -149,7 +147,7 @@ and shell work as before.
   otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`; 2.33 and 2.34 do that.
   Hyprspace now has its full name, because Homebrew trusts an app from another source only by that. A real switch in
   the virtual Mac installed Homebrew from nothing, and the apps with it
-- [ ] 2.28 The Mac's own settings in nix-darwin, with the values this Mac has: menu bar, Dock and its apps, icon style, Finder,
+- [x] 2.28 The Mac's own settings in nix-darwin, with the values this Mac has: menu bar, Dock and its apps, icon style, Finder,
   trackpad and windows, keyboard layout and shortcuts. Moved forward, so that the full run in 2.18 tries them too. Light or dark mode
   stays out: `theme` controls it (Roadmap, P4; 08, 3.4 to 3.6). Parts:
   - [x] The settings in `nix/macos-settings.nix`. A switch in the virtual Mac gave it the values of this one, and the
@@ -162,7 +160,7 @@ and shell work as before.
     installed by hand on this Mac
   - [x] Reeder: the bootstrap opens its App Store page when it is missing. Not through Homebrew, because without a
     login to the App Store the switch would hang, and with it every other App Store app has to be listed too
-  - [ ] The switch on this Mac **(ask)**
+  - [x] The switch on this Mac **(ask)**
 - [x] 2.18 A clean Mac without Nix, from nothing to finished. An untouched copy of the virtual Mac finished without help:
   all Homebrew apps, Affinity Photo 2, links, services, Hyprspace and Hammerspoon started, wallpaper and dark mode, the
   login to Proton Pass and the Brain. A second run found nothing to change. The copy was set to this branch by hand,
@@ -190,12 +188,14 @@ and shell work as before.
   apps stay, and go back. Done on a used copy that got a normal Homebrew from the official installer, with the same apps
   as this Mac. All of them stayed both ways, and a second run changed nothing. The printed commands to go back needed
   `sudo`; fixed. The pinned Homebrew can be older than the one it replaces
-- [ ] 2.27 A full run on this Mac **(ask)**
-- [ ] 2.34 Take over the Homebrew on this Mac. The owner wants this once 2.33 has worked; the owner runs the switch
+- [x] 2.27 A full run on this Mac **(ask)**. Afterwards the settings, the Dock's apps, the services and the login to Proton
+  Pass were as they should be, and a dry run found nothing left to change
+- [x] 2.34 Take over the Homebrew on this Mac. It now comes from Nix, all its apps stayed, and a dry run found nothing
+  left to change
 
 ### Clean up
 
-- [ ] 2.29 Remove `macos/macos-defaults.sh`, once 2.28 covers it
+- [x] 2.29 Remove `macos/macos-defaults.sh`, once 2.28 covers it. Only dark mode is not in Nix: `theme` controls it
 - [ ] 2.30 Usage guide, README and `docs/`, with recovery steps (3.7)
 
 **Finished when** one documented command sets up a clean Mac, a second run changes nothing, and every test above passed.

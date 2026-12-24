@@ -305,6 +305,10 @@ expect "new Mac: way back" "nix-installer uninstall" "$out"
 mac_new="$(cd "$MAC_ROOT" && mac_run_nix build --no-link --print-out-paths ".#darwinConfigurations.$mac_host.config.system.build.toplevel" 2>/dev/null)"
 expect "an app from someone else's source has its full name" 'cask "peachlifeab/tap/hyprspace", trusted: true' "$(cat "$(mac_part "$mac_new" Brewfile)")"
 reject "which is shortened to compare it" "/" "$(mac_casks "$mac_new")"
+# the lines that set up Homebrew itself while skein.takeOverHomebrew is off, whatever this Mac's own choice is
+(cd "$MAC_ROOT" && mac_run_nix eval --raw ".#darwinConfigurations.$mac_host" --apply 'mac: (mac.extendModules {
+  modules = [ ({ lib, ... }: { skein.takeOverHomebrew = lib.mkForce false; }) ];
+}).config.system.activationScripts.setup-homebrew.text' 2>/dev/null) >"$TMP/guard.sh"
 brew_case() { # STATE: what mac_homebrew says
   (
     dir="$TMP/homebrew $1"; MAC_BREW="$dir/bin/brew"
@@ -316,10 +320,11 @@ brew_case() { # STATE: what mac_homebrew says
       own | replace) mkdir "$dir/Library/Homebrew" ;;
       pinned) mkdir "$dir/Library/.homebrew-is-managed-by-nix"; ln -s /nix/store/brew "$dir/Library/Homebrew"; touch "$dir/.managed_by_nix_darwin" ;;
     esac
-    if [[ $1 == replace ]]; then
-      grep -v 'keeping the Homebrew' "$mac_new/activate" >"$dir/new/activate"
-      mac_new="$dir/new"
-    fi
+    case "$1" in
+      own) cp "$TMP/guard.sh" "$dir/new/activate" ;;
+      replace) grep -v 'keeping the Homebrew' "$TMP/guard.sh" >"$dir/new/activate" ;;
+    esac
+    mac_new="$dir/new"
     mac_homebrew
     # root owns files in there, so without sudo rm stops at them
     ! mac_unpin_homebrew | grep '^  rm' || echo "rm without sudo"
@@ -332,7 +337,6 @@ brew_case() { # STATE: what mac_homebrew says
 for state in missing own replace; do expect "Homebrew: $state" "[$state]" "[$(brew_case "$state")]"; done
 expect "Homebrew: pinned, and the way back leaves nothing of it" $'pinned\nunpinned' "$(brew_case pinned)"
 # the lines around nix-homebrew's own, really run
-sed -n '/^if .*Library\/Homebrew && /,/^fi$/p' "$mac_new/activate" >"$TMP/guard.sh"
 expect "the switch has them" "setup-homebrew" "$(cat "$TMP/guard.sh")"
 guard() { sed "s|/opt/homebrew|$TMP/guarded|g; s|^/nix/store/.*-setup-homebrew|echo set up|" "$TMP/guard.sh" | bash 2>&1; }
 expect "no Homebrew: it is set up" "set up" "$(guard)"
