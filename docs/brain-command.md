@@ -1,7 +1,7 @@
 # The `brain` command
 
-**Status: designed, not built.** `TODO.md`, phase 5 tracks the work. Until it exists, [brain.md](brain.md) describes
-how the Brain is used. This page is the contract the code is written against; the spec it comes from is
+**Status: `brain project` works; the rest is designed, not built.** `TODO.md`, phase 5 tracks the work. Until it is
+finished, [brain.md](brain.md) describes how the Brain is used. This page is the contract the code is written against; the spec it comes from is
 `skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
 
 `brain` finds, proposes and saves notes in the Brain. It runs, answers and exits: no server, no model, no network, no
@@ -39,9 +39,9 @@ Reading commands start their output with the outcome, and each outcome has its e
 | `ambiguous` | 2 | More than one project matches. They are listed and none is searched |
 | `unavailable` | 3 | There is no readable Brain: carry on without it |
 
-`project` uses 0, 1, 2 and 3 in the same way: one project, none, several, no Brain. `propose` and `save` exit with 0 when they did
-their work and 4 when they refused. `check` exits with 0 when it found nothing and 5 when it found something. Wrong use
-of any command is 64.
+`project` uses 0, 1, 2 and 3 in the same way: one project, none, several, no Brain. It calls the first two `found` and
+`none`. `propose` and `save` exit with 0 when they did their work and 4 when they refused. `check` exits with 0 when it
+found nothing and 5 when it found something. Wrong use of any command is 64.
 
 ## `brain project`
 
@@ -52,7 +52,12 @@ brief: projects/dotfiles/brief.md, updated 2026-12-20
 ```
 
 A folder is matched as the hooks do it today: its `origin` remote against `remotes` in `project.yml`, or its name against
-`aliases` when it has no remote. A home folder never matches, and nothing is guessed. `--list` shows every project.
+`aliases` when it has no remote. A home folder never matches, and nothing is guessed. `--list` shows every project, archived ones last. A `project.yml` that cannot be read is reported on
+standard error and left out.
+
+With `--json` the answer has `schema_version`, `outcome`, `vault` (the full path) and `projects`, a list that is empty when
+there is none. Each project has `id`, `name`, `status` and `path`, and `brief` and `brief_updated` when it has them. Paths
+are relative to the vault.
 
 ## `brain find`
 

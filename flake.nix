@@ -60,6 +60,11 @@
         ];
       };
 
+      # `nix build .#brain`: the `brain` command alone, on either system.
+      packages = forEachSystem (pkgs: {
+        brain = pkgs.callPackage ./nix/brain.nix { };
+      });
+
       # `nix develop`: a temporary shell with these tools; `exit` leaves it.
       devShells = forEachSystem (pkgs: {
         default = pkgs.mkShell {
