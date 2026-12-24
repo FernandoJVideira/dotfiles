@@ -79,7 +79,8 @@ Also in: billing (2). Add --all to see them.
 - Each result has its path, date, status, a short extract and the words that matched. The reader opens the path for more.
 - An entry matches when it has at least half of the words, rare words counting for more. For a task written as a whole
   sentence, two or more words are enough when they are rare enough together. Other forms of a word count too (`caching`
-  finds `cached`), and words such as `why`, `the` and `decided` are ignored. The best match comes first.
+  finds `cached`), and words that say nothing about the subject are ignored, such as `why`, `the`, `now` and `without`.
+  A single letter or digit is ignored too. The best match comes first.
 - Words that are in no note at all are named, as in `In no note: kubernetes`. The results then answer only the rest.
 - It searches the current project and `knowledge/`. Other projects are only counted, until `--all` or `--project`. In a
   folder without a project it searches `knowledge/` and counts the rest.

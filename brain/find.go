@@ -149,20 +149,24 @@ func runFind(args []string, stdout, stderr io.Writer) int {
 	return finish("retrieve", exitFound)
 }
 
-// stopWords say nothing about the subject. Agents tend to pass the question as it was asked.
+// stopWords say nothing about the subject. Agents tend to pass the question as it was asked, and a task often says how
+// it wants to be done: "do it now, without asking first". The last two lines are the words of that.
 var stopWords = strings.Fields(`a about an and are as at be by can did do does for from had has have how i in is it its
 	my of on or our should so that the their there this to use was we were what when where which who why will with you
-	choose chose chosen decide decided decision explain please reason`)
+	choose chose chosen decide decided decision explain please reason
+	after again all also am any anything ask asked asking before but comes done each every everything everywhere first
+	gets give go if just like me more next no not now off one only out some start started tell then too want way without`)
 
-// searchTerms are the words to look for, each once.
+// searchTerms are the words to look for, each once. "wait" and "waiting" are one word, and a single letter or digit is in
+// too many dates and lists to mean anything.
 func searchTerms(args []string) []string {
 	var all, terms []string
 	for _, word := range words(strings.Join(args, " ")) {
-		if slices.Contains(all, word) {
+		if slices.ContainsFunc(all, func(other string) bool { return stem(other) == stem(word) }) {
 			continue
 		}
 		all = append(all, word)
-		if !slices.Contains(stopWords, word) {
+		if len(word) > 1 && !slices.Contains(stopWords, word) {
 			terms = append(terms, word)
 		}
 	}

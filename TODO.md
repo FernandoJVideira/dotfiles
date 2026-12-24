@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 6.9.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 7.1.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -316,7 +316,7 @@ A library with an on-demand command, never a background process. **D0** means on
   - [ ] Skein's installers and updater build `skein-core`. Built, and the build is checked on Fedora in a container.
     Still to check: a build on Arch, and a whole install and update, together with 4.5
 - [x] 6.10 `brain find` works for tasks written as whole sentences, tried on real notes (02, 9). A few rare words in common
-  are enough now. It still misses tasks worded differently from the note, and unrelated tasks get notes slightly more often
+  are enough now. It still misses tasks worded differently from the note, and a long unrelated task can still get notes
 - [x] 6.6 The Core never loosens an agent's permission questions; credentials never reach logs (01, 15)
   - [x] `brain find` and `brain resume` hide credentials in notes, so that none reaches a prompt
 - [x] 6.7 Measure usage on the five kinds of task, as the baseline for phase 11 (01, 14; 03, 12). The numbers are in
@@ -328,7 +328,10 @@ A library with an on-demand command, never a background process. **D0** means on
   - [ ] A script that runs in the background keeps the task, the answer and the agent's messages out of the journal (01, 15).
     Built for the task, which goes to the window in a private file. No script runs an agent in the background yet.
     Missing: a look at the journal of the Linux machine
-- [ ] 6.9 Run the scenarios that apply: 1 to 5, 9, 10 and 12 (00, 8)
+- [x] 6.9 Run the scenarios that apply: 1 to 5, 9, 10 and 12 (00, 8). Skein's `tests/scenarios/run.sh` repeats them with the
+  real Claude, except 10, which `tests/mac-profiles.sh`, `tests/claude-settings.sh` and Skein's `tests/check.sh ai` cover.
+  The part of 12 about agents that start other agents waits for phase 11
+  - [x] `brain find` ignores how a task asks to be done ("now, without asking first"), which matched unrelated notes
 
 **Finished when** Skein starts Claude through the Core, and simple work costs no more than plain Claude. Not shown yet:
 of two pairs of the simple edit, the Core cost less in one and more in the other.
