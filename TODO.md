@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 4.7**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.8**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -262,9 +262,10 @@ Skein had one branch per distribution, `nobara` and `arch`, and NixOS would have
   - [x] The shell starts from a read-only copy without Git and leaves it unchanged. `~/.local/share/skein` stays the path: on NixOS it links to the package
   - [x] A packaged Skein reads its version from a file and leaves updates to the package
   - [x] The checks pass on Fedora, Arch and CachyOS
-- [ ] 4.7 Write generated themes and settings outside the installed files (Product, 7.4)
-  - [ ] Copies of read-only files must be writable: `skein-theme-set` and `skein-refresh-config` use plain `cp`, so a second theme change would fail
-  - [ ] No setting that is written points into the package's own folder, such as the path of Claude's status line
+- [x] 4.7 Write generated themes and settings outside the installed files (Product, 7.4)
+  - [x] Nothing writes into Skein's own folder, and what it copies to yours is writable: themes, defaults, toggles and icons
+  - [x] Settings name Skein's programs by the path that stays: Claude's status line and the screen-share picker
+  - [x] A check changes themes, edits and resets defaults, and saves settings as a normal user, from a read-only copy
 - [ ] 4.8 Start agents with their normal permission checks: remove the flags that skip them from `libexec/skein-agent` and the `cx` alias (01, 15)
 - [ ] 4.9 One AI switch, off on a new install. Off hides the Agents page, keybindings and helpers, and stops their background work (Product, 6.7.1)
 - [ ] 4.10 Keep AI on for people who already use it when they update
