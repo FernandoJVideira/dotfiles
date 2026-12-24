@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the owner revokes two old tokens (3.3), then phase 4.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.1.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -210,11 +210,11 @@ and shell work as before.
   - [x] Compared with the Mac: the declared apps are all wanted. Missing were the Go tools of projects without a
     `mise.toml` (now in Nix) and two App Store apps (`bootstrap.sh` names them). The Riot games stay a manual install
   - [x] The switch on this Mac **(ask)**
-- [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
+- [x] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
   - [x] The list, and how to move an SSH key, are in `docs/mac.md`
   - [x] `~/.npmrc` stays a file, because npm cannot read the Keychain. `bootstrap.sh` makes it private when it is not
   - [x] The owner logs `tea` in through the browser, which puts its login in the Keychain **(ask)**
-  - [ ] The owner revokes the tokens of the two old `tea` logins in Gitea
+  - [x] The owner revokes the tokens of the two old `tea` logins in Gitea
   - [x] The owner moves the last two server keys from files to Proton Pass **(ask)**
 - [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
   - [x] They already use Skein's palettes, templates and wallpapers. The differences are listed in `docs/mac.md`
