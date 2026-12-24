@@ -234,6 +234,9 @@ Skein has one branch per distribution today, `nobara` and `arch`, and an outdate
 
 - [x] 4.1 List every difference between the two branches: shared, distribution-specific or accidental. The list is `docs/skein-branches.md`
 - [ ] 4.2 Add checks that run on every push: shell scripts, QML, and that the shell starts (Product, 7.5)
+  - [x] The checks, the same on both branches: scripts, data files, QML, and that the shell starts and opens every page of Settings
+  - [x] They pass on Fedora and Arch in containers, and fail on deliberate mistakes
+  - [ ] They run on GitHub on both branches, and a deliberate mistake fails there too **(ask)**
 - [ ] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
 - [ ] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`. The Arch one still installs Ghostty, whose configuration is gone
 - [ ] 4.5 Test Nobara and Arch from the main branch **(Linux)**, then retire the old branches **(ask)**

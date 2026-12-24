@@ -100,4 +100,8 @@ Nothing about the distribution explains these. The main branch should have one v
 3. **Restarting after the install.** Arch and Fedora restart by themselves, Nobara does not. Recommendation: ask
    everywhere, and let `SKEIN_NO_REBOOT` skip the question.
 
-There are no tests or checks on push in either branch, so 4.2 comes before any merging.
+## Checks
+
+`tests/check.sh` and its workflow are the same on both branches and check the shared code. They do not run the
+installers, the updates or Hyprland itself, so moving the distribution-specific parts (4.3) still needs a test on a real
+system (4.5).
