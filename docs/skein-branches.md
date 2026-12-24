@@ -99,6 +99,5 @@ Nothing about the distribution explains these. The main branch should have one v
 
 ## Checks
 
-`tests/check.sh` and its workflow are the same on both branches and check the shared code. They do not run the
-installers, the updates or Hyprland itself, so moving the distribution-specific parts (4.3) still needs a test on a real
-system (4.5).
+`tests/check.sh` checks the shared code, that both adapters are complete, and that the packages they name exist. It does
+not run the installers, the updates or Hyprland itself, so the main branch still needs a test on a real system (4.5).
