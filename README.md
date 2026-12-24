@@ -22,6 +22,7 @@ linux/
   arch/                Arch + Skein install flow, Hyprland config
   fedora/              Fedora + Skein install flow
   common/              what both Linux distros share (Caps Lock as Super)
+brain/                the `brain` command, in Go: finds the notes vault's project of a folder; the rest is being built
 lib/                  shared bash helpers (symlinking, logging, the Mac's checks)
 tests/                tests for the Mac setup
 docs/                 the guides
