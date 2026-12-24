@@ -22,6 +22,7 @@ const (
 	exitAmbiguous   = 2
 	exitUnavailable = 3
 	exitRefused     = 4
+	exitProblems    = 5
 	exitUsage       = 64
 )
 
@@ -47,6 +48,10 @@ const usage = `usage: brain <command>
 
   resume [handoff]   the project's newest open handoff, and the records it links to
     --project <id>   of this project instead of the folder's
+    --json           the answer for programs
+
+  check              report problems in the notes; changes nothing
+    --project <id>   only those of this project
     --json           the answer for programs
 
   Records: projects/<id>/brief, projects/<id>/decisions/<name>, projects/<id>/topics/<name>,
@@ -75,6 +80,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runSave(args[1:], stdout, stderr)
 	case "resume":
 		return runResume(args[1:], stdout, stderr)
+	case "check":
+		return runCheck(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0
