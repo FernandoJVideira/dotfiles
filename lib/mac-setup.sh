@@ -207,6 +207,7 @@ mac_setup_missing() {
   local plugins="$HOME/.claude/plugins/installed_plugins.json"
   if ! ssh_agent_answers; then echo proton; fi
   if mac_chose development && [[ ! -e $HOME/.npmrc ]]; then echo npmrc; fi
+  if npmrc_open_to_others; then echo npmrc-private; fi
   if [[ ! -s $HOME/.config/skein/current/theme.name ]]; then echo theme; fi
   if [[ -n "$(mac_missing_tmux_plugins)" ]]; then echo tmux; fi
   if mac_chose herdr; then
@@ -231,6 +232,7 @@ mac_setup_label() {
   case "$1" in
     proton) echo "the login to Proton Pass, for your SSH keys (asks for a personal access token)" ;;
     npmrc) echo "npm's settings in ~/.npmrc, without the token" ;;
+    npmrc-private) echo "making ~/.npmrc, which can hold a token, private: other users of this Mac can read it" ;;
     theme) echo "the first theme, $MAC_FIRST_THEME (downloads Skein's themes; macOS may ask whether your terminal may control System Events)" ;;
     tmux) echo "Tmux's plugins (from GitHub)" ;;
     herdr-config) echo "Herdr's config, in the colors of the theme" ;;
@@ -255,6 +257,7 @@ mac_setup_run() {
   case "$1" in
     proton) mac_login_proton ;;
     npmrc) create_npmrc_template ;;
+    npmrc-private) chmod go= "$NPMRC" ;;
     theme) mac_set_first_theme ;;
     tmux) mac_install_tmux_plugins ;;
     herdr-config) "$HOME/.local/bin/herdr-theme-sync" --no-reload ;;

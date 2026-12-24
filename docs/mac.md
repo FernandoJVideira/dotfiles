@@ -32,7 +32,8 @@ Have these ready. You can skip each one and run the script again later:
 - a Proton Pass personal access token that can read the vault `SSH`, for your SSH keys and the Brain
 - a Gitea token with the `package` scope, for `~/.npmrc`
 - your Affinity Photo 2 licence
-- the Dank Mono files, for the ignored `fonts/` folder. It is a paid font, so it is never in Git
+- the Dank Mono files, for the ignored `fonts/` folder. It is a paid font, so it is never in Git. Without it, Kitty and
+  Zed use JetBrainsMono Nerd Font
 - FileVault turned on first, if you want the disk volume that Nix gets to be encrypted
 
 ## A new Mac
@@ -75,7 +76,7 @@ Some things only you can do. The script lists the ones that apply at the end:
 | Homebrew | Installed when it is missing, then used for the apps that work better from there |
 | Dotfiles | Files in your home folder become links into this repository |
 | macOS's settings | Menu bar, Dock and its apps, icon style, Finder, trackpad, windows, keyboard layout and shortcuts |
-| Background services | The bar and the Proton Pass SSH agents. Apps such as Cloudflare WARP bring their own |
+| Background services | The bar, the window borders and the Proton Pass SSH agents. Apps such as Cloudflare WARP bring their own |
 | `~/.ssh/config` | One line is added, so that it reads `~/.ssh/config.d`. The rest stays yours |
 | `~/.claude/settings.json` | This repository's hooks and settings, only while the AI integration is on. The rest stays yours |
 
@@ -84,8 +85,8 @@ Some things only you can do. The script lists the ones that apply at the end:
   and names it.
 - **An app you installed yourself** that is also on the list stops the switch before it starts. Remove that copy first;
   its settings stay.
-- **Passwords and tokens** never go into the repository, a log or `/nix/store`. The Proton Pass token is in your login
-  Keychain.
+- **Passwords and tokens** never go into the repository, a log or `/nix/store`. [Where they are](#where-passwords-and-tokens-are)
+  instead.
 
 `./bootstrap.sh --check` only looks. `./bootstrap.sh --dry-run` also builds and shows the changes; the build is stored in
 `/nix/store`, but nothing is activated.
@@ -238,6 +239,45 @@ Then run the installer from [brew.sh](https://brew.sh), and switch. The apps sta
 | Hyprspace does not arrange windows | run `./bootstrap.sh`. It says which permission is missing |
 
 For problems with the tools themselves, see [guide.md](guide.md#when-something-looks-wrong).
+
+## Where passwords and tokens are
+
+None of them is in this repository or in `/nix/store`. Use the Keychain or Proton Pass when a program can. What has to
+stay in a file must be readable only by you.
+
+| What | Where |
+|---|---|
+| Proton Pass's token | Login Keychain |
+| SSH keys | Proton Pass, served by its two SSH agents: vault `SSH` for your own keys, vault `Deploy` for keys that belong to one server or repository |
+| GitHub (`gh`) and Docker | Login Keychain |
+| Gitea (`tea`) | Login Keychain, but only after a login in the browser: `tea login add --oauth`. With `--token` it is in tea's config file |
+| The npm registry's token | `~/.npmrc`. npm cannot read the Keychain. `./bootstrap.sh` offers to make the file private when others can read it |
+| Projects | Their own `.env` files, which Git ignores |
+
+**To move an SSH key from a file to Proton Pass:**
+
+1. Import it: `pass-cli item create ssh-key import --vault-name Deploy --title <name> --from-private-key <file>`. When the
+   key has a passphrase, add `--password`.
+2. After half a minute, `SSH_AUTH_SOCK=~/.ssh/proton-deploy-agent.sock ssh-add -l` lists it. If not,
+   `pass-cli ssh-agent debug --vault-name Deploy` says why.
+3. In the host's entry in `~/.ssh/config`, let `IdentityFile` name the **`.pub`** file, and add
+   `IdentityAgent ~/.ssh/proton-deploy-agent.sock`. Keep `IdentitiesOnly yes`, so only this key is offered.
+4. Connect once. Only when that works, delete the private file. Keep the `.pub` file.
+
+## How it compares with Skein on Linux
+
+The themes come from Skein itself: `theme` uses its palettes, templates, wallpapers and scripts, so a theme has the same
+colors on both. Kitty, the prompt, Neovim, Zed, btop, Herdr and Spotify follow it on both.
+
+| | Linux | Mac |
+|---|---|---|
+| Windows | Hyprland | Hyprspace. Focus and move are `H J K L` on both, with `Alt` here and `Super` there |
+| Workspaces | `Super` and a number | `Ctrl` and a number, because `Cmd` belongs to the apps |
+| Bar and its panels | Quickshell | sketchybar, with the same look and simpler panels |
+| Theme menu | `Super+Shift+Ctrl+Space` | `Alt+Shift+T`, or the Skein icon in the bar |
+| Launcher, notifications, lock screen, settings | Skein's own | macOS's own |
+| Accent color | The theme's | The nearest of macOS's eight |
+| Themes from other people | Files that can run code are left out | Copied completely, so add only themes you trust |
 
 ## Known limitations
 

@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 3.2.** 1.15 waits for an update that brings newer Nix versions.
+**Next step: the switch in 3.2, then the moves in 3.3 (ask).** Phase 4 comes after phase 3. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -30,7 +30,7 @@ documents each number them differently.
 | 0. Clean start | Brain, dotfiles | |
 | 1. The Mac's dotfiles in Home Manager | dotfiles | |
 | 2. The macOS bootstrap script | dotfiles | 1 |
-| 3. The rest of the Mac companion | dotfiles | 1; 3.4 and 3.5 need 4 |
+| 3. The rest of the Mac companion | dotfiles | 1 |
 | 4. One Skein | Skein | |
 | 5. The Brain command | Brain, dotfiles | |
 | 6. Skein AI Core, direct work | Skein, dotfiles | 4, 5 |
@@ -211,8 +211,16 @@ and shell work as before.
     `mise.toml` (now in Nix) and two App Store apps (`bootstrap.sh` names them). The Riot games stay a manual install
   - [ ] The switch on this Mac **(ask)**
 - [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
+  - [x] The list, and how to move an SSH key, are in `docs/mac.md`
+  - [x] `~/.npmrc` stays a file, because npm cannot read the Keychain. `bootstrap.sh` makes it private when it is not
+  - [ ] The owner logs `tea` in through the browser, which puts its login in the Keychain **(ask)**
+  - [ ] The owner moves the last two server keys from files to Proton Pass **(ask)**
 - [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
-- [ ] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it
+  - [x] They already use Skein's palettes, templates and wallpapers. The differences are listed in `docs/mac.md`
+  - [ ] Kitty uses JetBrainsMono on a Mac without Dank Mono, not Menlo. Built; needs a switch on a Mac without the font
+- [x] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it.
+  Chosen: a card in Hammerspoon, like the theme picker, opened from the Skein icon's menu in the bar. It runs only while
+  open. Turning AI on or off shows the changes in Kitty and asks before the switch. With AI off, only the switch is left
 
 **Finished when** the Mac can be rebuilt from this repository and looks and behaves like Skein.
 
