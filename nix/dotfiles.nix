@@ -129,7 +129,9 @@ in
     done
     # Kitty would use Menlo for a font that is missing, so then it gets a file that names another one.
     kittyFont="$HOME/.config/kitty/no-dank-mono.conf"
-    if compgen -G "$HOME/Library/Fonts/DankMono*" >/dev/null; then
+    # No `compgen` here: the bash that runs this does not have it.
+    dankMono=("$HOME"/Library/Fonts/DankMono*)
+    if [[ -e ''${dankMono[0]} ]]; then
       run rm -f "$kittyFont"
     else
       warnEcho "No Dank Mono in the checkout's fonts/ folder: JetBrainsMono Nerd Font is used instead."

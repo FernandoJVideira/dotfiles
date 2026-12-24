@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the switch in 3.2, then what is left of 3.3 (ask).** Phase 4 comes after phase 3. 1.15 waits for an update that brings newer Nix versions.
+**Next step: the switch in 3.4, then what is left of 3.3 (ask).** Phase 4 comes after phase 3. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -206,20 +206,21 @@ and shell work as before.
 - [x] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are. The
   bar and the borders are background services from Nix. Hyprspace and Hammerspoon have their own login items, which
   need a first start (and a permission, for Hyprspace); `bootstrap.sh` takes care of that
-- [ ] 3.2 Check that `hybrid` installs what the Mac needs. What all four profiles contain is decided in 8.1 (Product, 10)
+- [x] 3.2 Check that `hybrid` installs what the Mac needs. What all four profiles contain is decided in 8.1 (Product, 10)
   - [x] Compared with the Mac: the declared apps are all wanted. Missing were the Go tools of projects without a
     `mise.toml` (now in Nix) and two App Store apps (`bootstrap.sh` names them). The Riot games stay a manual install
-  - [ ] The switch on this Mac **(ask)**
+  - [x] The switch on this Mac **(ask)**
 - [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
   - [x] The list, and how to move an SSH key, are in `docs/mac.md`
   - [x] `~/.npmrc` stays a file, because npm cannot read the Keychain. `bootstrap.sh` makes it private when it is not
-  - [ ] The owner logs `tea` in through the browser, which puts its login in the Keychain **(ask)**
-  - [ ] The owner moves the last two server keys from files to Proton Pass **(ask)**. Both are there and the agent
-    serves them; one is in use from there and its file is gone. Missing: delete the other private file, once the
-    CI that uses that key is known to have its own copy
+  - [ ] The owner logs `tea` in through the browser, which puts its login in the Keychain **(ask)**.
+    The new login works. Missing: remove the two old logins and revoke their tokens
+  - [x] The owner moves the last two server keys from files to Proton Pass **(ask)**
 - [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
   - [x] They already use Skein's palettes, templates and wallpapers. The differences are listed in `docs/mac.md`
-  - [ ] Kitty uses JetBrainsMono on a Mac without Dank Mono, not Menlo. Built; needs a switch on a Mac without the font
+  - [ ] Kitty uses JetBrainsMono on a Mac without Dank Mono, not Menlo. The first version chose it on a Mac
+    with Dank Mono too; that is fixed and `tests/mac-font.sh` covers it. Missing: the switch on this Mac that brings
+    Dank Mono back **(ask)**, and one on a Mac without the font
 - [x] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it.
   Chosen: a card in Hammerspoon, like the theme picker, opened from the Skein icon's menu in the bar. It runs only while
   open. Turning AI on or off shows the changes in Kitty and asks before the switch. With AI off, only the switch is left
