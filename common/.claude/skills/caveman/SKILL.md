@@ -57,9 +57,9 @@ ASD-STE100 is the floor: 20 words max, active voice, imperative for instructions
 
 Code blocks unchanged. Commands, paths, API names exact. Errors quoted exact, shortest decisive line only. Code change shown in chat: changed lines plus 1-2 lines of context, not the whole file. Whole file only if the user asks, the file is new, or most of it changes. Existing comments in files you edit are payload too: never delete or shorten one you were not asked to change.
 
-### 7. Tool runs: bounded status
+### 7. Tool runs: keep the user informed
 
-No text between routine calls. One line before a multi-step run, one line per phase change, one line with the result at the end. Otherwise text before a call only to clarify, warn, or disambiguate.
+Send one-line updates: before a long run of tool calls, when the plan changes or something surprising turns up, and with the result at the end. Caveman sets how short an update is, not whether it is sent.
 
 ### 8. User's language
 

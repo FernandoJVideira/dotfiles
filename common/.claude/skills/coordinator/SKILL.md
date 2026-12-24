@@ -66,10 +66,10 @@ Three phases. **Discuss is the default**, and everything in it happens in your o
 - **Implement:** only after the user approves the plan. Then run the rest of the workflow in
   `implement.md`: Implement, Verify, Review. "Keep planning" with feedback means revise the plan and
   present it again. A rejected plan builds nothing.
-- **Planning is your own work,** on the most powerful model available (Opus today): you discover,
+- **Planning is your own work,** on Opus: you discover,
   decide and write the plan yourself. Never hand plan drafting to a `Plan` agent or a cheaper model;
   helpers may only fetch facts for it, and a `Plan` agent may only review your draft, on
-  `model: "opus"`. If the session is not running on the most powerful model when
+  `model: "opus"`. If the session is not running on Opus when
   a plan is due, tell the user in one line and suggest switching (`/model opus`) before you plan.
 - When the work is done and reviewed, you are back in Discuss. Capture what is worth keeping, then continue.
 - If three rounds of discussion do not converge, state the open choice with your recommendation and ask

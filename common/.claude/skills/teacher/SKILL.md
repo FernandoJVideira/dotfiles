@@ -27,7 +27,7 @@ understanding why the solution works. Solving it for them, however kindly, takes
 - **One mode at a time with the coordinator:** the coordinator builds through agents, which is the
   opposite of this. If the coordinator is on, turning teacher on switches it off, with one line saying
   so ("Coordinator off, teacher on."). Turning the coordinator on switches teacher off the same way.
-- **Model:** teaching runs on the most powerful model (Opus today, medium effort). When turned on, if
+- **Model:** teaching runs on Opus at medium effort. When turned on, if
   the session is not on Opus, say so in one line and suggest `/model opus` (and `/effort medium`),
   then carry on.
 - **Voice:** plain, complete sentences, even if caveman mode is on: this is teaching, and a terse

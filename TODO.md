@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 4.1.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.3.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -61,7 +61,7 @@ documents each number them differently.
 - [x] 0.2 Reset the Brain: current notes, stable project names, one brief per project (06, 10)
 - [x] 0.3 The coordinator is optional, and notes are only written deliberately (03, 7)
 - [ ] 0.4 Do the same audit for the agent setup on the Linux machine, then decide per project **(ask)** **(Linux)** (05, 2 and 7)
-- [ ] 0.5 Check the reset in a fresh session: what loads at the start, and that going back works (06, 10, Phase 6)
+- [x] 0.5 Check the reset in a fresh session: what loads at the start, and that going back works (06, 10, Phase 6)
 
 ## Phase 1: the Mac's dotfiles in Home Manager (Roadmap, P3)
 
@@ -232,11 +232,24 @@ and shell work as before.
 
 Skein has one branch per distribution today, `nobara` and `arch`, and an outdated `master`. NixOS would be a third.
 
-- [ ] 4.1 List every difference between the two branches: shared, distribution-specific or accidental
-- [ ] 4.2 Add checks that run on every push: shell scripts, QML, and that the shell starts (Product, 7.5)
+- [x] 4.1 List every difference between the two branches: shared, distribution-specific or accidental. The list is `docs/skein-branches.md`
+- [x] 4.2 Add checks that run on every push: shell scripts, QML, and that the shell starts (Product, 7.5)
+  - [x] The checks, the same on both branches: scripts, data files, QML, and that the shell starts and opens every page of Settings
+  - [x] They pass on Fedora and Arch in containers, and fail on deliberate mistakes
+  - [x] They run on GitHub on both branches, and a deliberate mistake fails there too
 - [ ] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
+  - [x] Remove the accidental differences, apply the three decisions in `docs/skein-branches.md`, and add what is missing on one side: Chromium's name on Arch, `xrandr`
+  - [x] Move everything for Fedora and Nobara into `distro/fedora/`, with nothing behaving differently
+  - [x] Add `distro/arch/` with the same functions
+  - [x] Join both histories, so `nobara` and `arch` can move forward to the result
+  - [x] Checks: both adapters have the same functions, every package name exists, and no package manager is named outside `distro/`
+  - [ ] Move `master` to the result **(ask)**. `nobara` and `arch` stay where they are until 4.5
 - [ ] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`. The Arch one still installs Ghostty, whose configuration is gone
 - [ ] 4.5 Test Nobara and Arch from the main branch **(Linux)**, then retire the old branches **(ask)**
+  - [ ] A whole install on each. Containers only ran it with stand-ins for the package manager
+  - [ ] Plain Fedora now gets Skein's login screen, which it never had: log in through it, with SELinux on
+  - [ ] The password prompt appears (its service now starts through the adapter), and fingerprint and security key setup work
+  - [ ] An update of an existing install of each, moved from its old branch
 - [ ] 4.6 Remove what blocks a Nix install: fixed `/usr` paths, `#!/bin/bash`, a writable `~/.local/share/skein`, and updating itself through Git (Product, 7.4)
 - [ ] 4.7 Write generated themes and settings outside the installed files (Product, 7.4)
 - [ ] 4.8 Start agents with their normal permission checks: remove the flags that skip them from `libexec/skein-agent` and the `cx` alias (01, 15)
@@ -419,4 +432,5 @@ Differences the owner approved.
 | The same, for Zed's `settings.json` | A file of its own, created once from the repository's | Zed saves SSH hosts and usernames in it, and a build copies the checkout to the store |
 | A new Mac asks about the AI integration, off until turned on (08, 3.5) | No questions: it takes the choices in `nix/hosts/mac.nix`, AI on included | The file is the owner's explicit choice. The default in `nix/options.nix` stays off |
 | Intel or Apple silicon, detected | Apple silicon only | Lix no longer supports Intel Macs |
+| Keep a backup from before the reset, to go back to (06, 10) | Only the old notes can come back, from the Brain's Git history. Claude's old settings and local memories cannot | The owner's decision not to keep the backup |
 | Test AMD and NVIDIA | AMD stays untested and is documented as such | No AMD card to test on |

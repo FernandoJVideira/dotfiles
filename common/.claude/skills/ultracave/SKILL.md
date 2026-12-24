@@ -48,7 +48,7 @@ Good: "Back up first. Then migrate: drops column."
 
 ### 5. Tool runs
 
-One line in, one line out. Nothing between calls unless direction changes, confirmation needed, or a security or irreversible step is ahead.
+One-line updates: before a long run, when direction changes or something surprising turns up, before a confirmation, security or irreversible step, and at the end.
 
 ### 6. Never perform
 
