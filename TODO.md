@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.28**, then the rest of 2.18 in the virtual Mac. 1.15 stays open until an update brings newer Nix versions,
-2.11, 2.12 and 2.31 until the virtual Mac has tried them, and 2.17 until its guide is in the repository.
+**Next step: 2.22**, an interruption in the virtual Mac; it also closes 2.12, and 2.23 closes 2.11. 2.28 and 2.31 wait
+for this Mac, 1.15 for an update that brings newer Nix versions, and 2.17 until its guide is in the repository.
 
 ## How to use this list
 
@@ -152,24 +152,23 @@ and shell work as before.
 - [ ] 2.28 The Mac's own settings in nix-darwin, with the values this Mac has: menu bar, Dock and its apps, icon style, Finder,
   trackpad and windows, keyboard layout and shortcuts. Moved forward, so that the full run in 2.18 tries them too. Light or dark mode
   stays out: `theme` controls it (Roadmap, P4; 08, 3.4 to 3.6). Parts:
-  - [ ] The settings in `nix/macos-settings.nix`. A switch in the virtual Mac gave it the values of this one. Missing:
-    seeing them, and trying the shortcuts, after a new login there
+  - [x] The settings in `nix/macos-settings.nix`. A switch in the virtual Mac gave it the values of this one, and the
+    owner saw them and tried the shortcuts there
   - [x] The dry run shows them, and the old values are saved before the first switch, because a rollback keeps the new ones
   - [x] SketchyBar starts again when it came up before its config was linked, as on every new Mac
-  - [ ] The Dock's apps in their order, where only the installed ones are added, and the icon style. A switch in the
-    virtual Mac set both. Missing: seeing them there after a new login
+  - [x] The Dock's apps in their order, where only the installed ones are added, and the icon style. A switch in the
+    virtual Mac set both
   - [ ] Search, the browser, comes from Homebrew. Installed in the virtual Mac. Missing: Homebrew taking over the copy
     that was installed by hand on this Mac **(ask)**
   - [x] Reeder: the bootstrap opens its App Store page when it is missing. Not through Homebrew, because without a
     login to the App Store the switch would hang, and with it every other App Store app has to be listed too
   - [ ] The switch on this Mac **(ask)**
-- [ ] 2.18 A clean Mac without Nix, from nothing to finished. Finished in the virtual Mac, on the second try: Hyprspace
-  could not create `~/.config`, and one download was damaged. Both are fixed: the switch creates that folder, and an
-  app that fails is a warning. All apps, links and services are there, and a dry run from a new terminal finds nothing
-  to change. The script now also starts Hyprspace and Hammerspoon for the first time, and waits for macOS's permission
-  before it sets the wallpaper. Kitty cannot open there: it needs hardware OpenGL, and a virtual Mac only has the
-  software kind, so Apple's Terminal is used. The login to Proton Pass and the Brain worked. Missing: those two
-  apps in a real run, and one run on an untouched copy without help
+- [x] 2.18 A clean Mac without Nix, from nothing to finished. An untouched copy of the virtual Mac finished without help:
+  all Homebrew apps, Affinity Photo 2, links, services, Hyprspace and Hammerspoon started, wallpaper and dark mode, the
+  login to Proton Pass and the Brain. A second run found nothing to change. The copy was set to this branch by hand,
+  because the branch is not merged; a short run from `master` follows after the merge. Until the first logout, which
+  the script asks for, the open session keeps the old keyboard layout. Kitty cannot open there: it needs hardware
+  OpenGL, and a virtual Mac only has the software kind, so Apple's Terminal is used
 - [x] 2.20 Declining the switch changes nothing
 - [x] 2.21 An approved switch, and a second run after it. In the virtual Mac the second run found nothing to change
 - [ ] 2.22 An interruption, and the recovery from it. In the virtual Mac two switches failed halfway, and the next run
@@ -178,7 +177,9 @@ and shell work as before.
 - [ ] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one
 - [x] 2.25 No credentials in logs, the repository or the store. Checked in the virtual Mac after the real login: no
   Proton Pass token and no private key in the logs, the home folder's settings, the process list or `/nix/store`
-- [ ] 2.26 No doubled Homebrew apps, no unasked background process
+- [x] 2.26 No doubled Homebrew apps, no unasked background process. On the untouched copy no app is there twice, and
+  Homebrew runs no services. Cloudflare WARP and DisplayLink bring their own background services with the app; the
+  owner wants both
 - [ ] 2.33 A virtual Mac with its own Homebrew and a few of the apps: take it over with `skein.takeOverHomebrew`, check
   that the apps stay, and go back
 - [ ] 2.27 A full run on this Mac **(ask)**
