@@ -13,20 +13,13 @@
 config-version = 2
 start-at-login = true
 
-after-startup-command = [
-    # Border colors follow the theme (see macos/.config/skein/themed/macos-colors.sh.tpl);
-    # the fallbacks are the old Gruvbox ones, used until the first theme is set.
-    # Hammerspoon's windows (the theme picker) get no border: it would frame the whole transparent window.
-    'exec-and-forget . ~/.config/skein/current/theme/macos-colors.sh 2>/dev/null; exec borders active_color=${BORDER_ACTIVE:-0xfffe8019} inactive_color=${BORDER_INACTIVE:-0x77ebdbb2} width=3.0 blacklist=Hammerspoon',
-]
-
 exec-on-workspace-change = [
     "/bin/bash",
     "-c",
     "sketchybar --trigger hyprspace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE PREV_WORKSPACE=$AEROSPACE_PREV_WORKSPACE",
 ]
 
-# Where the commands in this file are looked up: Nix's folder first (sketchybar and borders are there).
+# Where the commands in this file are looked up: Nix's folder first (sketchybar is there).
 [exec.env-vars]
 PATH = '/run/current-system/sw/bin:/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
 

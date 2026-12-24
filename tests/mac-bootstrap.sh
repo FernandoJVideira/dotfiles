@@ -552,7 +552,7 @@ setup_case() { # NAME CHOICES ANSWERS [list]; NAME is the home folder, so using 
     MINICONDA_ROOT="$HOME/miniconda3"; MAC_STATE="$HOME/.local/state/dotfiles"
     MAC_RUNNING="$TMP/none"; MAC_APPS="$HOME/apps"; MAC_DONE=""; mac_blockers=0; mac_warnings=0; mac_brain_remote=""
     mkdir -p "$HOME/.local/bin" "$HOME/apps/Spotify.app"
-    [[ -n ${NO_REEDER:-} ]] || mkdir -p "$HOME/apps/Reeder.app"
+    [[ -n ${NO_STORE_APPS:-} ]] || mkdir -p "$HOME/apps/Reeder.app" "$HOME/apps/uBlock Origin Lite.app" "$HOME/apps/Proton Pass for Safari.app"
     made() { [[ ${BROKEN_PART:-} != "$1" ]] || return 1; mkdir -p "$(dirname "$HOME/$2")"; echo "${3:-x}" >"$HOME/$2"; chmod +x "$HOME/$2"; }
     # shellcheck disable=SC2016 # expanded by the small scripts
     {
@@ -630,6 +630,10 @@ out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
 expect "a second run finds nothing missing" "nothing is missing" "$out"
 expect "and changes nothing" "Nothing was changed" "$out"
 expect "your own ~/.npmrc stays" "token" "$(cat "$TMP/setup all/.npmrc")"
+chmod 644 "$TMP/setup all/.npmrc"
+out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "one that other users can read is noticed" "npmrc-private was set up" "$out"
+expect "and made private" "600 token" "$(/usr/bin/stat -f %Lp "$TMP/setup all/.npmrc") $(cat "$TMP/setup all/.npmrc")"
 rm -r "$TMP/setup all/.config/tmux/plugins/tmux-sensible"
 out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
 expect "one missing plugin is noticed" "tmux was set up" "$out"
@@ -650,15 +654,18 @@ expect "but still needs the permission" "allow Hyprspace to control" "$out"
 touch "$TMP/allowed"
 reject "until it has it" "allow Hyprspace" "$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
 
-# Reeder, which only the user can get
-rmdir "$TMP/setup all/apps/Reeder.app"
-out="$(NO_REEDER=1 SSH_WORKS=1 setup_case all "$everything" 'y\n')"
-expect "a missing Reeder opens its page" "open $MAC_REEDER_PAGE" "$out"
-expect "the rest is left to the user" "for you: get Reeder from the App Store" "$out"
+# the App Store's apps, which only the user can get
+rmdir "$TMP/setup all/apps/Reeder.app" "$TMP/setup all/apps/uBlock Origin Lite.app"
+out="$(NO_STORE_APPS=1 SSH_WORKS=1 setup_case all "$everything" 'y\n')"
+expect "the missing ones are named" "where you click Get: Reeder, uBlock Origin Lite" "$out"
+reject "but not the installed one" "Proton Pass for Safari" "$out"
+expect "the first one's page opens" "open macappstore://${MAC_STORE_PAGE}6475002485" "$out"
+reject "and only that one" "open macappstore://${MAC_STORE_PAGE}6745342698" "$out"
+expect "the rest is left to the user" "for you: get uBlock Origin Lite from the App Store: https://${MAC_STORE_PAGE}6745342698" "$out"
 expect "which is not a warning" "0 warning(s)" "$out"
-reject "and not called done" "reeder was set up" "$out"
+reject "and not called done" "app-store was set up" "$out"
 out="$(SSH_WORKS=1 setup_case all "$everything" 'y\n')"
-expect "with Reeder nothing is missing" "nothing is missing" "$out"
+expect "with them nothing is missing" "nothing is missing" "$out"
 
 # macOS does not let the terminal set the wallpaper
 out="$(NOT_ALLOWED=1 SSH_WORKS=1 setup_case refused "" 'y\n')"

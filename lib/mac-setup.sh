@@ -24,9 +24,12 @@ MAC_FIRST_THEME=gruvbox-classic
 MAC_AFFINITY_URL="https://affinity-update.s3.amazonaws.com/mac2/retail/Affinity%20Photo%202%20Affinity%20Store%203782.zip"
 MAC_AFFINITY_SHA256=8ea03dfac76cebe9eeceef996ac585813b47624217c3f23e6921cbd9580a0788
 
-# Reeder is only in the App Store. Not in nix/homebrew.nix: without a login to the App Store the switch would hang, and
-# with it the switch refuses until every other App Store app is listed too.
-MAC_REEDER_PAGE="macappstore://apps.apple.com/app/id6475002485"
+# Apps that are only in the App Store, with their number there. Not in nix/homebrew.nix: without a login to the App
+# Store the switch would hang, and with it the switch refuses until every other App Store app is listed too.
+MAC_STORE_APPS="6475002485 Reeder
+6745342698 uBlock Origin Lite
+6502835663 Proton Pass for Safari"
+MAC_STORE_PAGE="apps.apple.com/app/id"
 
 mac_setup_choices="" # this Mac's choices, as words: development ai claude-code herdr
 mac_brain_remote=""  # where the Brain comes from; empty when it does not answer
@@ -159,6 +162,14 @@ mac_apps_to_start() {
   done
 }
 
+# The lines of MAC_STORE_APPS that are not installed.
+mac_store_missing() {
+  local id app
+  while read -r id app; do
+    [[ -d $MAC_APPS/$app.app ]] || printf '%s %s\n' "$id" "$app"
+  done <<<"$MAC_STORE_APPS"
+}
+
 mac_start_apps() {
   local app
   for app in $(mac_apps_to_start); do open -g "$MAC_APPS/$app.app"; done
@@ -196,6 +207,7 @@ mac_setup_missing() {
   local plugins="$HOME/.claude/plugins/installed_plugins.json"
   if ! ssh_agent_answers; then echo proton; fi
   if mac_chose development && [[ ! -e $HOME/.npmrc ]]; then echo npmrc; fi
+  if npmrc_open_to_others; then echo npmrc-private; fi
   if [[ ! -s $HOME/.config/skein/current/theme.name ]]; then echo theme; fi
   if [[ -n "$(mac_missing_tmux_plugins)" ]]; then echo tmux; fi
   if mac_chose herdr; then
@@ -213,13 +225,14 @@ mac_setup_missing() {
   fi
   if mac_chose ai && ! mac_has_brain; then echo brain; fi
   if [[ -n "$(mac_apps_to_start)" ]]; then echo apps; fi
-  if [[ ! -d $MAC_APPS/Reeder.app ]]; then echo reeder; fi
+  if [[ -n "$(mac_store_missing)" ]]; then echo app-store; fi
 }
 
 mac_setup_label() {
   case "$1" in
     proton) echo "the login to Proton Pass, for your SSH keys (asks for a personal access token)" ;;
     npmrc) echo "npm's settings in ~/.npmrc, without the token" ;;
+    npmrc-private) echo "making ~/.npmrc, which can hold a token, private: other users of this Mac can read it" ;;
     theme) echo "the first theme, $MAC_FIRST_THEME (downloads Skein's themes; macOS may ask whether your terminal may control System Events)" ;;
     tmux) echo "Tmux's plugins (from GitHub)" ;;
     herdr-config) echo "Herdr's config, in the colors of the theme" ;;
@@ -228,7 +241,7 @@ mac_setup_label() {
     draft) echo "draft, in ~/.local/bin (from git.fernandovideira.com)" ;;
     affinity) echo "Affinity Photo 2 (from Affinity, 0.8 GB, checked against its hash; needs your licence)" ;;
     apps) echo "starting Hyprspace and Hammerspoon, which from then on start at login (Hyprspace asks for a permission)" ;;
-    reeder) echo "opening Reeder's page in the App Store, where you click Get" ;;
+    app-store) echo "opening the App Store, where you click Get: $(mac_store_missing | cut -d ' ' -f 2- | paste -s -d , - | sed 's/,/, /g')" ;;
     claude-plugins) echo "Claude Code's plugins for Go and TypeScript (from Anthropic's marketplace)" ;;
     brain)
       case "$mac_brain_remote" in
@@ -244,6 +257,7 @@ mac_setup_run() {
   case "$1" in
     proton) mac_login_proton ;;
     npmrc) create_npmrc_template ;;
+    npmrc-private) chmod go= "$NPMRC" ;;
     theme) mac_set_first_theme ;;
     tmux) mac_install_tmux_plugins ;;
     herdr-config) "$HOME/.local/bin/herdr-theme-sync" --no-reload ;;
@@ -253,13 +267,14 @@ mac_setup_run() {
     affinity) mac_install_affinity ;;
     claude-plugins) install_lsp_plugins ;;
     apps) mac_start_apps ;;
-    reeder) open "$MAC_REEDER_PAGE" ;;
+    app-store) open "macappstore://$MAC_STORE_PAGE$(mac_store_missing | sed -n '1s/ .*//p')" ;; # it shows one page at a time
     brain) [[ -z $mac_brain_remote ]] || BRAIN_REMOTE="$mac_brain_remote" create_brain_vault ;;
   esac
 }
 
 # What only the user can do.
 mac_setup_by_hand() {
+  local id app
   if [[ -d $MAC_APPS/Hyprspace.app ]] && mac_hyprspace_waits; then
     mac_info "for you: allow Hyprspace to control the Mac, or it cannot arrange windows. In System Settings > Privacy & Security:"
     mac_info "         System & App Protection Override (macOS 27.3 and later; choose Override System Protections),"
@@ -280,10 +295,16 @@ mac_setup_by_hand() {
   if [[ -d $MAC_APPS/Spotify.app && ! -e $HOME/.local/state/spicetify-theme-sync/applied ]]; then
     mac_info "for you: open Spotify once, then run spicetify-theme-sync to give it the theme's colors"
   fi
-  if [[ ! -d $MAC_APPS/Reeder.app ]]; then
-    mac_info "for you: get Reeder from the App Store. The next switch puts it in the Dock. To do that without other changes:"
-    mac_info "         sudo darwin-rebuild switch --flake $MAC_ROOT#$mac_host"
-  fi
+  mac_store_missing | while read -r id app; do
+    mac_info "for you: get $app from the App Store: https://$MAC_STORE_PAGE$id"
+    case "$app" in
+      Reeder)
+        mac_info "         The next switch puts it in the Dock. To do that without other changes:"
+        mac_info "         sudo darwin-rebuild switch --flake $MAC_ROOT#$mac_host"
+        ;;
+      *) mac_info "         Then turn it on in Safari > Settings > Extensions" ;;
+    esac
+  done
   if mac_chose ai && [[ -z $mac_brain_remote ]] && ! mac_has_brain; then
     if ssh_agent_answers; then
       mac_info "for you: the Brain's server does not answer. Check that your SSH key is allowed there, then run this again."
@@ -351,7 +372,7 @@ mac_setup() {
   for part in $missing; do
     if ! printf '%s\n' "$left" | grep -Fxq -- "$part"; then
       mac_ok "$(mac_setup_label "$part")"
-    elif [[ $part != reeder ]]; then # that one waits for the user, see mac_setup_by_hand
+    elif [[ $part != app-store ]]; then # that one waits for the user, see mac_setup_by_hand
       mac_warn "not set up: $(mac_setup_label "$part"). Run this again to retry"
     fi
   done

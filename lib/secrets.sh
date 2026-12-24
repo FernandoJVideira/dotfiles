@@ -56,6 +56,12 @@ TEMPLATE
   )
 }
 
+# true when other users of this computer can read or change ~/.npmrc
+npmrc_open_to_others() {
+  # shellcheck disable=SC2012 # one known file; stat and find spell this differently on macOS and Linux
+  [[ -e $NPMRC && "$(ls -ldL "$NPMRC")" != ????------* ]]
+}
+
 # The same names on both OSes: service proton-pass-cli, account pat. PAT_SERVICE can be overridden
 # (the tests use a throwaway name).
 PAT_SERVICE="${PAT_SERVICE:-proton-pass-cli}"
@@ -149,6 +155,8 @@ create_secret_templates() {
   if [[ ! -e $NPMRC ]]; then
     create_npmrc_template
     log "Created $NPMRC with a placeholder token."
+  elif npmrc_open_to_others; then
+    chmod go= "$NPMRC" && log "Made $NPMRC private: other users could read it."
   fi
   migrate_pat_file
   return 0

@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 3.1.** 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.1.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -30,7 +30,7 @@ documents each number them differently.
 | 0. Clean start | Brain, dotfiles | |
 | 1. The Mac's dotfiles in Home Manager | dotfiles | |
 | 2. The macOS bootstrap script | dotfiles | 1 |
-| 3. The rest of the Mac companion | dotfiles | 1; 3.4 and 3.5 need 4 |
+| 3. The rest of the Mac companion | dotfiles | 1 |
 | 4. One Skein | Skein | |
 | 5. The Brain command | Brain, dotfiles | |
 | 6. Skein AI Core, direct work | Skein, dotfiles | 4, 5 |
@@ -163,8 +163,9 @@ and shell work as before.
   - [x] The switch on this Mac **(ask)**
 - [x] 2.18 A clean Mac without Nix, from nothing to finished. An untouched copy of the virtual Mac finished without help:
   all Homebrew apps, Affinity Photo 2, links, services, Hyprspace and Hammerspoon started, wallpaper and dark mode, the
-  login to Proton Pass and the Brain. A second run found nothing to change. The copy was set to this branch by hand,
-  because the branch is not merged; a short run from `master` follows after the merge. Until the first logout, which
+  login to Proton Pass and the Brain. A second run found nothing to change. The copy was set to the
+  unmerged branch by hand. After the merge, the documented command was run on this Mac: it cloned `master` and went on
+  from the clone, and from the existing checkout it found nothing to change. Until the first logout, which
   the script asks for, the open session keeps the old keyboard layout. Kitty cannot open there: it needs hardware
   OpenGL, and a virtual Mac only has the software kind, so Apple's Terminal is used
 - [x] 2.20 Declining the switch changes nothing
@@ -202,11 +203,28 @@ and shell work as before.
 
 ## Phase 3: the rest of the Mac companion (Roadmap, P4; Product, 12)
 
-- [ ] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are
-- [ ] 3.2 Check that `hybrid` installs what the Mac needs. What all four profiles contain is decided in 8.1 (Product, 10)
-- [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
+- [x] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are. The
+  bar and the borders are background services from Nix. Hyprspace and Hammerspoon have their own login items, which
+  need a first start (and a permission, for Hyprspace); `bootstrap.sh` takes care of that
+- [x] 3.2 Check that `hybrid` installs what the Mac needs. What all four profiles contain is decided in 8.1 (Product, 10)
+  - [x] Compared with the Mac: the declared apps are all wanted. Missing were the Go tools of projects without a
+    `mise.toml` (now in Nix) and two App Store apps (`bootstrap.sh` names them). The Riot games stay a manual install
+  - [x] The switch on this Mac **(ask)**
+- [x] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
+  - [x] The list, and how to move an SSH key, are in `docs/mac.md`
+  - [x] `~/.npmrc` stays a file, because npm cannot read the Keychain. `bootstrap.sh` makes it private when it is not
+  - [x] The owner logs `tea` in through the browser, which puts its login in the Keychain **(ask)**
+  - [x] The owner revokes the tokens of the two old `tea` logins in Gitea
+  - [x] The owner moves the last two server keys from files to Proton Pass **(ask)**
 - [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
-- [ ] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it
+  - [x] They already use Skein's palettes, templates and wallpapers. The differences are listed in `docs/mac.md`
+  - [ ] Kitty uses JetBrainsMono on a Mac without Dank Mono, not Menlo. `tests/mac-font.sh` covers the
+    switch's part, and Kitty resolves the other font with the file it writes. Missing: a switch on a Mac without the font
+  - [x] Kitty uses Dank Mono on a Mac that has it. Its file is not marked as monospaced, and Kitty skips such fonts
+    on macOS, so a switch marks the installed copy
+- [x] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it.
+  Chosen: a card in Hammerspoon, like the theme picker, opened from the Skein icon's menu in the bar. It runs only while
+  open. Turning AI on or off shows the changes in Kitty and asks before the switch. With AI off, only the switch is left
 
 **Finished when** the Mac can be rebuilt from this repository and looks and behaves like Skein.
 

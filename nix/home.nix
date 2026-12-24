@@ -71,6 +71,14 @@ in
     pkgs.mockgen
     pkgs.sqlc
     pkgs.protobuf # protoc
+    # For Go projects without a mise.toml of their own, which pins these per project.
+    pkgs.go-swag # swag
+    pkgs.golangci-lint
+    pkgs.gofumpt
+    pkgs.protoc-gen-go
+    pkgs.protoc-gen-go-grpc
+    pkgs.grpc-gateway # protoc-gen-grpc-gateway and protoc-gen-openapiv2
+    pkgs.statik
     pkgs.nsis # makensis, for Windows installers
     pkgs.tea # Gitea
     pkgs.libwebp # cwebp, the WebP encoder

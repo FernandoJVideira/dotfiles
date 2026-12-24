@@ -2,7 +2,7 @@
 # Recolor the bar and the window borders for the new theme. The colors come from
 # macos-colors.sh, rendered from themed/macos-colors.sh.tpl; sketchybarrc and its
 # plugins source it, so a reload is all the bar needs. borders takes new colors
-# from a second invocation while it runs (it's started by Hyprspace on login).
+# from a second invocation while it runs (a background service, see nix/desktop.nix).
 set -euo pipefail
 
 COLORS="$HOME/.config/skein/current/theme/macos-colors.sh"
