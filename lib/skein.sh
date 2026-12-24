@@ -3,6 +3,23 @@
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
 
+# skein_ref <dir>: the branch of Skein to use. A new install gets `master`. A machine already on one of the
+# old branches stays there until SKEIN_REF=master moves it.
+skein_ref() {
+  local dir branch
+  if [[ -n ${SKEIN_REF:-} ]]; then
+    echo "$SKEIN_REF"
+    return
+  fi
+  for dir in "$1" "$HOME/.local/share/omadora"; do
+    [[ -d $dir/.git ]] || continue
+    branch="$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null)" || true
+    [[ $branch == "nobara" || $branch == "arch" ]] && { echo "$branch"; return; }
+    break
+  done
+  echo master
+}
+
 # migrate_skein_checkout <dir> <repo url> <ref>: an existing Omadora checkout (~/.local/share/omadora)
 # becomes <dir>, follows the repo's new URL and moves to <ref>, where the renamed code lives.
 migrate_skein_checkout() {

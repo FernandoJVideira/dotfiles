@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 4.3.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.12**, then 4.6, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -230,26 +230,33 @@ and shell work as before.
 
 ## Phase 4: one Skein (Product, 5.1 and 7; Roadmap, P5)
 
-Skein has one branch per distribution today, `nobara` and `arch`, and an outdated `master`. NixOS would be a third.
+Skein had one branch per distribution, `nobara` and `arch`, and NixOS would have been a third. Now `master` serves them all.
 
 - [x] 4.1 List every difference between the two branches: shared, distribution-specific or accidental. The list is `docs/skein-branches.md`
 - [x] 4.2 Add checks that run on every push: shell scripts, QML, and that the shell starts (Product, 7.5)
   - [x] The checks, the same on both branches: scripts, data files, QML, and that the shell starts and opens every page of Settings
   - [x] They pass on Fedora and Arch in containers, and fail on deliberate mistakes
   - [x] They run on GitHub on both branches, and a deliberate mistake fails there too
-- [ ] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
+- [x] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
   - [x] Remove the accidental differences, apply the three decisions in `docs/skein-branches.md`, and add what is missing on one side: Chromium's name on Arch, `xrandr`
   - [x] Move everything for Fedora and Nobara into `distro/fedora/`, with nothing behaving differently
   - [x] Add `distro/arch/` with the same functions
   - [x] Join both histories, so `nobara` and `arch` can move forward to the result
   - [x] Checks: both adapters have the same functions, every package name exists, and no package manager is named outside `distro/`
-  - [ ] Move `master` to the result **(ask)**. `nobara` and `arch` stay where they are until 4.5
-- [ ] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`. The Arch one still installs Ghostty, whose configuration is gone
-- [ ] 4.5 Test Nobara and Arch from the main branch **(Linux)**, then retire the old branches **(ask)**
+  - [x] Move `master` to the result **(ask)**. `nobara` and `arch` stay where they are until 4.5
+- [x] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`. The Arch one still installs Ghostty, whose configuration is gone
+  - [x] `theme` uses `master`, and `theme update` moves an older copy there with its wallpapers
+  - [x] New Linux installs use `master`. A machine on `nobara` or `arch` stays there until `SKEIN_REF=master` moves it (4.5)
+  - [x] Skein never restarts in the middle of these installers, and the Arch one no longer sets up Ghostty or SDDM
+- [ ] 4.12 Drop Nobara. The targets are Fedora and Arch, with CachyOS as Arch (Product, 7.2)
+  - [x] In this repository: its folders are gone and `bootstrap.sh` refuses it
+  - [ ] In Skein: the exceptions for it in the Fedora adapter, KDE's removal and KWallet go, and the installer refuses it. Its old branch stays until 4.5
+  - [ ] CachyOS loads the Arch adapter and its package names exist there
+- [ ] 4.5 Test Fedora and Arch, CachyOS included, from the main branch **(Linux)**, then retire the old branches **(ask)**
   - [ ] A whole install on each. Containers only ran it with stand-ins for the package manager
   - [ ] Plain Fedora now gets Skein's login screen, which it never had: log in through it, with SELinux on
   - [ ] The password prompt appears (its service now starts through the adapter), and fingerprint and security key setup work
-  - [ ] An update of an existing install of each, moved from its old branch
+  - [ ] An update of an existing install of each, moved from its old branch with `SKEIN_REF=master`
 - [ ] 4.6 Remove what blocks a Nix install: fixed `/usr` paths, `#!/bin/bash`, a writable `~/.local/share/skein`, and updating itself through Git (Product, 7.4)
 - [ ] 4.7 Write generated themes and settings outside the installed files (Product, 7.4)
 - [ ] 4.8 Start agents with their normal permission checks: remove the flags that skip them from `libexec/skein-agent` and the `cx` alias (01, 15)
@@ -257,7 +264,7 @@ Skein has one branch per distribution today, `nobara` and `arch`, and an outdate
 - [ ] 4.10 Keep AI on for people who already use it when they update
 - [ ] 4.11 Repair the `diagnose-crash` skill, which is a link into this repository
 
-**Finished when** one branch runs on Nobara and Arch, the checks pass, and Skein works fully with AI off.
+**Finished when** one branch runs on Fedora and Arch, the checks pass, and Skein works fully with AI off.
 
 ## Phase 5: the Brain command (02, 5 to 13)
 

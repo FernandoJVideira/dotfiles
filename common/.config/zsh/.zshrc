@@ -77,7 +77,7 @@ if [[ -f /usr/share/fzf/key-bindings.zsh ]]; then
   source /usr/share/fzf/completion.zsh
 fi
 
-# Any other distro (Fedora/Nobara keeps its shell integration under
+# Any other distro (Fedora keeps its shell integration under
 # /usr/share/fzf/shell/, not the Arch path above): fzf >= 0.48 can emit it itself
 if (( ! $+functions[fzf-history-widget] )) && (( $+commands[fzf] )); then
   source <(fzf --zsh)

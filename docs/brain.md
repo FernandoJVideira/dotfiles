@@ -18,7 +18,7 @@ On Linux the bootstrap does everything. On the Mac a switch adds and removes the
 `skein.ai.enable`, and the rest is still being moved to Nix (`TODO.md`). It sets up the vault (cloned from the server when the
 machine has none, otherwise started and pushed), the hooks, the skill overrides, `gopls` and
 `typescript-language-server` (mise; Nix on the Mac), Anthropic's `gopls-lsp` and `typescript-lsp` plugins, and Obsidian
-itself (Nix on the Mac, Arch package, Nobara Flatpak `md.obsidian.Obsidian`). Nothing to set up by hand,
+itself (Nix on the Mac, Arch package, Fedora Flatpak `md.obsidian.Obsidian`). Nothing to set up by hand,
 except that the machine reaches the server through the Proton Pass SSH agent (the installer asks for
 the tokens that log it in; the hooks use its socket even when the session was started from the desktop
 app, and never prompt). Without that access the vault stays local, the session tells you, and a rerun of
@@ -123,7 +123,7 @@ Brain/
     memory/                 Claude Code's own auto-memory (MEMORY.md index plus notes), symlinked from ~/.claude
 ```
 
-Machines share one folder per project because the match is by git remote, so the Mac and Nobara find
+Machines share one folder per project because the match is by git remote, so the Mac and Linux find
 the same one. Notes are plain and complete sentences, written for a reader who hasn't seen the session.
 **No secrets go in the vault**: it syncs to a server.
 

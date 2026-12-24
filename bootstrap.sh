@@ -154,14 +154,17 @@ prompt_for_secrets
 
 case "$(uname -s)" in
   Linux)
+    os_id=$(awk -F= '/^ID=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release 2>/dev/null)
+    os_id_like=$(awk -F= '/^ID_LIKE=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release 2>/dev/null)
+    # Nobara calls itself Fedora-like, but brings its own desktop, repositories and updater
+    if [[ "$os_id" == "nobara" ]]; then
+      echo "Nobara is not supported. Use plain Fedora, or Arch." >&2
+      exit 1
+    fi
     # skein or apps: asked once, remembered, and exported for the installer below
     source "$SCRIPT_DIR/lib/profile.sh"
     resolve_profile --ask
-    os_id=$(awk -F= '/^ID=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release 2>/dev/null)
-    os_id_like=$(awk -F= '/^ID_LIKE=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release 2>/dev/null)
-    if [[ "$os_id" == "nobara" ]]; then
-      "$SCRIPT_DIR/linux/nobara/install.sh"
-    elif [[ "$os_id" == "fedora" || "$os_id_like" == *fedora* ]]; then
+    if [[ "$os_id" == "fedora" || "$os_id_like" == *fedora* ]]; then
       "$SCRIPT_DIR/linux/fedora/install.sh"
     else
       "$SCRIPT_DIR/linux/arch/install.sh"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stock Fedora: RPM Fusion, codecs, gaming stack and NVIDIA driver (what Nobara preconfigures).
+# Stock Fedora: RPM Fusion, codecs, gaming stack and NVIDIA driver.
 # Sourced, never executed. Every function returns 0 even when a step fails (callers run under set -e).
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"

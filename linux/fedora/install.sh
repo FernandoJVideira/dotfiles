@@ -28,7 +28,7 @@ sudo dnf install -y git
 # RPM Fusion and the other third-party repos must be in before any desktop tool (mpv needs RPM Fusion).
 fedora_repos_setup
 
-# Skein (my fork, nobara branch) provides the Hyprland session, the Quickshell
+# Skein (my fork) provides the Hyprland session, the Quickshell
 # shell and their packages. It goes in before the dotfiles are symlinked so my
 # own configs win over its defaults. HTTPS, since a fresh machine has no SSH key
 # yet. A first install runs its installer; an existing checkout is only fast-
@@ -36,8 +36,7 @@ fedora_repos_setup
 if ! is_apps_profile; then
   SKEIN_DIR="$HOME/.local/share/skein"
   SKEIN_REPO_URL="${SKEIN_REPO_URL:-https://github.com/FernandoJVideira/skein.git}"
-  # the fork's "nobara" branch carries all my work and installs on plain Fedora too (rename pending)
-  SKEIN_REF="${SKEIN_REF:-nobara}"
+  SKEIN_REF="$(skein_ref "$SKEIN_DIR")"
   # a machine that still has Omadora's checkout: move it to Skein's name and ref first
   migrate_skein_checkout "$SKEIN_DIR" "$SKEIN_REPO_URL" "$SKEIN_REF"
   if [[ -d "$SKEIN_DIR/.git" ]]; then

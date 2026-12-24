@@ -22,7 +22,7 @@ deeper references are [mac.md](mac.md) (setting up, updating and recovering the 
 
 ## Setting up a machine
 
-Clone the repo and run the entry point. On Linux it picks the Arch or Nobara installer by itself, and every
+Clone the repo and run the entry point. On Linux it picks the Arch or Fedora installer by itself, and every
 script is safe to run again. For the Mac, follow [mac.md](mac.md): it covers a new Mac, changes, updates and
 recovery.
 
@@ -69,9 +69,9 @@ afterwards. The last lines of the output list anything that still needs you:
   `warp-cli connect`. On macOS, open the WARP app from the menu bar instead.
 - Start Spotify once, so Spicetify has something to theme.
 - Open Zed once, then run `zed-extensions-check` to compare its extensions with the tracked list.
-- Reboot once after the installer. The login screen is now the Quickshell greeter (greetd), and on Nobara
-  the KDE removal runs at that boot, before it (`journalctl -u skein-remove-kde` shows how it went). If the
-  login screen doesn't appear, Ctrl+Alt+F3, log in and run `skein-greeter rollback`.
+- Reboot once after the installer. The login screen is now the Quickshell greeter (greetd). If it
+  doesn't appear, press Ctrl+Alt+F3 and log in there. On an older Arch install, `skein-greeter rollback` then
+  brings SDDM back.
 
 Edit files in the repo, not in your home folder. Every file under `common/`, `macos/` and `linux/<distro>/`
 is symlinked to the same path under `$HOME`, so a change is live as soon as you save it. A file you add
@@ -284,7 +284,7 @@ and a few related files under `linux/<distro>/.config/hypr`. Monitors are set in
 On the Mac, Nix installs the dev tools (`nix/home.nix`), and mise is only there for projects that pin their own
 versions. On Linux, mise installs them from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`:
 Go, Node, pnpm, Java (Temurin 27 and 17), .NET 10, Neovim, gh, just, cloudflared, golang-migrate, Herdr
-and Claude Code. tmux and hugo stay with the system package manager (Nobara takes tmux from mise).
+and Claude Code. tmux and hugo stay with the system package manager (Fedora takes tmux from mise).
 
 ```bash
 mise ls                       # what is installed and where it is set
@@ -362,5 +362,5 @@ For a switch that failed, or going back on the Mac, see [mac.md](mac.md#when-som
 | `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vanta) |
 | `flake.nix`, `nix/` | what Nix installs and links on the Mac |
 | `macos/` | Hyprspace, sketchybar, the `theme` command |
-| `linux/arch`, `linux/nobara` | distro installers, Hyprland files, systemd units |
+| `linux/arch`, `linux/fedora` | distro installers, Hyprland files, systemd units |
 | `linux/common` | what both distros share: the Caps Lock as Super module and its `capslock-mode` script |
