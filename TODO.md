@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 6.3.** 4.5 and the last check of 5.10 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 6.4.** 4.5 and the last check of 5.10 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -308,7 +308,7 @@ A library with an on-demand command, never a background process. **D0** means on
     task, the hook and the skill do it as today. For interactive work the agent then takes its place, and nothing keeps
     running. Conversations, resuming, permission questions and subagents stay with the agent
 - [x] 6.2 The shared contracts, versioned, with schemas and tests: agent, task, context, result and usage (01, 7)
-- [ ] 6.3 Describe what each agent can do as yes, no or unknown, never guessed (01, 10)
+- [x] 6.3 Describe what each agent can do as yes, no or unknown, never guessed (01, 10)
 - [ ] 6.4 D0: start one agent directly, with only the notes it needs (01, 8.1 and 11)
   - [ ] Pass on short extracts with path and date, never whole notes, and drop those that match one word of a longer task
 - [ ] 6.5 Claude Code as the first adapter; plain Claude stays the default (03, 4 to 7)
@@ -472,4 +472,5 @@ Differences the owner approved.
 | A decision can cover several projects (02, 4.4) | Every decision belongs to one project. A choice that several share is a page of `knowledge/`, with a date and no status | One less kind of record |
 | The audit also finds contradictions, facts the code already tells, repeated documentation, records without a source and stale local paths (02, 15) | `brain check` leaves them out. An agent looks for them when asked to review the notes | They need a reader, and local paths differ on each machine |
 | Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6. Delegation, events and sessions come with D1, as do the task modes for it, and handoffs are the Brain's | Nothing uses the others yet, and 00, 7 asks for no speculative fields |
+| An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code is checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
