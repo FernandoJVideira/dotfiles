@@ -4,7 +4,10 @@ My personal machine setup: shell, editor, window manager, and the scripts that l
 
 Skein is the name of my fork of [Omadora](https://github.com/elpritchos/omadora) by elpritchos, which is itself based on [Omarchy](https://omarchy.org) by David Heinemeier Hansson. It provides the desktop and the theme engine on Arch and Nobara, and the themes and templates the macOS `theme` command renders, so one theme covers all three machines. It was renamed from Omadora when it grew past one OS; an existing machine is moved over by the installers.
 
-How to use what this installs, day to day, is in [docs/guide.md](docs/guide.md).
+Two guides explain how to use it:
+
+- **[docs/mac.md](docs/mac.md):** setting up a Mac, changing and updating it, and going back when something fails.
+- **[docs/guide.md](docs/guide.md):** using what this installs, day to day.
 
 If you found this by browsing GitHub: feel free to steal whatever's useful, but don't run it as-is. The package lists, keybindings, and window manager choices are tuned to how I work, not a general-purpose starting point.
 
@@ -21,6 +24,7 @@ linux/
   common/              what both Linux distros share (Caps Lock as Super)
 lib/                  shared bash helpers (symlinking, logging, the Mac's checks)
 tests/                tests for the Mac setup
+docs/                 the guides
 TODO.md               how far the move to Nix and SkeinOS is
 ```
 
