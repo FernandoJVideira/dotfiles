@@ -17,6 +17,7 @@ func newVault(t *testing.T) (vault, work string) {
 	vault, work = filepath.Join(root, "Brain"), filepath.Join(root, "work")
 	t.Setenv("BRAIN_DIR", vault)
 	t.Setenv("HOME", filepath.Join(root, "home"))
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CEILING_DIRECTORIES", root)
 	mkdir(t, work)
@@ -68,8 +69,13 @@ func runGit(t *testing.T, dir string, args ...string) {
 }
 
 func brain(args ...string) (code int, stdout, stderr string) {
+	return brainWith("", args...)
+}
+
+// brainWith runs a command with a text on standard input.
+func brainWith(stdin string, args ...string) (code int, stdout, stderr string) {
 	var out, errOut bytes.Buffer
-	code = run(args, &out, &errOut)
+	code = run(args, strings.NewReader(stdin), &out, &errOut)
 	return code, out.String(), errOut.String()
 }
 

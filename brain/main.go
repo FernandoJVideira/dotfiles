@@ -21,6 +21,7 @@ const (
 	exitNone        = 1
 	exitAmbiguous   = 2
 	exitUnavailable = 3
+	exitRefused     = 4
 	exitUsage       = 64
 )
 
@@ -37,14 +38,24 @@ const usage = `usage: brain <command>
     --archive        also search archived projects, history and client memory
     --json           the answer for programs
 
+  propose <record>   check the text on standard input and show the change; writes nothing
+    --replaces <record>   the decision that this one replaces: an id, or path:line in an old list
+    --json                the answer for programs
+
+  save <proposal>    make a proposed change, after the owner's yes
+    --json           the answer for programs
+
+  Records: projects/<id>/brief, projects/<id>/decisions/<name>, projects/<id>/topics/<name>,
+  projects/<id>/handoffs/<date>-<name>, knowledge/<name>
+
 The Brain is $BRAIN_DIR, or ~/Brain.
 `
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
-func run(args []string, stdout, stderr io.Writer) int {
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stderr, usage)
 		return exitUsage
@@ -54,6 +65,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runProject(args[1:], stdout, stderr)
 	case "find":
 		return runFind(args[1:], stdout, stderr)
+	case "propose":
+		return runPropose(args[1:], stdin, stdout, stderr)
+	case "save":
+		return runSave(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0
