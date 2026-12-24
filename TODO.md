@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 6.4.** 4.5 and the last check of 5.10 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 6.5.** 4.5 and the last check of 5.10 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -304,15 +304,17 @@ A library with an on-demand command, never a background process. **D0** means on
 - [x] 6.1 Answer the architecture questions first: where the code lives, how it reaches the Brain, and how it avoids repeating what agents already do (00, 6)
   - The code: a Go program, `skein-core`, in `core/` of the Skein repository, with the standard library only
   - The Brain: it runs `brain find --json` and reads the answer. Without the command or the vault, the task goes on without notes
-  - No repeating: it looks up notes once, only when it starts an agent with a task, and tells the agent so. Without a
-    task, the hook and the skill do it as today. For interactive work the agent then takes its place, and nothing keeps
-    running. Conversations, resuming, permission questions and subagents stay with the agent
+  - No repeating: it looks up notes once, only when it starts an agent with a task, and tells the agent so. When
+    nothing matched, the agent may search once more with better words. Without a task, the hook and the skill do it as
+    today. For interactive work the agent then takes its place, and nothing keeps running. Conversations, resuming, permission questions and subagents stay with the agent
 - [x] 6.2 The shared contracts, versioned, with schemas and tests: agent, task, context, result and usage (01, 7)
 - [x] 6.3 Describe what each agent can do as yes, no or unknown, never guessed (01, 10)
-- [ ] 6.4 D0: start one agent directly, with only the notes it needs (01, 8.1 and 11)
-  - [ ] Pass on short extracts with path and date, never whole notes, and drop those that match one word of a longer task
+- [x] 6.4 D0: start one agent directly, with only the notes it needs (01, 8.1 and 11)
+  - [x] Pass on short extracts with path and date, never whole notes, and drop those that match one word of a longer task
 - [ ] 6.5 Claude Code as the first adapter; plain Claude stays the default (03, 4 to 7)
   - [ ] Skein's installers and updater build `skein-core`, and on the Mac dotfiles takes it from Skein through Nix
+- [ ] 6.10 `brain find` works for tasks written as whole sentences, tried on real notes. Today a note must have half of the
+  task's words, so long tasks find nothing (02, 9)
 - [ ] 6.6 The Core never loosens an agent's permission questions; credentials never reach logs (01, 15)
 - [ ] 6.7 Measure usage on the five kinds of task, as the baseline for phase 11 (01, 14; 03, 12)
 - [ ] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6)
