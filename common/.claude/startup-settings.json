@@ -3,6 +3,11 @@
   "disableClaudeAiConnectors": true,
   "autoCompactWindow": 200000,
   "permissions": {
+    "allow": [
+      "Read(~/Brain/**)",
+      "Bash(brain find *)",
+      "Bash(brain project *)"
+    ],
     "deny": [
       "ScheduleWakeup"
     ],
