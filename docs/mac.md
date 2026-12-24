@@ -256,7 +256,7 @@ stay in a file must be readable only by you.
 
 **To move an SSH key from a file to Proton Pass:**
 
-1. Import it with a login of your own. The token that the SSH agents use can only read, so it gives `NotAllowed`. This
+1. Import it with a login of your own. The token that the SSH agents use cannot create items, so it gives `NotAllowed`. This
    login lives in a temporary folder and leaves the agents' login alone. Run it in a new terminal window:
 
    ```bash
@@ -268,7 +268,13 @@ stay in a file must be readable only by you.
 
    When the key has a passphrase, add `--password` to the import. Close the window afterwards.
 2. After half a minute, `SSH_AUTH_SOCK=~/.ssh/proton-deploy-agent.sock ssh-add -l` lists it. If not,
-   `pass-cli ssh-agent debug --vault-name Deploy` says why.
+   `pass-cli ssh-agent debug --vault-name Deploy` says whether the key is valid. When it is, the running agent missed
+   it. Restart the agent, wait ten seconds and list again:
+
+   ```bash
+   launchctl kickstart -k gui/$(id -u)/com.proton.pass.deploy-agent
+   ```
+
 3. In the host's entry in `~/.ssh/config`, let `IdentityFile` name the **`.pub`** file, and add
    `IdentityAgent ~/.ssh/proton-deploy-agent.sock`. Keep `IdentitiesOnly yes`, so only this key is offered.
 4. Connect once. Only when that works, delete the private file. Keep the `.pub` file.

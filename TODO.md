@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the switch in 3.2, then the moves in 3.3 (ask).** Phase 4 comes after phase 3. 1.15 waits for an update that brings newer Nix versions.
+**Next step: the switch in 3.2, then what is left of 3.3 (ask).** Phase 4 comes after phase 3. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -214,7 +214,9 @@ and shell work as before.
   - [x] The list, and how to move an SSH key, are in `docs/mac.md`
   - [x] `~/.npmrc` stays a file, because npm cannot read the Keychain. `bootstrap.sh` makes it private when it is not
   - [ ] The owner logs `tea` in through the browser, which puts its login in the Keychain **(ask)**
-  - [ ] The owner moves the last two server keys from files to Proton Pass **(ask)**
+  - [ ] The owner moves the last two server keys from files to Proton Pass **(ask)**. Both are there and the agent
+    serves them; one is in use from there and its file is gone. Missing: delete the other private file, once the
+    CI that uses that key is known to have its own copy
 - [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
   - [x] They already use Skein's palettes, templates and wallpapers. The differences are listed in `docs/mac.md`
   - [ ] Kitty uses JetBrainsMono on a Mac without Dank Mono, not Menlo. Built; needs a switch on a Mac without the font
