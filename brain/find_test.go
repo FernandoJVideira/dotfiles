@@ -253,3 +253,19 @@ func TestStem(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchTerms(t *testing.T) {
+	for text, want := range map[string]string{
+		"Why did we choose CSV?": "csv",
+		// How a task wants to be done is not what it is about
+		"Change the retries from 3 to 5. Do it now, without asking first.":    "change retries",
+		"Continue where we left off. Only tell me what is done and what next": "continue left",
+		"wait, waiting and waited": "wait",
+		// Nothing else to go by
+		"what now": "what now",
+	} {
+		if got := strings.Join(searchTerms([]string{text}), " "); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}
