@@ -416,6 +416,45 @@ func TestFindSecrets(t *testing.T) {
 	}
 }
 
+func TestHideSecrets(t *testing.T) {
+	long := strings.Repeat("a1B2", 9)
+	key := "-----BEGIN OPENSSH " + "PRIVATE KEY-----\n" + long + "\n-----END OPENSSH " + "PRIVATE KEY-----"
+	tests := []struct{ text, want string }{
+		{"use ghp_" + long + ", then ghp_" + long + ".", "use [hidden: GitHub token], then [hidden: GitHub token]."},
+		{"eyJ" + long + ".eyJ" + long + "." + long + " ok", "[hidden: web token] ok"},
+		{"postgres://me:" + "hunter22@example.com/db", "postgres://[hidden: password in an address]@example.com/db"},
+		{"password: " + "hunter2hunter2,x;y next", "password: [hidden: password or token] next"},
+		{`{"api_key":"` + long + `","token":"` + long + `"}`, `{"api_key":"[hidden: password or token]","token":"[hidden: password or token]"}`},
+		{"a\n" + key + "\nb", "a\n[hidden: private key]\n\n\nb"},
+		{"a\n" + key[:50], "a\n[hidden: private key]\n"},
+		{"The password: ask the owner.\ntoken: $GITHUB_TOKEN2", "The password: ask the owner.\ntoken: $GITHUB_TOKEN2"},
+	}
+	for _, tt := range tests {
+		if got := hideSecrets(tt.text); got != tt.want {
+			t.Errorf("%q: got %q, want %q", tt.text, got, tt.want)
+		}
+		if got := findSecrets(hideSecrets(tt.text)); len(got) != 0 {
+			t.Errorf("%q: still there: %v", tt.text, got)
+		}
+	}
+}
+
+// What find and resume print goes into an agent's prompt.
+func TestNoteWithSecretIsShownWithoutIt(t *testing.T) {
+	vault, _ := newNotes(t)
+	secret := "ghp_" + strings.Repeat("a1B2", 9)
+	write(t, vault, "projects/alpha/topics/deploy.md", "# Deploy "+secret+"\n\nThe staging pipeline "+strings.Repeat("waits ", 28)+secret+" zeppelin\n")
+	write(t, vault, "projects/alpha/handoffs/"+daysAgo(1)+"-deploy.md", handoffText(daysAgo(1), "", "Uses "+secret+". [[deploy]]"))
+	for _, args := range [][]string{{"find", "staging", "pipeline"}, {"find", "zeppelin"}, {"resume"}} {
+		for _, more := range [][]string{nil, {"--json"}} {
+			_, out, _ := brain(append(args, more...)...)
+			if strings.Contains(out, "a1B2") || !strings.Contains(out, "[hidden: GitHub token]") {
+				t.Errorf("%v %v: %s", args, more, out)
+			}
+		}
+	}
+}
+
 func TestDiffLines(t *testing.T) {
 	tests := []struct{ before, after, want string }{
 		{"", "a\nb\n", "+ a\n+ b\n"},

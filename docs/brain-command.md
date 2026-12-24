@@ -87,6 +87,9 @@ Also in: billing (2). Add --all to see them.
 - Replaced and rejected decisions come last, and a replaced one names its replacement when the note does.
 - Undated entries, and conflict copies left by the sync, are marked as such.
 - On `skip`, no text of any note is printed.
+- A value that looks like a password, key or token is printed as `[hidden: GitHub token]`, here and in `brain resume`,
+  because agents put this text in their prompts. The file itself still has it, and a password in an unusual form is not
+  recognised, so take it out when `brain check` names it.
 
 With `--json` the answer has `schema_version`, `outcome`, `vault`, `searched`, `total`, `results`, `elsewhere` (the counts
 of other projects), `unknown` (the words in no note) and, when the outcome is `ambiguous`, `projects`. A result has `path`,

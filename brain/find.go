@@ -301,7 +301,7 @@ func search(entries []entry, terms []string) (results []result, unknown []string
 		line, extract := m.entry.extract(matched)
 		results = append(results, result{
 			Path: m.entry.path, Line: line, Kind: m.entry.kind, In: m.entry.owner, Date: m.entry.date,
-			Status: m.entry.status, SupersededBy: m.entry.supersededBy, Conflict: m.entry.conflict,
+			Status: hideSecrets(m.entry.status), SupersededBy: hideSecrets(m.entry.supersededBy), Conflict: m.entry.conflict,
 			Extract: extract, Matches: matched, score: score,
 		})
 	}
@@ -334,15 +334,24 @@ func (e *entry) extract(terms []string) (line int, text string) {
 		}
 		return n
 	}
-	best := e.lines[0]
+	// Together, because a key has many lines. Only here, because doing it for every note is slow.
+	var all []string
+	for _, l := range e.lines {
+		all = append(all, l.text)
+	}
+	lines := slices.Clone(e.lines)
+	for i, text := range strings.Split(hideSecrets(strings.Join(all, "\n")), "\n") {
+		lines[i].text = text
+	}
+	best := lines[0]
 	bestCount := count(best.text)
-	for _, l := range e.lines[1:] {
+	for _, l := range lines[1:] {
 		if n := count(l.text); n > bestCount || best.text == "" {
 			best, bestCount = l, n
 		}
 	}
 	text = plain(best.text)
-	title := plain(e.heading)
+	title := plain(hideSecrets(e.heading))
 	if len([]rune(title)) > 80 {
 		title = string([]rune(title)[:79]) + "…"
 	}
