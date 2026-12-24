@@ -1,6 +1,6 @@
 # Colors for the macOS bar and window borders, rendered from the current theme
 # (macos/.config/skein/themed/macos-colors.sh.tpl). Sourced by sketchybarrc, its
-# plugins, Hyprspace's startup command and the sketchybar-sync hook. 0xAARRGGBB.
+# plugins, the borders' service (nix/desktop.nix) and the sketchybar-sync hook. 0xAARRGGBB.
 export CLR_BG=0x00000000                       # transparent bar background
 export CLR_BAR_BG=0xff{{ background_strip }}   # the bar itself: the theme's background, like Skein's
 export CLR_ALERT=0xffa55555                    # Skein's alert red (low battery)

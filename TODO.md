@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 3.1.** 1.15 waits for an update that brings newer Nix versions.
+**Next step: 3.2.** 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -163,8 +163,9 @@ and shell work as before.
   - [x] The switch on this Mac **(ask)**
 - [x] 2.18 A clean Mac without Nix, from nothing to finished. An untouched copy of the virtual Mac finished without help:
   all Homebrew apps, Affinity Photo 2, links, services, Hyprspace and Hammerspoon started, wallpaper and dark mode, the
-  login to Proton Pass and the Brain. A second run found nothing to change. The copy was set to this branch by hand,
-  because the branch is not merged; a short run from `master` follows after the merge. Until the first logout, which
+  login to Proton Pass and the Brain. A second run found nothing to change. The copy was set to the
+  unmerged branch by hand. After the merge, the documented command was run on this Mac: it cloned `master` and went on
+  from the clone, and from the existing checkout it found nothing to change. Until the first logout, which
   the script asks for, the open session keeps the old keyboard layout. Kitty cannot open there: it needs hardware
   OpenGL, and a virtual Mac only has the software kind, so Apple's Terminal is used
 - [x] 2.20 Declining the switch changes nothing
@@ -202,7 +203,9 @@ and shell work as before.
 
 ## Phase 3: the rest of the Mac companion (Roadmap, P4; Product, 12)
 
-- [ ] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are
+- [x] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are. The
+  bar and the borders are background services from Nix. Hyprspace and Hammerspoon have their own login items, which
+  need a first start (and a permission, for Hyprspace); `bootstrap.sh` takes care of that
 - [ ] 3.2 Check that `hybrid` installs what the Mac needs. What all four profiles contain is decided in 8.1 (Product, 10)
 - [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
 - [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
