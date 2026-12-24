@@ -28,21 +28,33 @@ esac
 
 cwd="$(brain_field cwd)"
 cwd="${cwd:-$PWD}"
-found="$(brain_resolve "$cwd")"
-case $? in
+vault="Project memory (the Brain, a notes vault): $BRAIN_DIR"
+found="$(brain_project "$cwd")"
+code=$?
+say() { jq -r "$1" <<<"$found" 2>/dev/null; }
+case $code in
   0)
-    brain_link_memory "$cwd" "$found"
-    ctx="Project memory (the Brain, a notes vault): $BRAIN_DIR
-This folder is the project \`$(brain_yml "$found/project.yml" name)\` (id $(brain_yml "$found/project.yml" id), $(brain_yml "$found/project.yml" status)). Brief: $found/brief.md, updated $(brain_front "$found/brief.md" updated).
-When past decisions could matter to the task, read the brief, then only the pages it points to."
+    brain_link_memory "$cwd" "$BRAIN_DIR/$(say '.projects[0].path')"
+    # shellcheck disable=SC2016 # the backticks are part of the text
+    ctx="$vault
+This folder is the project $(say '.projects[0] | "`\(.name)` (id \(.id), \(.status))." + if .brief then " Brief: \(.brief), updated \(.brief_updated // "at an unknown date")." else "" end')
+When past decisions could matter to a new task, \`brain find <words>\` names the notes to read. The \`brain\` skill has the rest."
+    ;;
+  1)
+    ctx="$vault
+No project matches this folder. If history matters, \`brain find <words>\` searches the shared notes, and INDEX.md lists the projects."
     ;;
   2)
-    ctx="Project memory (the Brain, a notes vault): $BRAIN_DIR
-More than one project matches this folder: $(printf '%s' "$found" | sed 's#.*/##' | paste -sd, - | sed 's/,/, /g'). Do not assume one; ask the user, or use $BRAIN_DIR/INDEX.md."
+    ctx="$vault
+More than one project matches this folder: $(say '[.projects[].id] | join(", ")'). Do not assume one; ask the user when it matters."
+    ;;
+  127)
+    ctx="$vault
+The \`brain\` command is not installed on this machine, so this folder was not matched to a project and notes cannot be saved. Work goes on without it: INDEX.md in the vault lists the projects. Tell the user once that ./bootstrap.sh in the dotfiles repo installs it."
     ;;
   *)
-    ctx="Project memory (the Brain, a notes vault): $BRAIN_DIR
-No project matches this folder. If history matters, use $BRAIN_DIR/INDEX.md."
+    ctx="$vault
+\`brain project\` failed (code $code), so this folder was not matched to a project. Work goes on without it; tell the user once."
     ;;
 esac
 

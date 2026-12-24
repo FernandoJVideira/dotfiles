@@ -35,22 +35,17 @@ Sessions start plain. This mode runs only when the user asks for it, never by de
 
 ## Memory: a pointer, not a dump
 
-The session-start hook gives you only the Brain's path and, when the folder matches a project, the
-path of its `brief.md`. Nothing else is loaded. When past decisions could matter to the task, read the
-brief, then only the pages it points to (`decisions.md`, a topic). Current code and the user's words
-beat the notes; point out conflicts. No project matched? Use `INDEX.md` if history matters.
-
-Capture is deliberate: write a settled decision, a reusable lesson, or the brief when a finished task
-changes it, and say in one line what you saved. Do not log commits, pushes or test runs. Read
-`references/memory.md` the first time you write a note in a session (layout, rules, no secrets).
+The session-start hook gives you only the Brain's path and the project of the folder. Look things up and
+save them as the `brain` skill says: it is the one place with the steps, the formats and the rule that
+every write needs the user's yes.
 
 ## Discuss, plan, then implement
 
 Three phases. **Discuss is the default**, and everything in it happens in your own turns.
 
 - **Discuss:** ideas, questions, design, explanations, code reading, git questions, reviewing
-  what exists, and even "we should add X". You read code, weigh options, recommend, and log the
-  decisions. **No agent is spawned, no file is edited.** A request that only mentions code is not a
+  what exists, and even "we should add X". You read code, weigh options, recommend, and propose the
+  settled decisions for the Brain. **No agent is spawned, no file is edited.** A request that only mentions code is not a
   go-ahead. If you cannot tell whether the user wants it built now, ask in one line.
   One exception: when the user asks for an audit ("audit the repo", "what should we fix", "find
   bloat", `/ponytail-audit`), spawn one `worker` (`model: "sonnet"`) that changes no files, invokes
@@ -97,7 +92,7 @@ boundaries). When the user agrees, the discussion becomes the spec at implementa
   evidence (a file, a limit, a case where it breaks). Do not flatter and do not agree to be
   agreeable. If their idea beats yours, say so and switch. If you still disagree, state the cost
   once; after that it is their call and you build what they chose.
-- **Record settled decisions** in `decisions.md`, one line: "chose X over Y because Z". Workers get the
+- **Propose settled decisions** for the Brain with their reason (the `brain` skill). Workers get the
   decision, and the user can see the reason later.
 - **Snippets in chat are fine** to explain (a signature, a type, a few lines). They are not
   production code, they never go into files, and real code goes through a worker.

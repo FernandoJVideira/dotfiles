@@ -14,51 +14,18 @@ brain_field() {
   printf '%s' "$HOOK_INPUT" | jq -r --arg k "$1" '.[$k] // empty' 2>/dev/null
 }
 
-# `key: value` from a project.yml (flat keys only)
-brain_yml() {
-  awk -v k="$2" 'index($0, k ": ") == 1 { sub("^" k ": +", ""); sub(/[ \r]+$/, ""); print; exit }' "$1" 2>/dev/null
+# The `brain` command (docs/brain-command.md). A session started from a desktop app may not have its folder in PATH.
+brain_cmd() {
+  PATH="$PATH:$HOME/.local/bin:/etc/profiles/per-user/${USER:-$(id -un)}/bin:$HOME/.nix-profile/bin:/run/current-system/sw/bin" \
+    command -v brain
 }
 
-# host/owner/repo, lowercase, from an origin URL: scp-like, ssh:// with user and port, https with credentials
-_brain_norm_remote() {
-  local r="$1"
-  r="$(printf '%s' "$r" | tr '[:upper:]' '[:lower:]' | sed -E 's#/+$##; s#\.git$##')"
-  if [[ $r == *://* ]]; then
-    printf '%s' "$r" | sed -E 's#^[^:/]+://##; s#^[^/]*@##; s#^([^/:]+):[0-9]+/#\1/#'
-  else
-    printf '%s' "$r" | sed -E 's#^[^/]*@##; s#^([^/:]+):#\1/#'
-  fi
-}
-
-# brain_resolve <dir>: find the project folder from project.yml files in projects/ and archive/projects/.
-# Prints the folder (one match; exit 0), nothing (unknown; exit 1) or every candidate, one per line (ambiguous; exit 2).
-# With an origin remote only `remotes` are compared. Without one, the lowercased name of the git top level (or of
-# the folder) is compared with `aliases`; `id` never matches, and neither does $HOME.
-brain_resolve() {
-  local dir="$1" remote top name f hits=() out
-  [[ $dir -ef $HOME ]] && return 1
-  remote="$(git -C "$dir" remote get-url origin 2>/dev/null || true)"
-  if [[ -n $remote ]]; then
-    remote="$(_brain_norm_remote "$remote")"
-    name=""
-  else
-    top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true)"
-    top="${top:-$dir}"
-    [[ $top -ef $HOME ]] && return 1
-    name="$(basename "$top" | tr '[:upper:]' '[:lower:]')"
-  fi
-  [[ -n $remote || -n $name ]] || return 1
-  out="$(awk -v rem="$remote" -v ali="$name" '
-    FNR == 1 { sec = ""; hit = 0 }
-    /^[A-Za-z_]+:/ { sec = ($0 ~ /^remotes:/) ? "r" : ($0 ~ /^aliases:/) ? "a" : ""; next }
-    sec != "" && /^[ \t]*-[ \t]/ {
-      v = $0; sub(/^[ \t]*-[ \t]+/, "", v); sub(/[ \t\r]+$/, "", v); v = tolower(v)
-      if (!hit && ((sec == "r" && rem != "" && v == rem) || (sec == "a" && ali != "" && v == ali))) { print FILENAME; hit = 1 }
-    }' "$BRAIN_DIR"/projects/*/project.yml "$BRAIN_DIR"/archive/projects/*/project.yml 2>/dev/null)"
-  [[ -n $out ]] || return 1
-  while IFS= read -r f; do hits+=("${f%/project.yml}"); done <<<"$out"
-  printf '%s\n' "${hits[@]}"
-  [[ ${#hits[@]} -eq 1 ]] || return 2
+# brain_project <dir>: the answer of `brain project --json`, whose paths are relative to the vault. Returns its code: 0 for
+# one project, 1 for none, 2 for several, 3 for no readable Brain, and 127 when the command is not installed.
+brain_project() {
+  local cmd
+  cmd="$(brain_cmd)" || return 127
+  BRAIN_DIR="$BRAIN_DIR" "$cmd" project --json "$1" 2>/dev/null
 }
 
 # `key: value` from the frontmatter (the first --- block) of a note

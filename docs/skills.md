@@ -16,7 +16,7 @@ it matters. A skill that was added or changed shows up from the next session on.
 It's an opt-in mode, like caveman. Sessions start plain: type `/coordinator` yourself, alone or
 with the first task, or start `hdev` with `HDEV_COORDINATOR=1`. It stays on: you don't type
 the command again. The session starts with a pointer to the project's brief in the Brain
-([brain.md](brain.md)); it reads the brief when past decisions could matter.
+([brain.md](brain.md)); it looks notes up when past decisions could matter, and asks before it saves one.
 
 It **discusses by default and builds only when you say to**: "implement", "build it", "go". Until
 then it reads code, weighs options and records settled decisions, with no sub-agents and no edits. Once you say

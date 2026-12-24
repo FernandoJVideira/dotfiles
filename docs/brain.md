@@ -10,15 +10,16 @@ The design is adapted from Karpathy's "LLM wiki"
 ([gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)): instead of re-deriving
 everything each session, Claude keeps a small persistent wiki up to date, so the memory compounds. The
 original has a layer of raw sources; this one leaves it out, because the conversation itself is the
-source. Claude writes what is settled; you read it (Obsidian is the viewer).
+source. Claude proposes what is settled, writes it after your yes, and you read it (Obsidian is the viewer).
 
-A `brain` command for searching and saving notes is being built (every command works, but no hook or agent uses it yet): [brain-command.md](brain-command.md).
+Notes are searched, proposed, saved and checked with the `brain` command: [brain-command.md](brain-command.md). The hooks use it
+to find a folder's project and do the Git sync themselves. The `brain` skill holds the steps and the rules for Claude.
 
 ## On each machine
 
 On Linux the bootstrap does everything. On the Mac a switch adds and removes the hooks and settings with
 `skein.ai.enable`, and the rest is still being moved to Nix (`TODO.md`). It sets up the vault (cloned from the server when the
-machine has none, otherwise started and pushed), the hooks, the skill overrides, `gopls` and
+machine has none, otherwise started and pushed), the `brain` command (built from `brain/` on Linux, Nix on the Mac), the hooks, the skill overrides, `gopls` and
 `typescript-language-server` (mise; Nix on the Mac), Anthropic's `gopls-lsp` and `typescript-lsp` plugins, and Obsidian
 itself (Nix on the Mac, Arch package, Fedora Flatpak `md.obsidian.Obsidian`). Nothing to set up by hand,
 except that the machine reaches the server through the Proton Pass SSH agent (the installer asks for
@@ -75,7 +76,7 @@ Sync happens in the background while you work, as well as at the session boundar
 - **Same lines changed on two machines**: `decisions.md` merges by union, so lines added on
   both sides are all kept. Any other clash is resolved by keeping the version committed later
   (`updated:` is the fallback, the local one wins a tie) and saving the other as `<name>.conflict-<host>.<ext>`, with a number when an earlier copy is
-  still there. Nothing is lost and the vault is never left unmerged; Claude folds the conflict file into the page the next time it writes there.
+  still there. Nothing is lost and the vault is never left unmerged; Claude tells you, and folds the conflict file into the page after your yes.
 - **Claude Code's auto-memory**: each project's own memory lives in `memory/` inside its project
   folder in the vault, and `~/.claude/projects/<dir>/memory` (where `<dir>` is the path with every
   non-alphanumeric character as `-`) is a symlink to it, made at the first session start in a folder
@@ -97,17 +98,23 @@ Sync happens in the background while you work, as well as at the session boundar
 2. A SessionStart hook (`~/.claude/hooks/brain-start.sh`) finds the project (see below) and gives the
    session a pointer of a few lines: the vault path and, for a match, the project's name, status and
    `brief.md` path. No notes are loaded. For an unknown folder it says no project matches; for an
-   ambiguous one it names the candidates.
-3. When past decisions could matter to the task, Claude reads the brief, then only the pages it points to.
-   Follow-up requests do not need another look.
-4. Claude writes deliberately: a settled decision, a reusable lesson, or the brief when a finished task
-   changes it. It does not log commits, pushes or test runs, and says in one line what it saved.
+   ambiguous one it names the candidates. Without the `brain` command it says so, and the session goes on.
+3. When past decisions could matter to a new task, Claude runs `brain find` and opens only the notes it names.
+   Follow-up requests do not need another look. `brain resume` continues earlier work from a handoff.
+4. **Claude writes only after your yes.** For a settled decision, a reusable lesson, a handoff, or a brief that a
+   finished task changed, it shows the change with `brain propose` and asks. Then `brain save` makes the change, and
+   Claude Code asks once more before it runs, because of the `ask` rule in `startup-settings.json`. That question comes
+   in every permission mode except `dontAsk`, which refuses the command.
 5. `brain-sync.sh` commits and pushes those writes in the background. When the session ends (or is
    compacted) `brain-end.sh` (no model, no network wait) commits the vault and pushes it. It writes no notes.
 
+Two limits. Whether a task needs the notes is Claude's judgement, from its instructions, so it can miss one; no hook
+forces the lookup. And the `ask` rule covers `brain save` only: that Claude does not edit files in `~/Brain` directly is
+an instruction, not a lock. A rule for those edits would also stop Claude Code's own auto-memory at every write.
+
 ### How a folder finds its project
 
-The hook compares the folder's `origin` remote, normalised to lowercase `host/owner/repo` (scp-like,
+`brain project` compares the folder's `origin` remote, normalised to lowercase `host/owner/repo` (scp-like,
 `ssh://` and `https://` forms alike, credentials and ports dropped), with the `remotes` of every
 `project.yml` in `projects/` and `archive/projects/`. Only a folder with no remote is compared by name:
 the lowercased name of its git top level (or of the folder itself) against `aliases`. The project's `id`
@@ -135,9 +142,9 @@ Machines share one folder per project because the match is by git remote, so the
 the same one. Notes are plain and complete sentences, written for a reader who hasn't seen the session.
 **No secrets go in the vault**: it syncs to a server.
 
-Claude writes the vault from your conversations. Read it in Obsidian, but write nothing there.
-Pages cost nothing until Claude opens one. "Lint the brain" makes it check for contradictions, pages
-missing from `INDEX.md` and stale `project.yml` remotes.
+Claude writes the vault from your conversations, with your yes. Read it in Obsidian, but write nothing there.
+Pages cost nothing until Claude opens one. "Lint the brain" makes it run `brain check` and look for
+contradictions. It lists what it would change and asks.
 
 ## What loads every session (the token budget)
 
@@ -148,7 +155,7 @@ missing from `INDEX.md` and stale `project.yml` remotes.
 | Prompt hook | nothing unless notes changed, then under 400 bytes | `brain-prompt.sh`: one line naming the changed notes (`INDEX.md`, `knowledge/`, `profile/`, the current project's) |
 | `coordinator` skill | about 2k tokens | was 6.4k: the workflow and prompt templates now load only on "implement" |
 | Skill listing | names plus descriptions | `common/.claude/skill-overrides.json` lists overlapping third-party skills by name only; `humanizer` is invoked by hand |
-| Built-in tools and connectors | about 18k tokens saved | `common/.claude/startup-settings.json` turns off Artifact (about 13k) and the claude.ai connectors (about 5k), and compacts conversations at 200k tokens. Never deny `ToolSearch`: every deferred tool would then load at once |
+| Built-in tools and connectors | about 18k tokens saved | `common/.claude/startup-settings.json` turns off Artifact (about 13k) and the claude.ai connectors (about 5k), and compacts conversations at 200k tokens. It also holds the question before `brain save`. Never deny `ToolSearch`: every deferred tool would then load at once |
 | Plugin skills | per plugin | not affected by `skillOverrides`: turn plugins you don't use for coding off in `/plugin`, and the claude.ai ones in its settings |
 
 Measure with `claude -p "ok" --output-format json` (the `usage` block); `/context` reads low. `/skill-doctor` and
@@ -179,9 +186,10 @@ To take it out, delete the `PreToolUse` entry ending in `rtk hook claude` from `
 
 ## Files
 
-`common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` tests them). `lib/claude.sh` creates the vault, merges the
+`common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` and `tests/brain-sync.sh` test them). `lib/brain.sh` builds the command on Linux. `lib/claude.sh` creates the vault, merges the
 hooks, the skill overrides and the startup settings into `~/.claude/settings.json` (leaving Herdr's hook alone; on the Mac, `claude_integration off` takes them out again, tested by `tests/claude-settings.sh`) and holds
 `install_rtk`. `common/.claude/skills/coordinator/` the skill: `SKILL.md` (discuss, memory, the gate),
-`references/implement.md` (workflow, caps, prompts), `memory.md`, `oversight.md`, `frontend.md`, `nuxt.md`.
+`references/implement.md` (workflow, caps, prompts), `oversight.md`, `frontend.md`, `nuxt.md`.
+`common/.claude/skills/brain/SKILL.md` the `brain` skill: looking up, resuming, saving and checking notes.
 `common/.claude/skills/sync/SKILL.md` the `/sync` skill (forced sync of the vault in an open session).
 `common/.agents/AGENTS.md` holds the standing preferences shared by every agent, and `common/.claude/CLAUDE.md` imports it and adds the Claude-only rules (linked to `~/.claude/CLAUDE.md`). On Linux, a machine that already has its own `~/.claude/CLAUDE.md` loses it to the link, since the bootstrap links with `ln -sf`, so copy anything you want to keep into this file first.

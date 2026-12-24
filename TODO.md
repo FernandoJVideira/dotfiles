@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 5.10**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: finish 5.10** with a switch on the Mac **(ask)**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -292,7 +292,8 @@ A small command run when needed: no server, no background process, no vector dat
 - [x] 5.9 Two machines writing at once lose nothing (02, 10)
 - [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
   `common/.agents/AGENTS.md` changes from "say what you saved" to asking first (02, 7.1).
-  The Linux installers build the command, as Nix does on the Mac (02, 12)
+  The Linux installers build the command, as Nix does on the Mac (02, 12).
+  Built and tested. Still to check: a session on the Mac after a switch **(ask)**, and a whole run of the Linux installer
 
 **Finished when** 02, section 12 passes on both machines, and work continues normally when the Brain is missing.
 

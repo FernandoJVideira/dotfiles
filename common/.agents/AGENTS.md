@@ -11,7 +11,9 @@ These apply in every project, on every machine, for every agent.
 
 ## The Brain (`~/Brain`)
 
-- At the start of a new task, decide whether past decisions could matter. If so, open the project's `brief.md`, then only the pages you need. Follow-ups do not need another look.
+- At the start of a new task, decide whether past decisions could matter. If so, run `brain find <words>` and open only the notes it names. Follow-ups do not need another look. To continue earlier work, run `brain resume`.
+- Do not announce these lookups. If the command or the vault is missing, carry on without it.
 - Current code and the user's words beat the notes. Point out conflicts.
-- Write only settled decisions, reusable lessons, and the brief when a finished task changes it. Do not log commits, pushes or test runs. Say in one line what you saved.
+- Worth keeping: settled decisions, reusable lessons, handoffs, and the brief when a finished task changes it. Not commits, pushes or test runs.
+- **Ask before every write.** Show the change with `brain propose`, wait for the user's yes, then run `brain save`. The `brain` skill has the steps and the formats.
 - Never write one project's facts into another's notes. Never store secrets. Do not run git there; a hook syncs it.

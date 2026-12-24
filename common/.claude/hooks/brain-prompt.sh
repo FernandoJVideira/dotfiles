@@ -32,7 +32,7 @@ if [[ ${1:-} != --worker ]]; then
     if ((${#conflicts[@]} > 0)); then
       more=""
       ((${#conflicts[@]} > 1)) && more=", with $((${#conflicts[@]} - 1)) more *.conflict-* files in the vault"
-      text="${text:+$text }A merge conflict was resolved by keeping the newer version; the other is saved as ${conflicts[0]} (same folder)$more: fold anything still true into the real page, then delete the conflict file."
+      text="${text:+$text }A merge conflict was resolved by keeping the newer version; the other is saved as ${conflicts[0]} (same folder)$more. When it suits the task, show the user what differs and follow the brain skill; change neither file without their yes."
     fi
     if [[ -n $text ]]; then
       jq -cn --arg t "${text:0:699}" '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $t}}' 2>/dev/null
@@ -81,7 +81,7 @@ fi
 brain_sync_now || exit 0
 
 proj=""
-[[ -n ${2:-} ]] && proj="$(brain_resolve "$2")" && proj="${proj#"$BRAIN_DIR"/}"
+[[ -n ${2:-} ]] && proj="$(brain_project "$2" | jq -r 'select(.outcome == "found") | .projects[0].path' 2>/dev/null)"
 while IFS= read -r p; do
   case "$p" in
     INDEX.md | knowledge/* | profile/*) brain_notice_add "$p" ;;

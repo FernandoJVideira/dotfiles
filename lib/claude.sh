@@ -248,17 +248,18 @@ install_skill_overrides() {
 }
 
 # Settings that keep a new session small (see "What loads every session" in docs/brain.md), merged from
-# common/.claude/startup-settings.json. The repo's value wins on a rerun, so change it there; denied
-# tools are added to the machine's own list, and every other setting is left alone.
+# common/.claude/startup-settings.json. The repo's value wins on a rerun, so change it there; the
+# deny and ask rules are added to the machine's own lists, and every other setting is left alone.
 install_startup_settings() {
   local settings="$HOME/.claude/settings.json" new="${DOTFILES_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/common/.claude/startup-settings.json" tmp
   [[ -f $new && -f $settings ]] || return 0
   tmp="$(mktemp)"
   jq --slurpfile new "$new" '
-    (.permissions.deny // []) as $deny
+    .permissions as $mine
     | . * $new[0]
-    | .permissions.deny = ($deny + ($new[0].permissions.deny - $deny))' "$settings" >"$tmp" \
-    && save_claude_settings "$tmp" && log "Claude startup: Artifact and claude.ai connectors off, conversations compacted at 200k tokens."
+    | reduce ("deny", "ask") as $list (.;
+        ($mine[$list] // []) as $have | .permissions[$list] = ($have + ($new[0].permissions[$list] - $have)))' "$settings" >"$tmp" \
+    && save_claude_settings "$tmp" && log "Claude startup: Artifact and claude.ai connectors off, conversations compacted at 200k tokens, and a question before brain save."
 }
 
 # Takes this repository's part out of ~/.claude/settings.json again: the hooks, the skill overrides and the
