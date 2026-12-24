@@ -45,6 +45,10 @@ const usage = `usage: brain <command>
   save <proposal>    make a proposed change, after the owner's yes
     --json           the answer for programs
 
+  resume [handoff]   the project's newest open handoff, and the records it links to
+    --project <id>   of this project instead of the folder's
+    --json           the answer for programs
+
   Records: projects/<id>/brief, projects/<id>/decisions/<name>, projects/<id>/topics/<name>,
   projects/<id>/handoffs/<date>-<name>, knowledge/<name>
 
@@ -69,6 +73,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runPropose(args[1:], stdin, stdout, stderr)
 	case "save":
 		return runSave(args[1:], stdout, stderr)
+	case "resume":
+		return runResume(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0

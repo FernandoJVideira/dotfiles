@@ -252,6 +252,24 @@ func frontMatter(text, key string) string {
 	return ""
 }
 
+// chosenProjects returns the project given with --project, or else those of the current folder.
+func chosenProjects(projects []project, flags *flag.FlagSet, id string) ([]project, error) {
+	byID := false
+	flags.Visit(func(f *flag.Flag) { byID = byID || f.Name == "project" })
+	if byID {
+		found := projectsWithID(projects, id)
+		if len(found) == 0 {
+			return nil, fmt.Errorf("no project has the id %q", id)
+		}
+		return found, nil
+	}
+	dir, err := filepath.Abs(".")
+	if err != nil {
+		return nil, err
+	}
+	return projectsOfFolder(projects, dir), nil
+}
+
 func projectsWithID(all []project, id string) []project {
 	var found []project
 	for _, p := range all {

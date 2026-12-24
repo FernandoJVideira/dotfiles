@@ -1,6 +1,6 @@
 # The `brain` command
 
-**Status: `project`, `find`, `propose` and `save` work; `resume` and `check` are designed, not built.** `TODO.md`, phase 5
+**Status: every command works except `check`, which is designed, not built.** `TODO.md`, phase 5
 tracks the work. Until it is finished, [brain.md](brain.md) describes how the Brain is used. This page is the contract the code is written against; the spec it comes from is
 `skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
 
@@ -20,7 +20,7 @@ edit to a program there would run on every machine.
 | `brain find <words>` | Whether anything is relevant, and where | `triage`, `retrieve` |
 | `brain propose <record>` | Checks new text and shows the change, without making it | `propose_capture`, `create_handoff` |
 | `brain save <proposal>` | Makes an approved change | `apply_capture` |
-| `brain resume` | The latest handoff of the project and the records it links to | `resume` |
+| `brain resume [handoff]` | The latest open handoff of the project and the records it links to | `resume` |
 | `brain check` | Reports problems and changes nothing | `lint` |
 
 The vault is `$BRAIN_DIR`, or `~/Brain`. Every command takes `--json`: the same answer for
@@ -186,9 +186,56 @@ The old `decisions.md` lists stay as they are. `find` reads them line by line an
 
 ## `brain resume`
 
-Prints the project's newest handoff and the path, date and status of each record it links to. A handoff says what the goal
-is, where the work stands, what is unverified, which checks ran and what comes next. One older than 14 days is marked as
-possibly stale.
+```text
+$ brain resume
+resume: projects/shop/handoffs/2026-04-20-exports.md, 2026-04-20
+brief: projects/shop/brief.md, updated 2026-04-02
+
+# Exports to XLSX
+
+## Goal
+(the rest of the handoff)
+
+Links to:
+  projects/shop/decisions/export-xlsx.md  The invoice export is XLSX, 2026-04-19, accepted
+
+Other open handoffs:
+  projects/shop/handoffs/2026-03-01-mails.md, 2026-03-01, possibly stale
+```
+
+It prints the project's newest open handoff and the path, title, date and status of each record it links to, but not the
+text of those records. `brain resume <handoff>` prints another one. A replaced decision names its replacement, and a link
+that leads nowhere says so.
+
+- The newest is the one with the latest date. Two of the same day are in the order of their names, because the sync does
+  not keep the time of a file. The others are listed, so the agent can ask.
+- One older than 14 days, or without a date, is marked as possibly stale.
+- At most 8000 bytes are printed, and a cut is said.
+- A conflict copy is listed and never chosen by itself.
+- Without an open handoff the outcome is `none`, with exit code 1.
+
+With `--json` the answer has `schema_version`, `outcome` (`resume`, `none`, `ambiguous` or `unavailable`), `vault`,
+`projects`, `handoff`, `text`, `cut`, `links` and `others`.
+
+### A handoff
+
+```markdown
+---
+date: 2026-04-20
+---
+# Exports to XLSX
+
+## Goal
+## State
+## Unverified
+## Checks
+## Next
+```
+
+State says how far the work is, with links to the files and to the decisions that were made. Unverified also holds what
+blocks the work. Checks says what ran and what it printed. `propose` warns when a heading is missing. When the work is
+finished, the handoff gets `status: done`, through `propose` and `save` like any change, and `resume` leaves it out. A
+decision or a lesson worth keeping is proposed as a record of its own.
 
 ## `brain check`
 

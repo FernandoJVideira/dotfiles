@@ -63,12 +63,12 @@ var (
 type link struct {
 	line   int
 	target string
+	wiki   bool // [[target]], and not [text](target)
 }
 
-// brokenLinks returns the links of a note that lead to no file. exists says whether a path of the vault is there;
-// names holds the names of all notes, without folder and extension, because Obsidian finds a note by its name alone.
-func brokenLinks(rel, text string, exists func(string) bool, names map[string]bool) []link {
-	var broken []link
+// linksIn returns the links of a note to other files of the vault. Code is left out.
+func linksIn(text string) []link {
+	var links []link
 	fence := false
 	for i, line := range strings.Split(text, "\n") {
 		if t := strings.TrimSpace(line); strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~") {
@@ -80,21 +80,41 @@ func brokenLinks(rel, text string, exists func(string) bool, names map[string]bo
 		line = codeSpan.ReplaceAllString(line, "")
 		for _, m := range wikiLink.FindAllStringSubmatch(line, -1) {
 			target := strings.TrimSpace(strings.TrimSuffix(m[1], `\`)) // in a table the | is written \|
-			if names[strings.ToLower(strings.TrimSuffix(target, ".md"))] || exists(target) || exists(target+".md") {
-				continue
-			}
-			broken = append(broken, link{i + 1, target})
+			links = append(links, link{i + 1, target, true})
 		}
 		for _, m := range markdownLink.FindAllStringSubmatch(line, -1) {
-			target := m[1]
-			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") {
+			if strings.Contains(m[1], ":") || strings.HasPrefix(m[1], "/") {
 				continue // a web address, or a file outside the vault
 			}
-			target = strings.ReplaceAll(target, "%20", " ")
-			if !exists(path.Join(path.Dir(rel), target)) {
-				broken = append(broken, link{i + 1, target})
+			links = append(links, link{i + 1, strings.ReplaceAll(m[1], "%20", " "), false})
+		}
+	}
+	return links
+}
+
+// resolve finds the file that a link in the note rel leads to. exists says whether a path of the vault is there; names
+// holds the paths of all notes by name, because Obsidian finds a note by its name alone. When several notes of other
+// projects have that name, the link leads somewhere but the path is empty.
+func (l link) resolve(rel string, exists func(string) bool, names map[string][]string) (target string, there bool) {
+	if !l.wiki {
+		target = path.Join(path.Dir(rel), l.target)
+		return target, exists(target)
+	}
+	for _, target := range []string{l.target + ".md", l.target} {
+		if exists(target) {
+			return path.Clean(target), true
+		}
+	}
+	found := names[strings.ToLower(strings.TrimSuffix(l.target, ".md"))]
+	if len(found) == 1 {
+		return found[0], true
+	}
+	if parts := strings.SplitN(rel, "/", 3); len(parts) == 3 {
+		for _, target := range found {
+			if strings.HasPrefix(target, parts[0]+"/"+parts[1]+"/") {
+				return target, true
 			}
 		}
 	}
-	return broken
+	return "", len(found) > 0
 }
