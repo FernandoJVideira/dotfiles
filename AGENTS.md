@@ -45,6 +45,8 @@ tests/mac-first-run.sh      # getting the Command Line Tools and the repository,
 tests/mac-bootstrap.sh      # the Mac setup, on a throwaway home
 tests/claude-settings.sh    # what a switch does to Claude's settings.json
 tests/mac-font.sh           # which font a switch gives Kitty, with and without Dank Mono
+tests/brain-hooks.sh        # what the Brain hooks find and say
+tests/brain-sync.sh         # two machines writing notes at once, on throwaway vaults (about a minute)
 tests/mac-profiles.sh       # every profile, AI on and off (takes a minute or two)
 ./bootstrap.sh --dry-run    # what a switch would change
 ```

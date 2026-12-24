@@ -186,11 +186,11 @@ sync_brain_vault() {
   BRAIN_DIR="$vault"
   # shellcheck source=../common/.claude/hooks/brain-lib.sh
   source "$(dirname "${BASH_SOURCE[0]}")/../common/.claude/hooks/brain-lib.sh"
-  brain_commit
+  brain_commit || true
   BRAIN_SYNC_NOTE=""
-  brain_pull
+  brain_pull || true
   if [[ -n $BRAIN_SYNC_NOTE ]]; then
-    log "WARNING: the Brain notes here and on $BRAIN_REMOTE changed in the same place and weren't merged; run: git -C $vault pull --rebase (and fix the conflict)."
+    log "WARNING: $BRAIN_SYNC_NOTE"
     return 0
   fi
   ahead="$(git -C "$vault" rev-list --count '@{u}..HEAD' 2>/dev/null)" || ahead=1

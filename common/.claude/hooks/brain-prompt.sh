@@ -11,30 +11,31 @@ if [[ ${1:-} != --worker ]]; then
   [[ $input =~ \"cwd\":\"([^\"]*)\" ]] && cwd="${BASH_REMATCH[1]}"
   notice="$vault/.git/brain-notice"
 
-  if [[ -s $notice ]]; then
+  # moved first, so that a line added while this runs waits for the next prompt
+  if [[ -s $notice ]] && mv "$notice" "$notice.shown" 2>/dev/null; then
     lines=()
-    while IFS= read -r l; do [[ -n $l ]] && lines+=("$l"); done <"$notice"
-    rm -f "$notice"
-    paths=() conflicts=()
+    while IFS= read -r l; do [[ -n $l ]] && lines+=("$l"); done <"$notice.shown"
+    paths=() conflicts=() text=""
     for l in ${lines[@]+"${lines[@]}"}; do
-      if [[ $l == "conflict: "* ]]; then conflicts+=("${l#conflict: }"); else paths+=("$l"); fi
+      if [[ $l == "conflict: "* ]]; then conflicts+=("${l#conflict: }"); elif [[ $l == "sync: "* ]]; then text="${l#sync: }"; else paths+=("$l"); fi
     done
-    text=""
     if ((${#paths[@]} > 0)); then
       list="" i=0
       for l in "${paths[@]}"; do
         ((i++ >= 5)) && break
         list="${list:+$list, }$l"
       done
-      text="Brain updated from another machine: $list"
+      text="${text:+$text }Brain updated from another machine: $list"
       ((${#paths[@]} > 5)) && text="$text and $((${#paths[@]} - 5)) more"
       text="$text. Re-read what you rely on before continuing."
     fi
     if ((${#conflicts[@]} > 0)); then
-      text="${text:+$text }A merge conflict was resolved by keeping the newer version; the other is saved as ${conflicts[0]} (same folder): fold anything still true into the real page, then delete the conflict file."
+      more=""
+      ((${#conflicts[@]} > 1)) && more=", with $((${#conflicts[@]} - 1)) more *.conflict-* files in the vault"
+      text="${text:+$text }A merge conflict was resolved by keeping the newer version; the other is saved as ${conflicts[0]} (same folder)$more: fold anything still true into the real page, then delete the conflict file."
     fi
     if [[ -n $text ]]; then
-      jq -cn --arg t "${text:0:399}" '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $t}}' 2>/dev/null
+      jq -cn --arg t "${text:0:699}" '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $t}}' 2>/dev/null
     fi
   fi
 
@@ -68,20 +69,16 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/brain-lib.sh"
 lock="$BRAIN_DIR/.git/brain-fetch.lock"
 trap 'rm -rf "$lock"' EXIT
 brain_repo || exit 0
-[[ -d $BRAIN_DIR/.git/brain-sync.lock ]] && exit 0
 
-br="$(git -C "$BRAIN_DIR" symbolic-ref -q --short HEAD)" || exit 0
+br="$(git -C "$BRAIN_DIR" symbolic-ref -q --short HEAD)" || { brain_sync_now; exit 0; } # not on a branch: it says so
 brain_git fetch -q origin "$br" >/dev/null 2>&1 || exit 0
-[[ $(git -C "$BRAIN_DIR" rev-list --count "HEAD..origin/$br" 2>/dev/null || echo 0) != 0 ]] || exit 0
-
 old="$(git -C "$BRAIN_DIR" rev-parse HEAD)"
-brain_commit
-BRAIN_SYNC_NOTE=""
-brain_pull
-[[ -z $BRAIN_SYNC_NOTE ]] || exit 0
-if [[ $(git -C "$BRAIN_DIR" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0) != 0 ]]; then
-  GIT_SSH_COMMAND="$(brain_ssh 5)" git -C "$BRAIN_DIR" push -q -u origin HEAD >/dev/null 2>&1 </dev/null || true
+new="$(git -C "$BRAIN_DIR" rev-parse "origin/$br" 2>/dev/null)" || exit 0
+# nothing new there, nothing here that an earlier push left behind, and no problem that is now over
+if git -C "$BRAIN_DIR" merge-base --is-ancestor "$new" "$old" 2>/dev/null; then
+  [[ $(brain_ahead) != 0 || -s $BRAIN_DIR/.git/brain-sync.note ]] || exit 0
 fi
+brain_sync_now || exit 0
 
 proj=""
 [[ -n ${2:-} ]] && proj="$(brain_resolve "$2")" && proj="${proj#"$BRAIN_DIR"/}"
@@ -90,5 +87,5 @@ while IFS= read -r p; do
     INDEX.md | knowledge/* | profile/*) brain_notice_add "$p" ;;
     projects/* | archive/projects/*) [[ -n $proj && $p == "$proj/"* ]] && brain_notice_add "$p" ;;
   esac
-done < <(git -C "$BRAIN_DIR" diff --name-only "$old" HEAD 2>/dev/null)
+done < <(git -C "$BRAIN_DIR" -c core.quotePath=false diff --name-only "$old...$new" 2>/dev/null)
 exit 0
