@@ -1,7 +1,7 @@
 # The `brain` command
 
-**Status: `brain project` and `brain find` work; the rest is designed, not built.** `TODO.md`, phase 5 tracks the work. Until it is
-finished, [brain.md](brain.md) describes how the Brain is used. This page is the contract the code is written against; the spec it comes from is
+**Status: `project`, `find`, `propose` and `save` work; `resume` and `check` are designed, not built.** `TODO.md`, phase 5
+tracks the work. Until it is finished, [brain.md](brain.md) describes how the Brain is used. This page is the contract the code is written against; the spec it comes from is
 `skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
 
 `brain` finds, proposes and saves notes in the Brain. It runs, answers and exits: no server, no model, no network, no
@@ -23,10 +23,9 @@ edit to a program there would run on every machine.
 | `brain resume` | The latest handoff of the project and the records it links to | `resume` |
 | `brain check` | Reports problems and changes nothing | `lint` |
 
-The vault is `$BRAIN_DIR`, or `~/Brain`. Every command takes:
-
-- `--project <id>`: use this project instead of the folder's.
-- `--json`: the same answer for programs, with a `schema_version`.
+The vault is `$BRAIN_DIR`, or `~/Brain`. Every command takes `--json`: the same answer for
+programs, with a `schema_version`. Commands that read a project's notes take `--project <id>`, to use that project instead
+of the folder's.
 
 ### Outcomes
 
@@ -109,14 +108,24 @@ The text is read from standard input. The record's path says what it is.
 | `knowledge/<name>.md` | knowledge shared by projects |
 
 ```text
-$ brain propose projects/skein/decisions/ai-off-by-default.md < text.md
-proposal 7f3a: new decision in skein
-  similar: projects/skein/brief.md:15
-  + (the text)
-Nothing is written yet. After a yes: brain save 7f3a
+$ brain propose projects/shop/decisions/export-xlsx --replaces projects/shop/decisions.md:5 < text.md
+proposal 7f3a90c2: new decision, projects/shop/decisions/export-xlsx.md
+  similar: projects/shop/topics/exports.md:12  Every export format is written by its own job…
 
-$ brain save 7f3a
-saved: /home/you/Brain/projects/skein/decisions/ai-off-by-default.md
+projects/shop/decisions/export-xlsx.md
++ (every line of the text)
+
+projects/shop/decisions.md
+  …
+- - 2026-03-10 | chose CSV for the invoice export
++ - 2026-03-10 | chose CSV for the invoice export (superseded by shop/export-xlsx)
+  …
+
+Nothing is written yet. After the owner's yes: brain save 7f3a90c2
+
+$ brain save 7f3a90c2
+saved: /home/you/Brain/projects/shop/decisions/export-xlsx.md
+saved: /home/you/Brain/projects/shop/decisions.md
 ```
 
 **Every write needs the owner's yes**, for all five kinds. An agent shows the proposal, waits, then runs `save`. The
@@ -124,22 +133,36 @@ command cannot see who approved, so an agent's permission settings must ask for 
 
 `propose`:
 
-- refuses text that looks like it holds a secret, a decision without a date or status, a path outside the table and an
-  unknown project;
-- warns about similar entries and about pages that are too long;
-- keeps the proposal outside the Brain, in the user's state folder, readable only by the user. It is removed when it is
-  saved, and after 7 days otherwise.
+- shows every line that would change, in every file;
+- refuses text that looks like it holds a secret (it names the line, never the secret), text with invisible or control
+  characters, a path outside the table, a link that leads elsewhere, an unknown project and text over 128 KB;
+- refuses a page without a date: `date` for a decision or a handoff, `updated` for the others. A decision also needs a
+  status and a title, and a handoff's name starts with its date;
+- warns about pages that are too long, links that lead nowhere, a conflict copy of the same record, and a change to an
+  accepted decision;
+- names up to three entries with most of the words of the title, which may already say the same. It compares words, so it
+  does not notice that two notes contradict each other: the agent reads the entries;
+- keeps the proposal outside the Brain, in `~/.local/state/brain` (or `$XDG_STATE_HOME/brain`), readable only by the user.
+  It is removed when it is saved, and otherwise by the first `propose` or `save` after 7 days.
 
-`--replaces <record>` is for a decision that changed. The proposal then also marks the old one as superseded and links the
-two. An entry of an old list is named by its `path:line`, as `find` prints it.
+The proposal's id is made from its content, so a yes to an id is a yes to exactly what was shown.
+
+`--replaces <record>` is for a decision that changed. The proposal then also marks the old one as superseded, and the new
+one names it in `supersedes`. The old one is given by its id, its path or, in an old list, its `path:line` as `find` prints
+it. Only a dated bullet of an old list can be marked this way.
 
 `save`:
 
 - refuses when a file it would change is no longer what it was at the time of the proposal, so that two sessions cannot
   overwrite each other;
-- writes each file whole or not at all, and updates `INDEX.md` when the change needs it;
-- says `saved` only after reading the result back and checking its links;
+- writes each file whole or not at all. When one file cannot be written, the others go back to what they were;
+- adds a new page of `knowledge/` to `INDEX.md`, which was part of the proposal;
+- says `saved` only after reading the result back, and names links that lead nowhere;
 - prints full paths. The sync hook recognises a write by the vault's path in a tool call.
+
+With `--json`, `propose` answers with `schema_version`, `outcome` (`proposed`, `refused` or `unavailable`), `proposal`,
+`record`, `kind`, `new`, `files` (each with `path` and `diff`), `similar`, `warnings` and `reasons` (why it refused). `save`
+answers with `schema_version`, `outcome` (`saved`, `refused` or `unavailable`), `files`, `warnings` and `reasons`.
 
 ### A decision
 
@@ -154,8 +177,9 @@ date: 2026-12-24
 What was decided, why, and what was considered instead.
 ```
 
-The status is `proposed`, `accepted`, `superseded` or `rejected`. A superseded decision also has `superseded_by`. The id is
-the project and the file name, and does not change.
+The status is `proposed`, `accepted`, `superseded` or `rejected`. A superseded decision also has `superseded_by`, and
+only `--replaces` sets that status. The id is the project and the file name, and does not change; `propose` adds it when the
+text has none.
 
 The old `decisions.md` lists stay as they are. `find` reads them line by line and treats an entry as accepted unless it says
 `(superseded by <id>)`. Only new decisions get a file.
@@ -189,4 +213,6 @@ evidence and a suggestion. The owner decides.
    by not calling `find`. When it does call it, the command searches the files, but on `skip` none of their text reaches the
    agent.
 2. **Nothing in the command recognises a new task.** The agent's instructions do, and later Skein AI Core.
-3. **Deleting a project's memory (02, 15.2) is not a command.** It stays manual, with the owner's approval of what goes.
+3. **Every decision belongs to a project.** A choice that holds for several projects is a page of `knowledge/`, which has a
+   date and no status (02, 4.4).
+4. **Deleting a project's memory (02, 15.2) is not a command.** It stays manual, with the owner's approval of what goes.

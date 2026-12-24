@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 5.5**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 5.7**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -285,8 +285,8 @@ A small command run when needed: no server, no background process, no vector dat
 - [x] 5.2 Find the current project by its stable name, from any folder or machine (02, 4.2)
 - [x] 5.3 Decide whether notes are needed at all: skip, retrieve, unclear or unavailable (02, 5)
 - [x] 5.4 Retrieve only what matters, with source, date and status (02, 6)
-- [ ] 5.5 Propose a note, show it, and write it only after a yes (02, 7)
-- [ ] 5.6 Decisions as separate records with an ID and a status (02, 4.4)
+- [x] 5.5 Propose a note, show it, and write it only after a yes (02, 7)
+- [x] 5.6 Decisions as separate records with an ID and a status (02, 4.4)
 - [ ] 5.7 Hand work over between sessions, and resume it (02, 4.6)
 - [ ] 5.8 A check for broken links, duplicates, stale pages and secrets (02, 12 and 15)
 - [ ] 5.9 Two machines writing at once lose nothing (02, 10)
@@ -459,3 +459,4 @@ Differences the owner approved.
 | Test AMD and NVIDIA | AMD stays untested and is documented as such | No AMD card to test on |
 | Triage and retrieval are two operations, and a skip reads no records (02, 9 and 12) | One command, `brain find`. The agent skips by not calling it; a skip from the command returns no text | One call less for each task, and searching the files takes milliseconds |
 | Deleting a project's memory is a supported operation (02, 15.2) | Done by hand, with the owner's approval, not by the `brain` command | Rare, and the most dangerous thing the command could do |
+| A decision can cover several projects (02, 4.4) | Every decision belongs to one project. A choice that several share is a page of `knowledge/`, with a date and no status | One less kind of record |
