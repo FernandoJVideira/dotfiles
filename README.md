@@ -98,7 +98,7 @@ To switch a machine, set `DOTFILES_PROFILE` (or edit the saved file) and rerun `
 
 1. Installs `gum` (for the prompts below), `zsh` (set as the default shell), `git` and `base-devel`.
 2. Asks a few questions interactively via `gum`: whether to set up gaming tools, install Discord, and install OBS.
-3. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer. On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
+3. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer, with its AI integration on (Settings > Agents changes it). On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
 4. Symlinks the Arch-specific dotfiles after Skein is in place, so my configs win over its defaults, then installs the remaining packages: Zed, Element, kitty, the zsh config's tools, and from the AUR Brave Origin, Proton Pass CLI, OpenDeck and Spotify.
 5. Enables the Proton Pass SSH agents (the main one and the Deploy-vault one). Its personal access token lives in the login keyring (GNOME Keyring, read with `secret-tool`); a token left in the old `~/.config/proton-pass-cli/pat` is moved into the keyring and the file deleted on the next run. The unit is skipped, not failed, until the keyring holds the token.
 6. Runs the shared dotfiles installer, re-applies the current theme with `skeinctl theme set`, and renders the starship prompt and the Zed theme.
@@ -110,7 +110,7 @@ The previous Arch flow (CachyOS + Omarchy through omarshell) is preserved at the
 `linux/fedora/install.sh` assumes a minimal Fedora 44 install (core only, no desktop environment) with a user account already created. The desktop itself comes from my [Skein](https://github.com/FernandoJVideira/skein) fork: Hyprland, the Quickshell shell, the login screen and their packages. Concretely, it:
 
 1. Installs `zsh` and sets it as the default shell, same as the Arch flow, plus `git`, and enables RPM Fusion and the other repositories.
-2. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer. On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
+2. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer, with its AI integration on (Settings > Agents changes it). On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
 3. Symlinks the Fedora-specific dotfiles after Skein is in place, so my configs win over its defaults.
 4. Installs the remaining packages: Zed, Discord, Spotify, the zsh config's tools, Proton Pass CLI, Brave Origin, and mise itself. It asks about the gaming tools and the NVIDIA driver.
 5. Enables the Proton Pass agents (main and Deploy) and the crash watcher.
