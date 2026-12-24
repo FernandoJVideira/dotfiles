@@ -2,7 +2,7 @@
 
 The README explains how the repo is built. This guide is for living in what it installs: how a working
 day goes, which keys do what, how to change things, and what to check when something looks wrong. The
-deeper references are [herdr.md](herdr.md) (multiplexer), [claude-review.md](claude-review.md)
+deeper references are [mac.md](mac.md) (setting up, updating and recovering the Mac), [herdr.md](herdr.md) (multiplexer), [claude-review.md](claude-review.md)
 (reviewing Claude's edits in Neovim), [skills.md](skills.md) (Claude Code skills),
 [zed.md](zed.md) (Zed settings and keys) and [brain.md](brain.md) (the project memory Claude points to at every session start).
 
@@ -23,8 +23,8 @@ deeper references are [herdr.md](herdr.md) (multiplexer), [claude-review.md](cla
 ## Setting up a machine
 
 Clone the repo and run the entry point. On Linux it picks the Arch or Nobara installer by itself, and every
-script is safe to run again. On a Mac it only checks and previews for now; the README's macOS section has the
-command that applies the setup.
+script is safe to run again. For the Mac, follow [mac.md](mac.md): it covers a new Mac, changes, updates and
+recovery.
 
 ```bash
 git clone https://github.com/FernandoJVideira/dotfiles.git ~/Developer/Personal/dotfiles
@@ -317,8 +317,8 @@ using the token in `~/.npmrc`.
 | To update | Run |
 |---|---|
 | this repo's config on Linux | `git pull`, then `./bootstrap.sh` |
-| this repo's config on the Mac | `git pull`, then `sudo darwin-rebuild switch --flake .#mac` |
-| apps and tools on the Mac | `upd`, then the switch command it prints. Commit `flake.lock` when it works |
+| this repo's config on the Mac | `git pull`, then `./bootstrap.sh` |
+| apps and tools on the Mac | `upd`, then `./bootstrap.sh`. Commit `flake.lock` when it works ([mac.md](mac.md#updating)) |
 | Skein and the Linux desktop | `skeinctl update` |
 | dev tools on Linux | `mise upgrade` |
 | Spotify's theming after a Spotify update | `spicetify-theme-sync --force` |
@@ -329,6 +329,8 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 `~/.config/skein/current`.
 
 ## When something looks wrong
+
+For a switch that failed, or going back on the Mac, see [mac.md](mac.md#when-something-goes-wrong).
 
 | Symptom | What to check |
 |---|---|
@@ -359,6 +361,6 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | `common/.config/skein` | theme templates and the hooks that run on every theme change |
 | `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vanta) |
 | `flake.nix`, `nix/` | what Nix installs and links on the Mac |
-| `macos/` | Hyprspace, sketchybar, the `theme` command, macOS defaults |
+| `macos/` | Hyprspace, sketchybar, the `theme` command |
 | `linux/arch`, `linux/nobara` | distro installers, Hyprland files, systemd units |
 | `linux/common` | what both distros share: the Caps Lock as Super module and its `capslock-mode` script |

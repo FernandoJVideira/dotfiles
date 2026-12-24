@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.30**, which finishes phase 2. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 3.1.** 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -196,7 +196,7 @@ and shell work as before.
 ### Clean up
 
 - [x] 2.29 Remove `macos/macos-defaults.sh`, once 2.28 covers it. Only dark mode is not in Nix: `theme` controls it
-- [ ] 2.30 Usage guide, README and `docs/`, with recovery steps (3.7)
+- [x] 2.30 Usage guide, README and `docs/`, with recovery steps (3.7)
 
 **Finished when** one documented command sets up a clean Mac, a second run changes nothing, and every test above passed.
 

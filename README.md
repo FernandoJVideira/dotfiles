@@ -36,46 +36,28 @@ On the Mac it checks, previews, and asks before it changes anything (see macOS b
 
 ## macOS
 
-The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/nix-darwin) manages the system, and [Home Manager](https://github.com/nix-community/home-manager) manages the packages and dotfiles in the home folder. To apply a change:
+The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/nix-darwin) manages the system, [Home Manager](https://github.com/nix-community/home-manager) manages the packages and dotfiles in the home folder, and Homebrew installs the apps that work better from there.
 
 ```bash
-./bootstrap.sh --dry-run    # check this Mac, build, and show what a switch would change; changes nothing live
-sudo darwin-rebuild switch --flake .#mac
-sudo darwin-rebuild switch --rollback    # the way back
+./bootstrap.sh              # check, preview, ask, then switch
+./bootstrap.sh --dry-run    # the same preview, but it changes nothing
 ```
 
-To update, run `upd`. It upgrades Homebrew's apps and `draft`, moves the Flake's inputs to their newest commits (`upd nixpkgs-unstable` moves only that one) and ends with the dry run, so you see the changes before you switch. The versions are recorded in `flake.lock`: commit it when the new system works, or run `git checkout flake.lock` to drop the update.
-
-`./bootstrap.sh --check` only checks, without building. Without an option it first asks to install what is missing, Apple's Command Line Tools (git) and Lix (Nix), then shows the same preview and asks before it switches to it. Afterwards it checks the new system, and if the switch fails it offers to go back to the old one. Then it lists what Nix does not set up and is still missing (see [Common](#common)), and asks once before it downloads it; `--check` and `--dry-run` only show that list. It also says what only you can do, such as allowing Hyprspace to control the Mac, which macOS lets no script do. Lix comes in the version pinned in `lib/mac-bootstrap.sh`, and both downloaded files must match the hashes stored there. You can stop it at any point and run it again: what is done is not done twice, and after an interrupted switch it asks whether to finish it or go back. Only one run at a time can change things. Installing a new Mac from nothing works in a virtual Mac; [TODO.md](TODO.md) tracks what is left.
-
-On a new Mac, which has no git to clone with, download only `bootstrap.sh` and run it: it gets the tools, asks where the repository goes, clones it and continues from there. A repository that is already there is used as it is, never updated.
-
-```bash
-curl -fsSLO https://raw.githubusercontent.com/FernandoJVideira/dotfiles/master/bootstrap.sh
-bash bootstrap.sh
-```
+**[docs/mac.md](docs/mac.md) is the guide:** what a Mac needs, setting up a new one, what changes, updating, and going back when something fails. It needs Apple silicon and macOS 27. [TODO.md](TODO.md) tracks what is left.
 
 | File | What it declares |
 |---|---|
-| `nix/hosts/mac.nix` | The Mac's choices: the profile, the AI integration, the agent apps. A new Mac uses them too, without asking |
+| `nix/hosts/mac.nix` | The Mac's choices: the profile, the AI integration, the agent apps, and whether Nix replaces an existing Homebrew. A new Mac uses them too, without asking |
 | `nix/options.nix` | The possible choices and their defaults |
+| `nix/mac.nix` | The system: Nix itself, the user, the shell, the Gitea server's key |
+| `nix/macos-settings.nix` | macOS's own settings, and the Dock's apps |
 | `nix/home.nix` | Command-line tools, languages, some apps, the Git config |
 | `nix/dotfiles.nix` | The links from the home folder into this checkout |
-| `nix/homebrew.nix` | Homebrew itself, and the apps it installs |
+| `nix/homebrew.nix` | Homebrew itself, through [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), and the apps it installs |
 | `nix/desktop.nix` | sketchybar, the window borders, the fonts |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
 
-There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. Turning it off takes those out again and leaves the rest of that file, your other files and the agent apps alone.
-
-- **A new dotfile** needs `git add` and a switch before its link exists, because Nix only sees files that Git knows about. Editing an existing one needs neither.
-- **Your own files are not overwritten.** When one is where a link should go, `darwin-rebuild` stops and names it. `./bootstrap.sh` moves it into the backup, after you approve the switch.
-- **macOS's own settings** (menu bar, the Dock and its apps, icon style, Finder, trackpad, windows, keyboard layout and shortcuts) are in `nix/macos-settings.nix`. Every switch sets them again and restarts the Dock, so change them there and not in System Settings. An app in the Dock's list that is not installed is left out until a switch finds it. When nothing else changed, `./bootstrap.sh` does not switch, so run `sudo darwin-rebuild switch --flake .#mac`. Log out and in once after the first switch. Going back to an older system keeps them; `~/.local/state/dotfiles/macos-settings.sh` puts back the ones from before Nix. Light or dark mode is not among them: `theme` controls it.
-- **Backups.** The dry run lists the files that will be saved before a switch: the ones in the way and the ones a switch edits. They go to `~/.local/state/dotfiles`, and `go-back.txt` there has the commands to go back. The five newest backups are kept, plus any that holds a file moved out of the way. Only a switch through `./bootstrap.sh` saves them, not `darwin-rebuild`.
-- **`~/.ssh/config`** stays yours. A switch only adds the line that makes it read `~/.ssh/config.d`, after saving a copy.
-- **Homebrew** keeps the apps that work better from there. A switch refuses to run while something is installed that `nix/homebrew.nix` does not list. It downloads all missing apps before it installs the first one, so on a new Mac it shows nothing new for many minutes. An app that fails is a warning: the rest of the switch goes on, and the next one tries it again.
-- **Homebrew itself** comes from [nix-homebrew](https://github.com/zhaofengli/nix-homebrew) on a Mac that has none, in the version that `flake.lock` pins. `brew update` then only updates the list of apps, and `upd` updates Homebrew. One that is already there stays as it is until `skein.takeOverHomebrew = true` in `nix/hosts/mac.nix`; its apps stay then too. A rollback does not undo that: the preview and `go-back.txt` have the commands.
-- **The Laravel CLI** is not in nixpkgs, so `nix/laravel-cli.nix` packages Laravel's own release. `upd` does not update it: change the version and hash in that file. Answer no when `laravel new` offers to update itself, because that installs a second copy outside Nix and edits `.zshenv`.
-- **Dank Mono** is a paid font, so it is never committed or put in `/nix/store`. A switch copies it from the ignored `fonts/` folder.
+There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`.
 
 ### Switching themes
 
