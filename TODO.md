@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: finish 5.10** with a switch on the Mac **(ask)**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 6.2.** 4.5 and the last check of 5.10 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -293,8 +293,7 @@ A small command run when needed: no server, no background process, no vector dat
 - [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
   `common/.agents/AGENTS.md` changes from "say what you saved" to asking first (02, 7.1).
   The Linux installers build the command, as Nix does on the Mac (02, 12).
-  Built, and checked on the Mac. Still to check: the rules that let a session read the notes, after a switch **(ask)**, and
-  a whole run of the Linux installer
+  Built, and checked on the Mac. Still to check: a whole run of the Linux installer, together with 4.5
 
 **Finished when** 02, section 12 passes on both machines, and work continues normally when the Brain is missing.
 
@@ -302,12 +301,19 @@ A small command run when needed: no server, no background process, no vector dat
 
 A library with an on-demand command, never a background process. **D0** means one agent works directly.
 
-- [ ] 6.1 Answer the architecture questions first: where the code lives, how it reaches the Brain, and how it avoids repeating what agents already do (00, 6)
-- [ ] 6.2 The shared contracts, versioned, with schemas and tests (01, 7)
+- [x] 6.1 Answer the architecture questions first: where the code lives, how it reaches the Brain, and how it avoids repeating what agents already do (00, 6)
+  - The code: a Go program, `skein-core`, in `core/` of the Skein repository, with the standard library only
+  - The Brain: it runs `brain find --json` and reads the answer. Without the command or the vault, the task goes on without notes
+  - No repeating: it looks up notes once, only when it starts an agent with a task, and tells the agent so. Without a
+    task, the hook and the skill do it as today. For interactive work the agent then takes its place, and nothing keeps
+    running. Conversations, resuming, permission questions and subagents stay with the agent
+- [ ] 6.2 The shared contracts, versioned, with schemas and tests: agent, task, context, result and usage (01, 7)
 - [ ] 6.3 Describe what each agent can do as yes, no or unknown, never guessed (01, 10)
 - [ ] 6.4 D0: start one agent directly, with only the notes it needs (01, 8.1 and 11)
+  - [ ] Pass on short extracts with path and date, never whole notes, and drop those that match one word of a longer task
 - [ ] 6.5 Claude Code as the first adapter; plain Claude stays the default (03, 4 to 7)
-- [ ] 6.6 A child never gets more permissions than its parent; credentials never reach logs (01, 15)
+  - [ ] Skein's installers and updater build `skein-core`, and on the Mac dotfiles takes it from Skein through Nix
+- [ ] 6.6 The Core never loosens an agent's permission questions; credentials never reach logs (01, 15)
 - [ ] 6.7 Measure usage on the five kinds of task, as the baseline for phase 11 (01, 14; 03, 12)
 - [ ] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6)
 - [ ] 6.9 Run the scenarios that apply: 1 to 5, 9, 10 and 12 (00, 8)
@@ -382,12 +388,14 @@ machine.
 ## Phase 11: delegation between agents (01, 8 and 9; 03, 8 and 9)
 
 - [ ] 11.1 D1: one agent hands a noisy side job to another and gets a short answer back (01, 8.2)
+  - [ ] The contracts for delegation, events and sessions, as far as D1 uses them (01, 7.1)
+  - [ ] A child never gets more permissions than its parent (01, 15)
 - [ ] 11.2 Compare D1 with the baseline from 6.7, counting everything it used
 - [ ] 11.3 Decide on D2, several agents with a coordinator: build it only if the numbers say it helps **(ask)** (01, 8.3)
 - [ ] 11.4 If so: D2, budgets, and the coordinator reduced to what the Core does not do (03, 8)
 - [ ] 11.5 Agents without subagents fall back to D0 and say so (00, 8, scenario 8)
 - [ ] 11.6 The cleanup of phase 0 as a command: inspect, ask per project, back up, apply, verify, undo (01, 22; 05)
-- [ ] 11.7 Run the remaining scenarios: 6 to 8, 11 and 13 (00, 8)
+- [ ] 11.7 Run the remaining scenarios: 6 to 8, 11, 13, and the part of 12 about child permissions (00, 8)
 
 **Finished when** 00, section 9 is true, or its D2 parts are recorded below as an approved change.
 
@@ -463,3 +471,5 @@ Differences the owner approved.
 | Deleting a project's memory is a supported operation (02, 15.2) | Done by hand, with the owner's approval, not by the `brain` command | Rare, and the most dangerous thing the command could do |
 | A decision can cover several projects (02, 4.4) | Every decision belongs to one project. A choice that several share is a page of `knowledge/`, with a date and no status | One less kind of record |
 | The audit also finds contradictions, facts the code already tells, repeated documentation, records without a source and stale local paths (02, 15) | `brain check` leaves them out. An agent looks for them when asked to review the notes | They need a reader, and local paths differ on each machine |
+| Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6. Delegation, events and sessions come with D1, and handoffs are the Brain's | Nothing uses the others yet, and 00, 7 asks for no speculative fields |
+| A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so its result and usage are `unknown` | Watching it would mean wrapping the agent's terminal and keeping a process running |
