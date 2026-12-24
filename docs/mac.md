@@ -62,7 +62,8 @@ Some things only you can do. The script lists the ones that apply at the end:
 
 - allow Hyprspace to control the Mac, in System Settings
 - open Spotify once, then run `spicetify-theme-sync`
-- get Reeder from the App Store page that it opens
+- get Reeder, uBlock Origin Lite and Proton Pass for Safari from the App Store. The script opens the first page and
+  prints links to the others. Turn the last two on in Safari's settings, under Extensions
 - log out and in once, so that all of macOS's settings show, the keyboard layout among them
 
 ## What it changes
@@ -250,5 +251,8 @@ For problems with the tools themselves, see [guide.md](guide.md#when-something-l
   afterwards you can no longer go back to them.
 - **Not everything can be pinned.** Affinity Photo 2 is downloaded from Affinity, which can take it offline. Then the
   script warns and goes on, and you can get it from your Affinity account.
+- **Some apps are installed by hand:** League of Legends, Teamfight Tactics and the Riot Client, which need your account
+  and update themselves, and the owner's own apps, Orchestra and NotProton. The switch ignores them.
+- **`dbdocs` and `dbml2sql` are not in Nixpkgs.** A project that needs them pins them in its `mise.toml`.
 - **macOS asks again for permissions** for apps that come from Nix, such as Kitty, and can do so after an update of them.
 - **In a virtual Mac** Kitty does not open. [mac-vm.md](mac-vm.md) explains how to test there.
