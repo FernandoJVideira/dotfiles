@@ -5,7 +5,7 @@ distribution (phase 4 in `TODO.md`). It comes from reading the code; nothing was
 
 | | Files |
 |---|---|
-| Identical on both | 853 |
+| Identical on both | 857 |
 | Changed | 43 |
 | Only on `nobara` | 17 |
 | Only on `arch` | 8 |
@@ -19,7 +19,7 @@ git diff -M --stat origin/nobara origin/arch
 
 ## Shared
 
-The 853 identical files are the shared core: the Quickshell shell except its Display page, the greeter's QML, the
+The 857 identical files are the shared core: the Quickshell shell except its Display page, the greeter's QML, the
 Hyprland configuration, themes, wallpapers, `skeinctl`, the agent helpers and skills, and most of `libexec/`.
 
 Some of them already ask the running system which distribution it is, which is the pattern the adapter can follow:
