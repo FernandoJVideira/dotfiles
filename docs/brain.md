@@ -12,6 +12,8 @@ everything each session, Claude keeps a small persistent wiki up to date, so the
 original has a layer of raw sources; this one leaves it out, because the conversation itself is the
 source. Claude writes what is settled; you read it (Obsidian is the viewer).
 
+A `brain` command for searching and saving notes is designed but not built yet: [brain-command.md](brain-command.md).
+
 ## On each machine
 
 On Linux the bootstrap does everything. On the Mac a switch adds and removes the hooks and settings with

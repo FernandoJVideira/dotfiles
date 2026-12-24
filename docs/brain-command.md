@@ -1,0 +1,178 @@
+# The `brain` command
+
+**Status: designed, not built.** `TODO.md`, phase 5 tracks the work. Until it exists, [brain.md](brain.md) describes
+how the Brain is used. This page is the contract the code is written against; the spec it comes from is
+`skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
+
+`brain` finds, proposes and saves notes in the Brain. It runs, answers and exits: no server, no model, no network, no
+index file and no log of what was asked. It knows nothing about Claude or Skein, and the notes stay plain Markdown that
+works without it. Hooks keep doing the Git sync.
+
+It is one Go program with no dependencies outside the standard library. It lives in this repository, in its own folder
+`brain/`, so that it can move to a repository of its own. It is not kept in the Brain, which syncs without review: a bad
+edit to a program there would run on every machine.
+
+## Commands
+
+| Command | What it does | Spec 02, 9 |
+|---|---|---|
+| `brain project [folder]` | The project of a folder: name, id, status, brief | `discover`, `resolve_project` |
+| `brain find <words>` | Whether anything is relevant, and where | `triage`, `retrieve` |
+| `brain propose <record>` | Checks new text and shows the change, without making it | `propose_capture`, `create_handoff` |
+| `brain save <proposal>` | Makes an approved change | `apply_capture` |
+| `brain resume` | The latest handoff of the project and the records it links to | `resume` |
+| `brain check` | Reports problems and changes nothing | `lint` |
+
+The vault is `$BRAIN_DIR`, or `~/Brain`. Every command takes:
+
+- `--project <id>`: use this project instead of the folder's.
+- `--json`: the same answer for programs, with a `schema_version`.
+
+### Outcomes
+
+Reading commands start their output with the outcome, and each outcome has its exit code.
+
+| Outcome | Exit code | Meaning |
+|---|---|---|
+| `retrieve` | 0 | Something relevant was found |
+| `skip` | 1 | Nothing relevant: carry on without notes |
+| `ambiguous` | 2 | More than one project matches. They are listed and none is searched |
+| `unavailable` | 3 | There is no readable Brain: carry on without it |
+
+`project` uses 0, 1, 2 and 3 in the same way: one project, none, several, no Brain. `propose` and `save` exit with 0 when they did
+their work and 4 when they refused. `check` exits with 0 when it found nothing and 5 when it found something. Wrong use
+of any command is 64.
+
+## `brain project`
+
+```text
+$ brain project
+dotfiles (Dotfiles), active
+brief: projects/dotfiles/brief.md, updated 2026-12-20
+```
+
+A folder is matched as the hooks do it today: its `origin` remote against `remotes` in `project.yml`, or its name against
+`aliases` when it has no remote. A home folder never matches, and nothing is guessed. `--list` shows every project.
+
+## `brain find`
+
+```text
+$ brain find invoice export format
+retrieve: 2 of 6 matches in shop
+
+projects/shop/decisions.md:5   decision, 2026-03-10, accepted
+  chose CSV for the invoice export over XLSX because the accountant's program only reads…
+  matches: invoice, export, format
+projects/shop/topics/exports.md:12  topic, 2026-04-02
+  Every export format is written by its own job, so that a slow one…
+  matches: export, format
+
+Also in: billing (2). Add --all to see them.
+```
+
+- A result is one entry: a bullet of a decision list, a section of a page, or a decision file. It is never a whole page.
+- At most 5 results and about 2 KB. The first line says how many matches there were, so nothing is cut silently.
+- Each result has its path, date, status, a short extract and the words that matched. The reader opens the path for more.
+- It searches the current project and `knowledge/`. Other projects are only counted, until `--all` or `--project`. In a
+  folder without a project it searches `knowledge/` and counts the rest.
+- `history/`, `archive/` and `memory/` are left out until `--archive`.
+- Replaced and rejected decisions come last, and a replaced one names its replacement.
+- Undated entries, and conflict copies left by the sync, are marked as such.
+
+The command keeps no record of earlier calls, so it cannot tell a new task from a follow-up. The agent, or Skein AI Core,
+calls it once for a new task and not again for follow-ups.
+
+## `brain propose` and `brain save`
+
+The text is read from standard input. The record's path says what it is.
+
+| Path | Kind |
+|---|---|
+| `projects/<id>/brief.md` | the brief |
+| `projects/<id>/decisions/<name>.md` | a decision |
+| `projects/<id>/topics/<name>.md` | a topic |
+| `projects/<id>/handoffs/<date>-<name>.md` | a handoff |
+| `knowledge/<name>.md` | knowledge shared by projects |
+
+```text
+$ brain propose projects/skein/decisions/ai-off-by-default.md < text.md
+proposal 7f3a: new decision in skein
+  similar: projects/skein/brief.md:15
+  + (the text)
+Nothing is written yet. After a yes: brain save 7f3a
+
+$ brain save 7f3a
+saved: /home/you/Brain/projects/skein/decisions/ai-off-by-default.md
+```
+
+**Every write needs the owner's yes**, for all five kinds. An agent shows the proposal, waits, then runs `save`. The
+command cannot see who approved, so an agent's permission settings must ask for `brain save`.
+
+`propose`:
+
+- refuses text that looks like it holds a secret, a decision without a date or status, a path outside the table and an
+  unknown project;
+- warns about similar entries and about pages that are too long;
+- keeps the proposal outside the Brain, in the user's state folder, readable only by the user. It is removed when it is
+  saved, and after 7 days otherwise.
+
+`--replaces <record>` is for a decision that changed. The proposal then also marks the old one as superseded and links the
+two. An entry of an old list is named by its `path:line`, as `find` prints it.
+
+`save`:
+
+- refuses when a file it would change is no longer what it was at the time of the proposal, so that two sessions cannot
+  overwrite each other;
+- writes each file whole or not at all, and updates `INDEX.md` when the change needs it;
+- says `saved` only after reading the result back and checking its links;
+- prints full paths. The sync hook recognises a write by the vault's path in a tool call.
+
+### A decision
+
+```markdown
+---
+id: skein/ai-off-by-default
+status: accepted
+date: 2026-12-24
+---
+# The AI integration is off until turned on
+
+What was decided, why, and what was considered instead.
+```
+
+The status is `proposed`, `accepted`, `superseded` or `rejected`. A superseded decision also has `superseded_by`. The id is
+the project and the file name, and does not change.
+
+The old `decisions.md` lists stay as they are. `find` reads them line by line and treats an entry as accepted unless it is
+marked. Only new decisions get a file.
+
+## `brain resume`
+
+Prints the project's newest handoff and the path, date and status of each record it links to. A handoff says what the goal
+is, where the work stands, what is unverified, which checks ran and what comes next. One older than 14 days is marked as
+possibly stale.
+
+## `brain check`
+
+```text
+$ brain check
+2 problems
+
+projects/skein/brief.md:9  broken link: topics/old-name.md
+  suggestion: edit
+projects/example  not in INDEX.md
+  suggestion: edit
+```
+
+It looks for projects missing from `INDEX.md`, aliases or remotes shared by two projects, broken links, pages nothing links
+to, pages that are too long, briefs not updated for a long time, likely duplicates, decisions without a date or status,
+conflict copies and likely secrets. A secret is reported by its place and never printed. Each finding has its path, the
+evidence and a suggestion. The owner decides.
+
+## Differences from the spec
+
+1. **`triage` and `retrieve` are one command.** The spec wants a `skip` that reads no project records. Here the agent skips
+   by not calling `find`. When it does call it, the command searches the files, but on `skip` none of their text reaches the
+   agent.
+2. **Nothing in the command recognises a new task.** The agent's instructions do, and later Skein AI Core.
+3. **Deleting a project's memory (02, 15.2) is not a command.** It stays manual, with the owner's approval of what goes.
