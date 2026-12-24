@@ -142,7 +142,7 @@ func runSave(args []string, stdout, stderr io.Writer) int {
 		answer.Outcome = "saved"
 		for _, c := range saved {
 			answer.Files = append(answer.Files, filepath.Join(vault, c.Path))
-			for _, l := range linksOf(vault, c.Path, c.After) {
+			for _, l := range brokenLinks(vault, c.Path, c.After) {
 				answer.Warnings = append(answer.Warnings, fmt.Sprintf("%s:%d links to %s, which is not there", c.Path, l.line, l.target))
 			}
 		}

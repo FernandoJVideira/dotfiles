@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"path/filepath"
 	"slices"
 	"strings"
 	"unicode"
@@ -99,16 +98,10 @@ func runFind(args []string, stdout, stderr io.Writer) int {
 	}
 
 	var here []project
-	if byID {
-		if here = projectsWithID(projects, *id); len(here) == 0 {
-			return usageError(stderr, "no project has the id %q", *id)
-		}
-	} else if !*everywhere {
-		dir, err := filepath.Abs(".")
-		if err != nil {
+	if !*everywhere {
+		if here, err = chosenProjects(projects, flags, *id); err != nil {
 			return usageError(stderr, "%v", err)
 		}
-		here = projectsOfFolder(projects, dir)
 	}
 	if len(here) > 1 {
 		answer.Projects = here

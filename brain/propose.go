@@ -271,6 +271,9 @@ func checkText(target record, text, before string, now time.Time) (string, []str
 		if m := handoffName.FindStringSubmatch(target.name); m == nil || m[1] != date {
 			reasons = append(reasons, "a handoff's name starts with its date")
 		}
+		if status := frontMatter(text, "status"); status != "" && status != "open" && status != "done" {
+			reasons = append(reasons, "the status of a handoff is open or done")
+		}
 	}
 	if target.kind != "decision" {
 		return text, reasons
@@ -422,20 +425,64 @@ func warnings(vault string, target record, before, text string) []string {
 	if target.kind == "decision" && frontMatter(before, "status") == "accepted" {
 		found = append(found, "this rewrites an accepted decision. If the decision itself changed, propose a new one with --replaces")
 	}
+	if target.kind == "handoff" && frontMatter(text, "status") != "done" {
+		if missing := missingParts(text); len(missing) > 0 {
+			found = append(found, "a handoff should have the headings "+strings.Join(missing, ", "))
+		}
+	}
 	base := strings.TrimSuffix(target.path, ".md")
 	copies, _ := filepath.Glob(filepath.Join(vault, base) + ".conflict-*")
 	for _, file := range copies {
 		found = append(found, "the sync left another version of this record: "+path.Join(path.Dir(target.path), filepath.Base(file)))
 	}
-	for _, l := range linksOf(vault, target.path, text) {
+	for _, l := range brokenLinks(vault, target.path, text) {
 		found = append(found, fmt.Sprintf("line %d links to %s, which is not there", l.line, l.target))
 	}
 	return found
 }
 
-// linksOf returns the broken links of a text that is or will be at a path of the vault.
-func linksOf(vault, rel, text string) []link {
-	names := map[string]bool{}
+// brokenLinks returns the links that lead nowhere in a text that is or will be at a path of the vault.
+func brokenLinks(vault, rel, text string) []link {
+	names := noteNames(vault)
+	name := strings.ToLower(strings.TrimSuffix(path.Base(rel), ".md"))
+	names[name] = append(names[name], rel)
+	there := vaultHas(vault)
+	var broken []link
+	for _, l := range linksIn(text) {
+		if _, ok := l.resolve(rel, func(p string) bool { return p == rel || there(p) }, names); !ok {
+			broken = append(broken, l)
+		}
+	}
+	return broken
+}
+
+// missingParts returns the headings that a handoff should have and does not.
+func missingParts(text string) []string {
+	have := map[string]bool{}
+	for _, line := range strings.Split(text, "\n") {
+		if m := heading.FindStringSubmatch(strings.TrimRight(line, " \t\r")); m != nil {
+			have[strings.ToLower(m[1])] = true
+		}
+	}
+	var missing []string
+	for _, part := range handoffParts {
+		if !have[strings.ToLower(part)] {
+			missing = append(missing, part)
+		}
+	}
+	return missing
+}
+
+func vaultHas(vault string) func(string) bool {
+	return func(rel string) bool {
+		_, err := os.Stat(filepath.Join(vault, rel))
+		return err == nil
+	}
+}
+
+// noteNames holds the paths of all notes by their name in small letters, without folder and extension.
+func noteNames(vault string) map[string][]string {
+	names := map[string][]string{}
 	_ = filepath.WalkDir(vault, func(file string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -444,15 +491,13 @@ func linksOf(vault, rel, text string) []link {
 			return filepath.SkipDir
 		}
 		if name, ok := strings.CutSuffix(d.Name(), ".md"); ok {
-			names[strings.ToLower(name)] = true
+			if rel, err := filepath.Rel(vault, file); err == nil {
+				names[strings.ToLower(name)] = append(names[strings.ToLower(name)], filepath.ToSlash(rel))
+			}
 		}
 		return nil
 	})
-	names[strings.ToLower(strings.TrimSuffix(path.Base(rel), ".md"))] = true
-	return brokenLinks(rel, text, func(p string) bool {
-		_, err := os.Stat(filepath.Join(vault, p))
-		return err == nil || p == rel
-	}, names)
+	return names
 }
 
 // similar returns up to three entries that may already say what a record says: those with most words of its title.

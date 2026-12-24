@@ -12,7 +12,7 @@ everything each session, Claude keeps a small persistent wiki up to date, so the
 original has a layer of raw sources; this one leaves it out, because the conversation itself is the
 source. Claude writes what is settled; you read it (Obsidian is the viewer).
 
-A `brain` command for searching and saving notes is being built (`resume` and `check` are missing, and no hook or agent uses it yet): [brain-command.md](brain-command.md).
+A `brain` command for searching and saving notes is being built (`check` is missing, and no hook or agent uses it yet): [brain-command.md](brain-command.md).
 
 ## On each machine
 
