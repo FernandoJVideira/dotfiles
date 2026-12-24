@@ -1,8 +1,8 @@
 # dotfiles
 
-My personal machine setup: shell, editor, window manager, and the scripts that lay all of it down on a fresh install. It covers the machines I use: a MacBook running Hyprspace as a tiling window manager, a CachyOS desktop running Omarchy (the Hyprland-based "quattro" layer), and a Nobara machine running Hyprland + Quickshell via my [Skein](https://github.com/FernandoJVideira/skein) fork. Everything else assumes you're one of those.
+My personal machine setup: shell, editor, window manager, and the scripts that lay all of it down on a fresh install. It covers the machines I use: a MacBook running Hyprspace as a tiling window manager, and Linux machines on Fedora or Arch running Hyprland + Quickshell via my [Skein](https://github.com/FernandoJVideira/skein) fork. CachyOS takes the Arch path, but that has not been tested. Everything else assumes you're one of those.
 
-Skein is the name of my fork of [Omadora](https://github.com/elpritchos/omadora) by elpritchos, which is itself based on [Omarchy](https://omarchy.org) by David Heinemeier Hansson. It provides the desktop and the theme engine on Arch and Nobara, and the themes and templates the macOS `theme` command renders, so one theme covers all three machines. It was renamed from Omadora when it grew past one OS; an existing machine is moved over by the installers.
+Skein is the name of my fork of [Omadora](https://github.com/elpritchos/omadora) by elpritchos, which is itself based on [Omarchy](https://omarchy.org) by David Heinemeier Hansson. It provides the desktop and the theme engine on Fedora and Arch, and the themes and templates the macOS `theme` command renders, so one theme covers every machine. It was renamed from Omadora when it grew past one OS; an existing machine is moved over by the installers.
 
 Two guides explain how to use it:
 
@@ -19,8 +19,8 @@ common/               dotfiles shared by all machines (zsh, nvim, tmux, git)
 macos/                the Mac's own dotfiles (Hyprspace, sketchybar, Hammerspoon, the `theme` command)
 flake.nix, nix/       what Nix installs and links on the Mac (nix-darwin, Home Manager)
 linux/
-  arch/                Arch + Skein (arch branch) install flow, Hyprland config
-  nobara/              Nobara + Skein install flow
+  arch/                Arch + Skein install flow, Hyprland config
+  fedora/              Fedora + Skein install flow
   common/              what both Linux distros share (Caps Lock as Super)
 lib/                  shared bash helpers (symlinking, logging, the Mac's checks)
 tests/                tests for the Mac setup
@@ -28,7 +28,7 @@ docs/                 the guides
 TODO.md               how far the move to Nix and SkeinOS is
 ```
 
-Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/nobara/` mirrors `$HOME` exactly. A file at `common/.config/zsh/.zshrc` becomes a symlink at `~/.config/zsh/.zshrc`, pointing back into this repo. Edit the file here, and the change is live immediately, no reinstall step. On the Mac, Home Manager makes these links (`nix/dotfiles.nix`); on Linux the installers do. Zed's `settings.json` is the exception on the Mac, see [Zed](#zed).
+Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/fedora/` mirrors `$HOME` exactly. A file at `common/.config/zsh/.zshrc` becomes a symlink at `~/.config/zsh/.zshrc`, pointing back into this repo. Edit the file here, and the change is live immediately, no reinstall step. On the Mac, Home Manager makes these links (`nix/dotfiles.nix`); on Linux the installers do. Zed's `settings.json` is the exception on the Mac, see [Zed](#zed).
 
 ## Running it
 
@@ -36,7 +36,7 @@ Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/nobar
 ./bootstrap.sh
 ```
 
-On the Mac it checks, previews, and asks before it changes anything (see macOS below). On Linux it checks `/etc/os-release`: Nobara (or anything else `ID_LIKE=fedora`) goes to `linux/nobara/install.sh`, everything else to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
+On the Mac it checks, previews, and asks before it changes anything (see macOS below). On Linux it checks `/etc/os-release`: Fedora (or anything `ID_LIKE=fedora`) goes to `linux/fedora/install.sh`, Nobara is refused, and everything else goes to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
 
 ## macOS
 
@@ -88,39 +88,39 @@ On Linux, `./bootstrap.sh` asks once, after the token questions, which profile t
 
 The answer is saved in `~/.local/state/dotfiles/profile` and reused on reruns. `DOTFILES_PROFILE=skein|apps` overrides it. A machine with a Skein checkout (`~/.local/share/skein`) defaults to `skein` without asking, and so does a run with no terminal. An installer run directly never asks.
 
-The `apps` profile skips Skein, the Hyprland and Quickshell packages, the `hypr`, `skein` and fontconfig links, `capslock-mode`, monitor detection, the greeter, the Skein preferences, the GRUB or Limine theme, Nobara's KDE removal and the default-browser setting. Brave still installs. The static theme lives in `linux/apps-theme/one-dark`, is linked to `~/.config/dotfiles/theme`, and the starship, Zed and Herdr sync scripts fall back to it. Neovim uses NvChad's `onedark`, and Spotify keeps its default look.
+The `apps` profile skips Skein, the Hyprland and Quickshell packages, the `hypr`, `skein` and fontconfig links, `capslock-mode`, monitor detection, the greeter, the Skein preferences, the GRUB or Limine theme and the default-browser setting. Brave still installs. The static theme lives in `linux/apps-theme/one-dark`, is linked to `~/.config/dotfiles/theme`, and the starship, Zed and Herdr sync scripts fall back to it. Neovim uses NvChad's `onedark`, and Spotify keeps its default look.
 
 To switch a machine, set `DOTFILES_PROFILE` (or edit the saved file) and rerun `./bootstrap.sh`. Switching from `apps` to `skein` removes the static theme link. Switching from `skein` to `apps` does not uninstall Skein. The Linux sections below describe the `skein` profile.
 
 ## Linux (Arch + Skein)
 
-`linux/arch/install.sh` assumes a minimal Arch install (archinstall, no desktop environment or display manager, NetworkManager) with a user account already created. The desktop itself comes from my [Skein](https://github.com/FernandoJVideira/skein) fork (`arch` branch): Hyprland, the Quickshell shell, the SDDM login screen and their packages. Concretely, it:
+`linux/arch/install.sh` assumes a minimal Arch install (archinstall, no desktop environment or display manager, NetworkManager) with a user account already created. The desktop itself comes from my [Skein](https://github.com/FernandoJVideira/skein) fork: Hyprland, the Quickshell shell, the login screen and their packages. Concretely, it:
 
 1. Installs `gum` (for the prompts below), `zsh` (set as the default shell), `git` and `base-devel`.
 2. Asks a few questions interactively via `gum`: whether to set up gaming tools, install Discord, and install OBS.
-3. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer. On a first install that installer ends with a reboot, so run `./bootstrap.sh` again afterwards to finish. On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
+3. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer. On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
 4. Symlinks the Arch-specific dotfiles after Skein is in place, so my configs win over its defaults, then installs the remaining packages: Zed, Element, kitty, the zsh config's tools, and from the AUR Brave Origin, Proton Pass CLI, OpenDeck and Spotify.
 5. Enables the Proton Pass SSH agents (the main one and the Deploy-vault one). Its personal access token lives in the login keyring (GNOME Keyring, read with `secret-tool`); a token left in the old `~/.config/proton-pass-cli/pat` is moved into the keyring and the file deleted on the next run. The unit is skipped, not failed, until the keyring holds the token.
 6. Runs the shared dotfiles installer, re-applies the current theme with `skeinctl theme set`, and renders the starship prompt and the Zed theme.
 
 The previous Arch flow (CachyOS + Omarchy through omarshell) is preserved at the `arch-omarshell-final` tag. This flow has been tested in a VM only; Plymouth, NVIDIA driver packages and real-hardware features (Bluetooth, fingerprint, FIDO2) are not set up or verified yet. On Arch, monitors are set directly in `~/.config/hypr/monitors.lua`.
 
-## Linux (Nobara + Skein)
+## Linux (Fedora + Skein)
 
-`linux/nobara/install.sh` assumes a Nobara (or other Fedora-family) install with a user account already created. The desktop itself comes from my [Skein](https://github.com/FernandoJVideira/skein) fork (`nobara` branch): Hyprland, the Quickshell shell, the login screen and their packages. Concretely, it:
+`linux/fedora/install.sh` assumes a minimal Fedora 44 install (core only, no desktop environment) with a user account already created. The desktop itself comes from my [Skein](https://github.com/FernandoJVideira/skein) fork: Hyprland, the Quickshell shell, the login screen and their packages. Concretely, it:
 
-1. Installs `zsh` and sets it as the default shell, same as the Arch flow, plus `git`.
+1. Installs `zsh` and sets it as the default shell, same as the Arch flow, plus `git`, and enables RPM Fusion and the other repositories.
 2. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer. On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
-3. Installs the remaining packages: Hyprland/Quickshell runtime dependencies, Zed, Discord, Spotify, the zsh config's tools, Proton Pass CLI, Brave Origin, and mise itself.
-4. Symlinks the Nobara-specific dotfiles after Skein is in place, so my configs win over its defaults, then enables the Proton Pass agents (main and Deploy) and the crash watcher.
+3. Symlinks the Fedora-specific dotfiles after Skein is in place, so my configs win over its defaults.
+4. Installs the remaining packages: Zed, Discord, Spotify, the zsh config's tools, Proton Pass CLI, Brave Origin, and mise itself. It asks about the gaming tools and the NVIDIA driver.
+5. Enables the Proton Pass agents (main and Deploy) and the crash watcher.
+6. Sets up the Easy Anti-Cheat boot entry and its Secure Boot keys, which asks for a password to confirm at the next boot.
 
-### Login screen and dropping KDE
+### Login screen
 
-Both Linux installers make sure the login screen is Skein's Quickshell greeter: greetd with a Quickshell greeter styled after Omarchy's login (`libexec/skein-greeter` and `default/greeter` in the fork). On a first install the Skein installer does it; on a machine that already had Skein, the installer here runs `skein-greeter install` when it finds no greeter. It replaces SDDM on Arch, which stays installed but disabled (`skein-greeter rollback` switches back). It follows the active theme, puts the form on the monitor `monitors.lua` pins at 0x0, and unlocks the keyring at login. The new login manager starts at the next boot; on Arch, if it doesn't show up, press Ctrl+Alt+F3 and run `skein-greeter rollback`.
+Both Linux installers make sure the login screen is Skein's Quickshell greeter: greetd with a Quickshell greeter styled after Omarchy's login (`libexec/skein-greeter` and `default/greeter` in the fork). On a first install the Skein installer does it; on a machine that already had Skein, the installer here runs `skein-greeter install` when it finds no greeter. An older Arch install keeps SDDM, disabled (`skein-greeter rollback` switches back). It follows the active theme, puts the form on the monitor `monitors.lua` pins at 0x0, and unlocks the keyring at login. The new login manager starts at the next boot; if it doesn't show up, press Ctrl+Alt+F3 and log in there.
 
-On Nobara the installer then runs `skein-remove-kde schedule`, which queues the removal of KDE Plasma, its apps and the default apps the ISO ships (LibreOffice, Inkscape, Blender, OBS, VLC, Brave and the rest; the gaming tools stay) as a one-shot unit at the next boot, before the login screen. It can't run during the install, because removing Plasma from a running Plasma session ends that session, and the installer with it, in the middle of a dnf transaction. At boot the dnf preview is checked and the removal is refused if it would take a `nobara-*` package, Hyprland, Quickshell, the gaming stack or KWallet. The same run deletes the Plasma config and caches in your home (never KWallet's files) and unused Flatpak runtimes. Follow it with `journalctl -u skein-remove-kde`. To do it by hand from a session greetd started, `skein-remove-kde remove` shows the preview and waits for you to type `REMOVE`, and `skein-remove-kde clean` does the home folder.
-
-Nothing here has run from this repo on a fresh machine yet. The greeter and the removal ran on one Nobara machine; the Arch greeter, the PAM keyring change, and the boot-time removal need a real run.
+The greeter has not been tested on a fresh Fedora or Arch machine yet, and neither has the PAM keyring change.
 
 ### Caps Lock as Super
 
@@ -130,17 +130,17 @@ On Linux, `Super+h/j/k/l` also moves between Herdr panes and Neovim splits, next
 
 ## ani-cli and OnlyOffice
 
-ani-cli and mpv, which it plays with, are installed on every OS: upstream's own Homebrew tap and the `mpv` formula on macOS (ani-cli would prefer IINA if it were installed, and falls back to mpv), the AUR and the repos on Arch, and upstream's COPR with mpv from RPM Fusion on Nobara. OnlyOffice comes as the `onlyoffice` cask, `onlyoffice-bin` from the AUR, and the Flathub app on Nobara.
+ani-cli and mpv, which it plays with, are installed on every OS: upstream's own Homebrew tap and the `mpv` formula on macOS (ani-cli would prefer IINA if it were installed, and falls back to mpv), the AUR and the repos on Arch, and upstream's COPR with mpv from RPM Fusion on Fedora. OnlyOffice comes as the `onlyoffice` cask, `onlyoffice-bin` from the AUR, and the Flathub app on Fedora.
 
 ## Cloudflare WARP
 
-WARP is installed on every OS from Cloudflare's own builds: the `cloudflare-warp` cask on macOS, `cloudflare-warp-bin` from the AUR on Arch, and Cloudflare's RPM repo on Nobara (written to `/etc/yum.repos.d/cloudflare-warp.repo` with `gpgcheck` on; it serves Fedora 43 and 44, and `skip_if_unavailable` keeps a newer release from breaking other dnf runs). On Linux the installers also enable `warp-svc`. Registering asks you to accept Cloudflare's terms, so it is left to you: `warp-cli registration new`, then `warp-cli connect`; on macOS, open the WARP app from the menu bar. The macOS installer may ask for your password and for approval of a system extension.
+WARP is installed on every OS from Cloudflare's own builds: the `cloudflare-warp` cask on macOS, `cloudflare-warp-bin` from the AUR on Arch, and Cloudflare's RPM repo on Fedora (written to `/etc/yum.repos.d/cloudflare-warp.repo` with `gpgcheck` on; it serves Fedora 43 and 44, and `skip_if_unavailable` keeps a newer release from breaking other dnf runs). On Linux the installers also enable `warp-svc`. Registering asks you to accept Cloudflare's terms, so it is left to you: `warp-cli registration new`, then `warp-cli connect`; on macOS, open the WARP app from the menu bar. The macOS installer may ask for your password and for approval of a system extension.
 
 ## Common
 
 The Linux installers end at `common/install.sh`, which refuses to run on a Mac: there a switch makes the links, and `lib/mac-setup.sh` does the rest with the same functions, but only the parts that are missing. Every Mac gets the Tmux plugins and a first theme (`gruvbox-classic`), and the App Store page of Reeder, uBlock Origin Lite and Proton Pass for Safari, which you get there yourself; one with the development tools also gets `~/.npmrc`, Miniconda, `draft` and Affinity Photo 2 (straight from Affinity, checked against its hash, because Homebrew has disabled its cask; it needs a version 2 licence); one with Herdr its config and plugin; one with the AI integration the Brain, once Proton Pass is logged in, and Claude Code's two language plugins if it has Claude Code and the development tools. The Linux script symlinks the shared configs and, on first run, clones tmux's plugin manager into `~/.config/tmux/plugins/tpm` before installing the tmux plugins. It also installs Miniconda to `~/miniconda3` with Anaconda's own installer (`lib/miniconda.sh`, SHA256-checked, never runs `conda init`). The same prefix on every OS lets its shell setup live once in `common/.config/zsh/.zshenv`: `conda` is on `PATH` everywhere, and the activation hook loads on first use, with `base` not auto-activated. A fresh install still needs Anaconda's Terms of Service accepted before conda can use its default channels; the installer prints the commands rather than accepting for you. Zed's `ssh_connections` (hosts and usernames) never reaches git: `.gitattributes` runs `settings.json` through a clean filter, `lib/git-filters/zed-strip-ssh`, registered per clone by `lib/git-filters.sh` (on the Mac they are not in the checkout at all, see [Zed](#zed)); machine-local zsh aliases go in the untracked `~/.config/zsh/local.zsh`.
 
-On the Mac the dev tools come from Nix (`nix/home.nix`). On Linux they are installed with mise, from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`: Go, Node, pnpm, Java (Temurin 27 and 17), .NET 10, Neovim, `gh`, `just`, `cloudflared`, golang-migrate, Herdr and Claude Code. `lib/mise.sh` runs `mise install` for it after the symlinks go down, so a new tool is one line in that file, and `mise upgrade` moves a machine forward. It lives in `conf.d` so it merges with a machine's own `~/.config/mise/config.toml` instead of replacing it. Package managers keep the GUI apps, the shell utilities the prompt runs on every command, hugo (mise's build lacks the extended SCSS support) and tmux (mise's build lags Homebrew's and Arch's, so only Nobara takes it from mise, through its own `conf.d` file).
+On the Mac the dev tools come from Nix (`nix/home.nix`). On Linux they are installed with mise, from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`: Go, Node, pnpm, Java (Temurin 27 and 17), .NET 10, Neovim, `gh`, `just`, `cloudflared`, golang-migrate, Herdr and Claude Code. `lib/mise.sh` runs `mise install` for it after the symlinks go down, so a new tool is one line in that file, and `mise upgrade` moves a machine forward. It lives in `conf.d` so it merges with a machine's own `~/.config/mise/config.toml` instead of replacing it. Package managers keep the GUI apps, the shell utilities the prompt runs on every command, hugo (mise's build lacks the extended SCSS support) and tmux (mise's build lags Homebrew's and Arch's, so only Fedora takes it from mise, through its own `conf.d` file).
 
 Two secrets can't ship with this repo: `~/.npmrc` (the Gitea token for the `@fernandojvideira` npm registry, on every OS) and the Proton Pass token the SSH agent logs in with (it lives in the system keyring: GNOME Keyring on Linux, which unlocks at login through PAM and is read with `secret-tool`, and the login Keychain on macOS, written through `security`'s stdin so it never shows in a process list). On both, the agent's service reads it from there and logs in with it. On the Mac, `./bootstrap.sh` asks for the token after the switch (hidden input, Enter skips), starts the service again and waits until it answers, so the Brain comes in the same run. A token is valid for a year at most: once the login stops working, the next run asks for a new one. On Linux, the first thing `./bootstrap.sh` does is ask for each token that is missing (hidden input, Enter skips one; with no terminal it asks nothing), so the rest of the run is unattended and the SSH agent is logged in by the time the Brain vault is cloned through it. `lib/secrets.sh` then creates `~/.npmrc` if it is missing, with everything except the token, which is a `REPLACE_WITH_...` placeholder, makes the file private if other users could read it (on the Mac `./bootstrap.sh` offers that), and a token that is already in place is never asked about or touched. On Linux, a token left in the old `~/.config/proton-pass-cli/pat` is moved into the keyring and the file deleted on the next run. At the very end of `./bootstrap.sh` it lists the tokens still missing and says where to get each one. The Linux SSH agent unit skips itself until the keyring holds the token. On every OS the agent starts with `--vault-name SSH`, so it serves only that vault's keys: GitHub takes the first key that authenticates, and a repo-scoped deploy key offered ahead of your account key makes pushes fail.
 
@@ -150,7 +150,7 @@ It also installs the latest release of my `draft` scaffolding CLI from [git.fern
 
 ### Claude Code skills
 
-Skills in `common/.claude/skills/<name>/SKILL.md` are linked into `~/.claude/skills`, by `common/install.sh` on Linux and by Home Manager on a Mac with the AI integration on; OS-specific ones, like Nobara's, live under `linux/<distro>/.claude/skills`. Claude Code lists a new skill from the next session on. How to call each one, with example prompts, is in [docs/skills.md](docs/skills.md).
+Skills in `common/.claude/skills/<name>/SKILL.md` are linked into `~/.claude/skills`, by `common/install.sh` on Linux and by Home Manager on a Mac with the AI integration on; OS-specific ones, like Fedora's, live under `linux/<distro>/.claude/skills`. Claude Code lists a new skill from the next session on. How to call each one, with example prompts, is in [docs/skills.md](docs/skills.md).
 
 `coordinator` is the one for multi-file work, opt-in, and a mode like caveman: `/coordinator` turns it on for the session and `stop coordinator` turns it off. Sessions start plain (`hdev` too, unless `HDEV_COORDINATOR=1`). It's an Opus coordinator that never writes production code. It first discovers whether the project is a monorepo, client-only or separate API/client repos (and where the Go code and the Vue or Nuxt app are), then runs a 5-step workflow (discover, plan, implement, verify, review) with Sonnet workers (`subagent_type: "worker"`, falling back to `general-purpose` if that agent type isn't defined) and Haiku leaf helpers for mechanical work. Every agent works in caveman mode, the coordinator included: sub-agents get a `COMMS:` line in each prompt, so replies are terse and carry only facts. The coordinator's instructions to them, its questions to you and its explanations stay in plain sentences, and code is never compressed. Workers are told to comment code only where extremely necessary.
 
@@ -180,7 +180,7 @@ On the Mac Spicetify comes from Nix (`nix/home.nix`). On Linux `lib/spicetify.sh
 
 It themes Spotify from the current OS theme with a colors-only theme, `skein`, which keeps Spotify's own layout and swaps in the palette. Skein's template engine renders `common/.config/skein/themed/spicetify-color.ini.tpl` on every theme change, and the `spicetify-sync` hook runs `spicetify-theme-sync`, which copies the result into the theme and applies it (`backup apply` the first time, a quick `refresh` afterwards). A running Spotify is restarted afterwards so it shows the new colors (playback stops; `THEME_SKIP=spotify` leaves it running), and a closed one stays closed.
 
-It needs Spotify started at least once, and a Spotify update undoes Spicetify's patch: run `spicetify-theme-sync --force` afterwards. On Arch the installer makes `/opt/spotify` writable for it; spotify-launcher (Nobara) installs into the home directory, so nothing is needed there.
+It needs Spotify started at least once, and a Spotify update undoes Spicetify's patch: run `spicetify-theme-sync --force` afterwards. On Arch the installer makes `/opt/spotify` writable for it; spotify-launcher (Fedora) installs into the home directory, so nothing is needed there.
 
 ### Herdr: Neovim with Claude Code below it
 

@@ -29,15 +29,13 @@ log "Installing zsh..."
 sudo pacman -S --needed --noconfirm zsh
 sudo chsh -s "$(command -v zsh)" "$USER"
 
-# Skein (my fork, arch branch) provides the Hyprland session, the Quickshell
-# shell, SDDM and their packages. It goes in before the dotfiles are symlinked so
-# my own configs win over its defaults. HTTPS, since a fresh machine has no SSH
-# key yet. A first install runs its installer (which ends by rebooting, so run
-# this script again afterwards); an existing checkout is only fast-forwarded
-# (update it afterwards with `skeinctl update`).
+# Skein (my fork) provides the Hyprland session, the Quickshell
+# shell and their packages. It goes in before the dotfiles are symlinked so my
+# own configs win over its defaults. HTTPS, since a fresh machine has no SSH key
+# yet. A first install runs its installer; an existing checkout is only fast-
+# forwarded (update it afterwards with `skeinctl update`).
 SKEIN_DIR="$HOME/.local/share/skein"
 SKEIN_REPO_URL="${SKEIN_REPO_URL:-https://github.com/FernandoJVideira/skein.git}"
-SKEIN_REF="${SKEIN_REF:-arch}"
 # python-filelock: pipx (used by the Skein installer) imports it but the package does not depend on it
 sudo pacman -S --needed --noconfirm git base-devel python-filelock
 sudo pacman -S --needed --noconfirm libsecret
@@ -45,6 +43,7 @@ if ! is_apps_profile; then
   sudo pacman -S --needed --noconfirm gnome-keyring
 fi
 if ! is_apps_profile; then
+  SKEIN_REF="$(skein_ref "$SKEIN_DIR")"
   # a machine that still has Omadora's checkout: move it to Skein's name and ref first
   migrate_skein_checkout "$SKEIN_DIR" "$SKEIN_REPO_URL" "$SKEIN_REF"
   if [[ -d "$SKEIN_DIR/.git" ]]; then
@@ -56,7 +55,8 @@ if ! is_apps_profile; then
     mkdir -p "$(dirname "$SKEIN_DIR")"
     git clone --branch "$SKEIN_REF" "$SKEIN_REPO_URL" "$SKEIN_DIR"
     log "Running the Skein installer..."
-    # Its last step reboots; tolerate that failing (e.g. over SSH) so this script can finish.
+    # The dotfiles installer finishes the setup, so Skein must not reboot the machine mid-run.
+    export SKEIN_NO_REBOOT=1
     bash "$SKEIN_DIR/install.sh" || log "WARNING: the Skein installer ended with an error - check ~/skein-install.log."
   fi
   # config, state and cache directories, and the old user units (before the dotfiles are linked into them)
@@ -103,22 +103,12 @@ symlink_dotfiles "$SCRIPT_DIR/../common" "${common_excl[@]}"
 if ! is_apps_profile; then
   log "Detecting monitors..."
   sync_hypr_monitors "$SCRIPT_DIR/.config/hypr/monitors.lua" "$(detect_monitors || true)" || true
-
-  # The SDDM greeter runs on X11 and ignores monitors.lua, so give it an Xsetup
-  # script that lays the screens out the same way (works at login time, no
-  # detection needed here).
-  log "Matching the SDDM login screen to the monitor layout..."
-  sudo install -D -m 755 "$SCRIPT_DIR/../../lib/sddm-monitors.xsetup" /usr/local/bin/skein-sddm-monitors
-  sudo install -d /etc/sddm.conf.d
-  printf '[X11]\nDisplayCommand=/usr/local/bin/skein-sddm-monitors\n' \
-    | sudo tee /etc/sddm.conf.d/skein-monitors.conf >/dev/null
-
 else
-  log "Apps profile: skipping the monitor layout and the SDDM login screen setup."
+  log "Apps profile: skipping the monitor layout."
 fi
 # Install workstation tools
 log "Installing workstation tools..."
-sudo pacman -S --needed --noconfirm element-desktop ghostty kitty zed mpv
+sudo pacman -S --needed --noconfirm element-desktop kitty zed mpv
 # Zed's terminal font (common/.config/zed/settings.json)
 sudo pacman -S --needed --noconfirm ttf-hack-nerd
 # Tools the shared zsh config assumes
@@ -154,7 +144,7 @@ if pacman -Qq cloudflare-warp-bin &>/dev/null; then
   sudo systemctl enable --now warp-svc.service \
     || log "WARNING: couldn't start warp-svc - check: journalctl -u warp-svc"
 fi
-# LocalSend and GPU Screen Recorder (Flatpaks on Nobara); a separate call so a
+# LocalSend and GPU Screen Recorder (Flatpaks on Fedora); a separate call so a
 # wrong package name can't take the list above down with it.
 yay -S --needed --noconfirm localsend-bin gpu-screen-recorder \
   || log "WARNING: localsend-bin / gpu-screen-recorder failed to install - check the AUR names."
@@ -189,7 +179,7 @@ if [[ "$GAMING" == true ]]; then
   # and fails to import the lutris module. Pin the shebang to system Python.
   sudo sed -i '/env python3/ c\#!/bin/python3' /usr/bin/lutris
   yay -S --needed --noconfirm hydra-launcher-bin
-  # Heroic (Epic, GOG, Amazon), which the Nobara installer sets up too. Its own call, so a wrong AUR
+  # Heroic (Epic, GOG, Amazon), which the Fedora installer sets up too. Its own call, so a wrong AUR
   # name or a build failure doesn't stop the other launchers.
   yay -S --needed --noconfirm heroic-games-launcher-bin \
     || log "WARNING: heroic-games-launcher-bin failed to install - check the AUR name."
@@ -223,7 +213,7 @@ log "Running shared dotfiles installer..."
 "$SCRIPT_DIR/../../common/install.sh"
 
 if ! is_apps_profile; then
-  # Skein preferences (same as Nobara): Claude as the default agent and the idle
+  # Skein preferences (same as Fedora): Claude as the default agent and the idle
   # screensaver off. Both are plain state files; skein-default-agent would also
   # launch the agent, and `skeinctl toggle screensaver` flips instead of setting.
   log "Applying Skein preferences..."
@@ -261,3 +251,7 @@ else
   "$HOME/.local/bin/zed-theme-sync" || log "WARNING: zed-theme-sync failed - Zed has no 'Desktop Theme' until the next theme change."
 fi
 log "Zed installs its extensions (settings.json) the first time it starts - run zed-extensions-check afterwards to confirm."
+
+if ! is_apps_profile; then
+  log "Done. After a first install, restart to log in through Skein's login screen."
+fi

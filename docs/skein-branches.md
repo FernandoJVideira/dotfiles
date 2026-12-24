@@ -3,6 +3,8 @@
 What differs between Skein's `nobara` and `arch` branches, as input for the single main branch with one adapter per
 distribution (phase 4 in `TODO.md`). It comes from reading the code; nothing was run on either distribution.
 
+The branches have since become one, and Nobara is no longer supported. This is how they were before that.
+
 | | Files |
 |---|---|
 | Identical on both | 857 |

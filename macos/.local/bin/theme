@@ -35,7 +35,7 @@
 set -euo pipefail
 
 REPO_URL="${SKEIN_REPO:-https://github.com/FernandoJVideira/skein.git}"
-SKEIN_REF="${SKEIN_REF:-nobara}"
+SKEIN_REF="${SKEIN_REF:-master}"
 export SKEIN_ROOT="${SKEIN_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/skein}"
 export SKEIN_CONFIG_HOME="${SKEIN_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/skein}"
 
@@ -83,6 +83,8 @@ set_sparse_checkout() {
     '/themes/' '/default/themed/' '!/themes/*/backgrounds/' '!/themes/*/preview.png'
 }
 
+skein_branch() { git -C "$SKEIN_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null; }
+
 # A machine that still has Omadora's directories: move them to Skein's names (the old path stays as a
 # symlink), and move the sparse clone to the ref with the renamed files and redo its sparse patterns.
 migrate_from_omadora() {
@@ -101,7 +103,7 @@ migrate_from_omadora() {
       set_sparse_checkout || warn "couldn't move $SKEIN_ROOT to $SKEIN_REF (offline?)"
   fi
   # a branch made from FETCH_HEAD has no upstream, so `git pull` (Update themes) would fail
-  if [[ "$(git -C "$SKEIN_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null)" == "$SKEIN_REF" ]]; then
+  if [[ "$(skein_branch)" == "$SKEIN_REF" ]]; then
     git -C "$SKEIN_ROOT" config "branch.$SKEIN_REF.remote" origin
     git -C "$SKEIN_ROOT" config "branch.$SKEIN_REF.merge" "refs/heads/$SKEIN_REF"
   fi
@@ -120,6 +122,20 @@ ensure_repo() {
   git clone -q --depth 1 --filter=blob:none --sparse --branch "$SKEIN_REF" "$REPO_URL" "$SKEIN_ROOT" ||
     die "couldn't clone $REPO_URL ($SKEIN_REF)"
   set_sparse_checkout || die "couldn't set up the sparse checkout"
+}
+
+# Older clones are on Skein's `nobara` branch, which has since become part of `master`. The sparse
+# patterns stay as they are, with the wallpapers and previews already fetched.
+update_themes() {
+  if [[ "$(skein_branch)" != "$SKEIN_REF" ]]; then
+    git -C "$SKEIN_ROOT" fetch -q --depth 1 origin "$SKEIN_REF" &&
+      git -C "$SKEIN_ROOT" checkout -q -B "$SKEIN_REF" FETCH_HEAD ||
+      die "couldn't move $SKEIN_ROOT to $SKEIN_REF"
+    migrate_from_omadora # sets the branch's upstream
+  else
+    git -C "$SKEIN_ROOT" pull -q --ff-only || die "couldn't update $SKEIN_ROOT"
+  fi
+  echo "Themes updated."
 }
 
 # The menu shows every theme's screenshot, and fzf may kill a preview at any moment, so
@@ -577,7 +593,7 @@ main_menu() {
       prepare_backgrounds "$current"
       apply_background "$current"
       ;;
-    "Update themes") git -C "$SKEIN_ROOT" pull -q --ff-only && echo "Themes updated." ;;
+    "Update themes") update_themes ;;
   esac
 }
 
@@ -626,7 +642,7 @@ case "${1:-}" in
     ;;
   update)
     ensure_repo
-    git -C "$SKEIN_ROOT" pull -q --ff-only && echo "Themes updated."
+    update_themes
     ;;
   -h | --help | help)
     sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
