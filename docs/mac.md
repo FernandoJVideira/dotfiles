@@ -33,7 +33,7 @@ Have these ready. You can skip each one and run the script again later:
 - a Gitea token with the `package` scope, for `~/.npmrc`
 - your Affinity Photo 2 licence
 - the Dank Mono files, for the ignored `fonts/` folder. It is a paid font, so it is never in Git. Without it, Kitty and
-  Zed use JetBrainsMono Nerd Font
+  Zed use JetBrainsMono Nerd Font.
   The installed copy is marked as monospaced, because Kitty skips it otherwise; your file is not changed.
 - FileVault turned on first, if you want the disk volume that Nix gets to be encrypted
 
