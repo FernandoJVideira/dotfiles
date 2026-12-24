@@ -17,6 +17,7 @@ case "$(brain_field source)" in
   startup | resume | "")
     brain_commit
     brain_pull
+    BRAIN_SYNC_NOTE="${BRAIN_SYNC_NOTE:-$(brain_waiting)}"
     brain_push_bg
     if [[ -d $BRAIN_DIR/.git ]] && ! git -C "$BRAIN_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
       BRAIN_SYNC_NOTE="Brain sync is not linked to the server yet on this machine (the first clone failed, usually no SSH access). Tell the user to run ./bootstrap.sh from the dotfiles repo."

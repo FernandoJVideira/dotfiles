@@ -261,6 +261,7 @@ suggestion (`edit`, `merge`, `keep` or `unknown`) and whether it is `certain` or
 | not in INDEX.md | a project that the index does not link to |
 | broken link | a link to no file. In `archive/`, `history/` and `memory/` the suggestion is `keep` |
 | decision record | a decision file with a wrong id or status, or that names a decision which is not there |
+| replaced line is back | a line of `decisions.md` that is also there with "(superseded by …)". The sync keeps the lines of both machines, so the old one can return |
 | no date | a brief, topic, decision, handoff or page of `knowledge/` without one |
 | stale | the brief of an active project after 90 days, an open handoff after 14 |
 | too long | over 4000 bytes for a brief, 5000 for a decision, 6000 for a handoff, 12000 for a topic or knowledge |

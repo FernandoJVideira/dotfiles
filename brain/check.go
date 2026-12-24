@@ -32,6 +32,7 @@ const (
 	indexProblem     = "not in INDEX.md"
 	linkProblem      = "broken link"
 	decisionProblem  = "decision record"
+	revivedProblem   = "replaced line is back"
 	dateProblem      = "no date"
 	staleProblem     = "stale"
 	longProblem      = "too long"
@@ -40,7 +41,7 @@ const (
 )
 
 var problemOrder = []string{
-	secretProblem, unreadable, conflictProblem, identityProblem, indexProblem, linkProblem, decisionProblem, dateProblem,
+	secretProblem, unreadable, conflictProblem, identityProblem, indexProblem, linkProblem, decisionProblem, revivedProblem, dateProblem,
 	staleProblem, longProblem, orphanProblem, duplicateProblem,
 }
 
@@ -137,7 +138,9 @@ func check(vault string, projects []project, now time.Time) []finding {
 	for _, file := range c.files {
 		c.checkFile(file, c.texts[file])
 	}
-	c.checkDuplicates()
+	entries := loadEntries(c.vault, c.projects, "", false, io.Discard)
+	c.checkRevived(entries)
+	c.checkDuplicates(entries)
 	slices.SortStableFunc(c.findings, func(a, b finding) int {
 		return cmp.Or(cmp.Compare(slices.Index(problemOrder, a.Problem), slices.Index(problemOrder, b.Problem)),
 			cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line))
@@ -341,14 +344,40 @@ func (c *checker) mentioned(target record) bool {
 	return false
 }
 
+// checkRevived finds replaced lines that came back. `decisions.md` keeps the lines of both machines, so when one marks a
+// decision as superseded and the other adds a line next to it, the line without the mark is kept as well.
+func (c *checker) checkRevived(entries []entry) {
+	key := func(e entry) string {
+		text := e.path + "|" + e.date
+		for _, line := range e.lines {
+			text += "|" + strings.TrimSpace(supersededBy.ReplaceAllString(line.text, ""))
+		}
+		return text
+	}
+	replaced := map[string]int{}
+	for _, e := range entries {
+		if e.supersededBy != "" && len(e.lines) > 0 {
+			replaced[key(e)] = e.lines[0].number
+		}
+	}
+	for _, e := range entries {
+		if e.status == "superseded" || len(e.lines) == 0 {
+			continue
+		}
+		if line, ok := replaced[key(e)]; ok {
+			c.add(e.path, e.lines[0].number, revivedProblem, fmt.Sprintf("line %d is the same and says it was superseded", line), "certain", "edit")
+		}
+	}
+}
+
 // checkDuplicates compares the words of all current entries. It cannot see that two entries contradict each other.
-func (c *checker) checkDuplicates() {
+func (c *checker) checkDuplicates(entries []entry) {
 	type item struct {
 		entry
 		words map[string]bool
 	}
 	var items []item
-	for _, e := range loadEntries(c.vault, c.projects, "", false, io.Discard) {
+	for _, e := range entries {
 		if e.conflict || e.status == "superseded" || e.kind == "handoff" {
 			continue
 		}

@@ -93,6 +93,8 @@ func TestCheckFinds(t *testing.T) {
 			"projects/alpha/topics/long.md:0|too long|12000", "projects/alpha/topics/long.md:0|nothing links here|"}},
 		{"duplicates", "projects/beta/decisions.md", "- 2026-01-01 | " + entry + "\n- 2026-01-02 | something else entirely about colours, fonts, spacing and borders\n- 2026-01-03 | " + entry + " again\n",
 			[]string{"projects/beta/decisions.md:3|likely duplicate|projects/beta/decisions.md:1"}},
+		{"a replaced line that is back", "projects/beta/decisions.md", "- 2026-01-01 | use XML (superseded by 2026-01-03)\n- 2026-01-03 | use CSV\n- 2026-01-01 | use XML\n",
+			[]string{"projects/beta/decisions.md:3|replaced line is back|line 1 is the same"}},
 		{"a replaced duplicate", "projects/beta/decisions.md", "- 2026-01-01 | " + entry + " (superseded by beta/x)\n- 2026-01-03 | " + entry + "\n", nil},
 	}
 	for _, tt := range tests {

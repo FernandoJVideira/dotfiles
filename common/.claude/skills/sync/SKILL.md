@@ -29,7 +29,7 @@ echo "status: $status"
 echo "note: ${BRAIN_SYNC_NOTE:-}"
 echo "project: $(brain_resolve "$PWD" | paste -sd, -)"
 echo "changed:"
-git -C "$BRAIN_DIR" diff --name-only "$old" HEAD
+git -C "$BRAIN_DIR" -c core.quotePath=false diff --name-only "$old" HEAD
 rm -f "$BRAIN_DIR/.git/brain-notice"
 SH
 ```

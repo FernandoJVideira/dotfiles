@@ -51,7 +51,7 @@ Sync happens in the background while you work, as well as at the session boundar
   the background. It prints nothing, so it costs no tokens, and a tool call that does not touch the
   vault costs it a few milliseconds.
 - **Each prompt**: a `UserPromptSubmit` hook (`brain-prompt.sh`) checks the server in the background at
-  most every 2 minutes (`BRAIN_FETCH_INTERVAL` seconds to change it), fast-forwards the vault, and
+  most every 2 minutes (`BRAIN_FETCH_INTERVAL` seconds to change it), syncs when either side has something new, and
   tells Claude with one short line only when `INDEX.md`, `knowledge/`, `profile/` or the current project's notes changed.
 - **Force a sync**: the `/sync` skill commits, rebases onto the server and pushes right now, ignoring the
   2-minute throttle. Use it in a session that was open before the hooks were registered (it has no
@@ -65,11 +65,17 @@ Sync happens in the background while you work, as well as at the session boundar
 - **Session end and compaction**: the hook commits the notes and pushes in the background (a
   `SessionEnd` hook only has 1.5 s, and a push can take longer). Start and end are the safety net.
 - **Offline or no SSH**: every step stays quiet and the session uses the local copy. A later sync
-  retries and pushes whatever was missed.
+  retries and pushes whatever was missed. When the server cannot be reached and changes have waited for more than a
+  day, the session start says so, because a key that stopped working looks the same as no network.
+- **Two machines or sessions at once**: the server's notes and yours are merged in a temporary checkout inside
+  `.git`, and the result is put in the vault in one step. That step refuses to touch a note that was written in the
+  meantime; the note is committed and merged first. A machine that goes off halfway leaves the vault as it was. If
+  the other machine pushes first, the sync starts over. While you are in the middle of a merge or rebase of your own,
+  or not on a branch, the hooks change nothing, and the next prompt says so, once.
 - **Same lines changed on two machines**: `decisions.md` merges by union, so lines added on
   both sides are all kept. Any other clash is resolved by keeping the version committed later
-  (`updated:` is the fallback, the local one wins a tie) and saving the other as `<name>.conflict-<host>.<ext>`. Nothing is lost and the vault
-  is never left unmerged; Claude folds the conflict file into the page the next time it writes there.
+  (`updated:` is the fallback, the local one wins a tie) and saving the other as `<name>.conflict-<host>.<ext>`, with a number when an earlier copy is
+  still there. Nothing is lost and the vault is never left unmerged; Claude folds the conflict file into the page the next time it writes there.
 - **Claude Code's auto-memory**: each project's own memory lives in `memory/` inside its project
   folder in the vault, and `~/.claude/projects/<dir>/memory` (where `<dir>` is the path with every
   non-alphanumeric character as `-`) is a symlink to it, made at the first session start in a folder
