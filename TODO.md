@@ -293,7 +293,8 @@ A small command run when needed: no server, no background process, no vector dat
 - [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
   `common/.agents/AGENTS.md` changes from "say what you saved" to asking first (02, 7.1).
   The Linux installers build the command, as Nix does on the Mac (02, 12).
-  Built and tested. Still to check: a session on the Mac after a switch **(ask)**, and a whole run of the Linux installer
+  Built, and checked on the Mac. Still to check: the rules that let a session read the notes, after a switch **(ask)**, and
+  a whole run of the Linux installer
 
 **Finished when** 02, section 12 passes on both machines, and work continues normally when the Brain is missing.
 

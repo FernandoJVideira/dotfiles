@@ -112,6 +112,9 @@ Two limits. Whether a task needs the notes is Claude's judgement, from its instr
 forces the lookup. And the `ask` rule covers `brain save` only: that Claude does not edit files in `~/Brain` directly is
 an instruction, not a lock. A rule for those edits would also stop Claude Code's own auto-memory at every write.
 
+Reading does not ask: the `allow` rules in the same file let every session read all of `~/Brain`, the notes of other
+projects too, and run `brain find` and `brain project`. A vault that `BRAIN_DIR` puts elsewhere needs a `Read` rule of its own.
+
 ### How a folder finds its project
 
 `brain project` compares the folder's `origin` remote, normalised to lowercase `host/owner/repo` (scp-like,
@@ -155,7 +158,7 @@ contradictions. It lists what it would change and asks.
 | Prompt hook | nothing unless notes changed, then under 400 bytes | `brain-prompt.sh`: one line naming the changed notes (`INDEX.md`, `knowledge/`, `profile/`, the current project's) |
 | `coordinator` skill | about 2k tokens | was 6.4k: the workflow and prompt templates now load only on "implement" |
 | Skill listing | names plus descriptions | `common/.claude/skill-overrides.json` lists overlapping third-party skills by name only; `humanizer` is invoked by hand |
-| Built-in tools and connectors | about 18k tokens saved | `common/.claude/startup-settings.json` turns off Artifact (about 13k) and the claude.ai connectors (about 5k), and compacts conversations at 200k tokens. It also holds the question before `brain save`. Never deny `ToolSearch`: every deferred tool would then load at once |
+| Built-in tools and connectors | about 18k tokens saved | `common/.claude/startup-settings.json` turns off Artifact (about 13k) and the claude.ai connectors (about 5k), and compacts conversations at 200k tokens. It also holds the permission rules for the Brain. Never deny `ToolSearch`: every deferred tool would then load at once |
 | Plugin skills | per plugin | not affected by `skillOverrides`: turn plugins you don't use for coding off in `/plugin`, and the claude.ai ones in its settings |
 
 Measure with `claude -p "ok" --output-format json` (the `usage` block); `/context` reads low. `/skill-doctor` and
