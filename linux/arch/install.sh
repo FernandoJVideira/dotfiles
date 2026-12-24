@@ -57,6 +57,7 @@ if ! is_apps_profile; then
     log "Running the Skein installer..."
     # The dotfiles installer finishes the setup, so Skein must not reboot the machine mid-run.
     export SKEIN_NO_REBOOT=1
+    export SKEIN_AI=on # Claude is the default agent below, so do not ask
     bash "$SKEIN_DIR/install.sh" || log "WARNING: the Skein installer ended with an error - check ~/skein-install.log."
   fi
   # config, state and cache directories, and the old user units (before the dotfiles are linked into them)
