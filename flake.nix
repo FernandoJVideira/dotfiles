@@ -17,6 +17,11 @@
     };
     # Homebrew itself, at the version nix-homebrew was tested with.
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+    # Skein, only as source code: `skein-core` is built from its core/ folder.
+    skein = {
+      url = "github:FernandoJVideira/skein";
+      flake = false;
+    };
   };
 
   # What this flake provides. Only `darwin-rebuild switch` changes the system.
@@ -27,6 +32,7 @@
       nix-darwin,
       home-manager,
       nix-homebrew,
+      skein,
       ...
     }:
     let
@@ -44,10 +50,11 @@
           ./nix/mac.nix
           ./nix/hosts/mac.nix
           {
-            # An overlay replaces packages inside `pkgs`. The stable release's versions of these are old.
+            # An overlay replaces or adds packages inside `pkgs`. The stable release's versions of the first two are old.
             nixpkgs.overlays = [
               (final: prev: {
                 inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) mole-cleaner proton-pass-cli;
+                skein-core = final.callPackage "${skein}/core/package.nix" { };
               })
             ];
           }
@@ -60,9 +67,10 @@
         ];
       };
 
-      # `nix build .#brain`: the `brain` command alone, on either system.
+      # `nix build .#brain`: the `brain` command alone, on either system. `.#skein-core` is the same for `skein-core`.
       packages = forEachSystem (pkgs: {
         brain = pkgs.callPackage ./nix/brain.nix { };
+        skein-core = pkgs.callPackage "${skein}/core/package.nix" { };
       });
 
       # `nix develop`: a temporary shell with these tools; `exit` leaves it.

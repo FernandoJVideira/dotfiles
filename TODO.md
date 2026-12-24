@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 6.5.** 4.5 and the last check of 5.10 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 6.10.** 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -312,7 +312,9 @@ A library with an on-demand command, never a background process. **D0** means on
 - [x] 6.4 D0: start one agent directly, with only the notes it needs (01, 8.1 and 11)
   - [x] Pass on short extracts with path and date, never whole notes, and drop those that match one word of a longer task
 - [ ] 6.5 Claude Code as the first adapter; plain Claude stays the default (03, 4 to 7)
-  - [ ] Skein's installers and updater build `skein-core`, and on the Mac dotfiles takes it from Skein through Nix
+  - [x] On the Mac, dotfiles takes `skein-core` from Skein through Nix
+  - [ ] Skein's installers and updater build `skein-core`. Built, and the build is checked on Fedora in a container.
+    Still to check: a build on Arch, and a whole install and update, together with 4.5
 - [ ] 6.10 `brain find` works for tasks written as whole sentences, tried on real notes. Today a note must have half of the
   task's words, so long tasks find nothing (02, 9)
 - [ ] 6.6 The Core never loosens an agent's permission questions; credentials never reach logs (01, 15)

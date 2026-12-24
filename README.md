@@ -62,7 +62,7 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 | `nix/desktop.nix` | sketchybar and the window borders, both as background services, and the fonts |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
 
-There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`.
+There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. It also installs two commands: `brain`, for the notes, and [`skein-core`](https://github.com/FernandoJVideira/skein/tree/master/core), built from the Skein repository, which starts Claude Code with the notes that match a task. Plain `claude` works as before.
 
 ### Switching themes
 

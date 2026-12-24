@@ -84,8 +84,11 @@ in
     pkgs.libwebp # cwebp, the WebP encoder
     (pkgs.callPackage ./laravel-cli.nix { }) # `laravel`
   ]
-  # The `brain` command, for the notes vault that comes with the AI integration.
-  ++ lib.optional skein.ai.enable (pkgs.callPackage ./brain.nix { })
+  # The AI integration: the `brain` command for the notes vault, and `skein-core`, which starts agents with matching notes.
+  ++ lib.optionals skein.ai.enable [
+    (pkgs.callPackage ./brain.nix { })
+    pkgs.skein-core # built from the Skein repository (flake.nix)
+  ]
   # Agent apps. T3 Code is a Homebrew app (homebrew.nix).
   ++ lib.optional (lib.elem "claude-code" skein.ai.clients) claude-code
   ++ lib.optional (lib.elem "herdr" skein.ai.clients) pkgs.herdr

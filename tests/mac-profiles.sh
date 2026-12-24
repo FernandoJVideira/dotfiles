@@ -49,13 +49,13 @@ for ai in false true; do
 done
 agent_files=(.agents/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .claude/skills/teacher/SKILL.md .claude/skills/brain/SKILL.md)
 list="$(names hybrid false "")"
-check "hybrid, AI off" "$list" lacks brain gopls "${agent_files[@]}"
+check "hybrid, AI off" "$list" lacks brain skein-core gopls "${agent_files[@]}"
 check "hybrid, AI off" "$list" has .zshenv .config/zed/keymap.json .local/bin/zed-settings-save
 check "hybrid, AI off" "$list" lacks .config/zed/settings.json
 list="$(names hybrid true "")"
-check "hybrid, AI on" "$list" has brain gopls "${agent_files[@]}"
+check "hybrid, AI on" "$list" has brain skein-core gopls "${agent_files[@]}"
 check "hybrid, AI on" "$list" lacks .claude/skills/teacher/evals/vue-vfor-syntax/prompt.md
-check "minimal, AI on" "$(names minimal true "")" has "${agent_files[@]}"
+check "minimal, AI on" "$(names minimal true "")" has brain skein-core "${agent_files[@]}"
 check "agent apps stay with AI off" "$(names minimal false '"claude-code" "herdr" "t3-code"')" has claude-code herdr t3-code
 
 # Homebrew itself: a Mac's own one is only replaced when that is asked for
