@@ -251,7 +251,7 @@ Skein had one branch per distribution, `nobara` and `arch`, and NixOS would have
 - [ ] 4.12 Drop Nobara. The targets are Fedora and Arch, with CachyOS as Arch (Product, 7.2)
   - [x] In this repository: its folders are gone and `bootstrap.sh` refuses it
   - [ ] In Skein: the exceptions for it in the Fedora adapter, KDE's removal and KWallet go, and the installer refuses it. Its old branch stays until 4.5
-  - [ ] CachyOS loads the Arch adapter and its package names exist there
+  - [x] CachyOS loads the Arch adapter, and its package names exist there. Checked in a container
 - [ ] 4.5 Test Fedora and Arch, CachyOS included, from the main branch **(Linux)**, then retire the old branches **(ask)**
   - [ ] A whole install on each. Containers only ran it with stand-ins for the package manager
   - [ ] Plain Fedora now gets Skein's login screen, which it never had: log in through it, with SELinux on
