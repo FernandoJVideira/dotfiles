@@ -34,7 +34,7 @@ cat >"$settings" <<'J'
       { "hooks": [{ "type": "command", "command": "bash herdr-agent-state.sh" }] }
     ]
   },
-  "permissions": { "allow": ["Bash(ls)"], "deny": ["WebFetch"] },
+  "permissions": { "allow": ["Bash(ls)"], "deny": ["WebFetch"], "ask": ["Bash(git push *)"] },
   "skillOverrides": { "mine": "off" },
   "enabledPlugins": { "mine@somewhere": true }
 }
@@ -43,6 +43,7 @@ before="$(get . | jq -S .)"
 run on
 same "on: the Brain and the user's hook" 2 "$(get '.hooks.SessionStart | length')"
 same "on: denied tools are added to the user's" '["WebFetch","ScheduleWakeup"]' "$(get .permissions.deny)"
+same "on: a question before brain save, added to the user's" '["Bash(git push *)","Bash(brain save *)"]' "$(get .permissions.ask)"
 same "on: startup settings" 200000 "$(get .autoCompactWindow)"
 same "on: skill overrides" '"name-only"' "$(get .skillOverrides.docx)"
 cp -p "$settings" "$HOME/first"

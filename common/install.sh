@@ -14,6 +14,7 @@ source "$SCRIPT_DIR/../lib/miniconda.sh"
 source "$SCRIPT_DIR/../lib/spicetify.sh"
 source "$SCRIPT_DIR/../lib/herdr.sh"
 source "$SCRIPT_DIR/../lib/draft.sh"
+source "$SCRIPT_DIR/../lib/brain.sh"
 source "$SCRIPT_DIR/../lib/mise.sh"
 source "$SCRIPT_DIR/../lib/secrets.sh"
 source "$SCRIPT_DIR/../lib/claude.sh"
@@ -43,6 +44,9 @@ check_deploy_agent
 # Dev tools (Go, Node, Java, .NET, Neovim, Herdr, Claude Code...) from the mise list just linked
 # above. Before the Herdr steps below, which need herdr on the PATH. Non-fatal.
 install_mise_tools || log "WARNING: the mise dev tools weren't all installed (see above) - rerun ./bootstrap.sh to retry."
+
+# The `brain` command, built with the Go that mise just installed. The hooks below use it. Non-fatal.
+install_brain || log "WARNING: the brain command wasn't built (see above) - rerun ./bootstrap.sh to retry."
 
 # Claude Code's memory: the Brain vault, and the hooks that load a project's notes at session start
 # and log what git saw at the end (the scripts were just linked into ~/.claude/hooks). Non-fatal.

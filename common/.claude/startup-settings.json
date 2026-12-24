@@ -5,6 +5,9 @@
   "permissions": {
     "deny": [
       "ScheduleWakeup"
+    ],
+    "ask": [
+      "Bash(brain save *)"
     ]
   },
   "enabledPlugins": {

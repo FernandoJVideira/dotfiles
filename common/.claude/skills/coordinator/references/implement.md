@@ -8,10 +8,10 @@ discussing, none of it applies and none of it should be loaded.
 **Project Map and memory.** Step 1 below builds the Project Map. If the project's
 `topics/project-map.md` (linked from its `brief.md`) already has one, reread it and check what moved
 (`git status`, `git log -5`) instead of discovering again; rediscover only when the user points at
-another repo or folder, or when the map no longer matches the files. After discovering, save the map
-to `topics/project-map.md` and link it from the brief (see `memory.md`), so the next session can find
-it. The brief stays short. Plan mode blocks writes, so that save waits until the plan is approved
-(step 2b).
+another repo or folder, or when the map no longer matches the files. After discovering, propose the
+map as `topics/project-map.md`, linked from the brief (the `brain` skill; it needs the user's yes), so
+the next session can find it. The brief stays short. Plan mode blocks writes, so that waits until the
+plan is approved (step 2b).
 
 ## The hierarchy
 

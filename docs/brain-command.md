@@ -1,7 +1,7 @@
 # The `brain` command
 
-**Status: every command works, and nothing uses them yet.** `TODO.md`, phase 5
-tracks the work. Until it is finished, [brain.md](brain.md) describes how the Brain is used. This page is the contract the code is written against; the spec it comes from is
+The Claude hooks and the `brain` skill use it; [brain.md](brain.md) describes how. The Mac gets it from Nix (`nix/brain.nix`),
+and the Linux installers build it into `~/.local/bin` (`lib/brain.sh`). This page is the contract the code is written against; the spec it comes from is
 `skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
 
 `brain` finds, proposes and saves notes in the Brain. It runs, answers and exits: no server, no model, no network, no
@@ -50,7 +50,7 @@ dotfiles (Dotfiles), active
 brief: projects/dotfiles/brief.md, updated 2026-12-20
 ```
 
-A folder is matched as the hooks do it today: its `origin` remote against `remotes` in `project.yml`, or its name against
+A folder is matched by its `origin` remote against `remotes` in `project.yml`, or its name against
 `aliases` when it has no remote. A home folder never matches, and nothing is guessed. `--list` shows every project, archived ones last. A `project.yml` that cannot be read is reported on
 standard error and left out.
 
@@ -129,7 +129,8 @@ saved: /home/you/Brain/projects/shop/decisions.md
 ```
 
 **Every write needs the owner's yes**, for all five kinds. An agent shows the proposal, waits, then runs `save`. The
-command cannot see who approved, so an agent's permission settings must ask for `brain save`.
+command cannot see who approved, so an agent's permission settings must ask for `brain save`. Claude Code's do
+(`common/.claude/startup-settings.json`).
 
 `propose`:
 
