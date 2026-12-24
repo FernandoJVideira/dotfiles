@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 4.1.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.2.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -61,7 +61,7 @@ documents each number them differently.
 - [x] 0.2 Reset the Brain: current notes, stable project names, one brief per project (06, 10)
 - [x] 0.3 The coordinator is optional, and notes are only written deliberately (03, 7)
 - [ ] 0.4 Do the same audit for the agent setup on the Linux machine, then decide per project **(ask)** **(Linux)** (05, 2 and 7)
-- [ ] 0.5 Check the reset in a fresh session: what loads at the start, and that going back works (06, 10, Phase 6)
+- [x] 0.5 Check the reset in a fresh session: what loads at the start, and that going back works (06, 10, Phase 6)
 
 ## Phase 1: the Mac's dotfiles in Home Manager (Roadmap, P3)
 
@@ -232,7 +232,7 @@ and shell work as before.
 
 Skein has one branch per distribution today, `nobara` and `arch`, and an outdated `master`. NixOS would be a third.
 
-- [ ] 4.1 List every difference between the two branches: shared, distribution-specific or accidental
+- [x] 4.1 List every difference between the two branches: shared, distribution-specific or accidental. The list is `docs/skein-branches.md`
 - [ ] 4.2 Add checks that run on every push: shell scripts, QML, and that the shell starts (Product, 7.5)
 - [ ] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
 - [ ] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`. The Arch one still installs Ghostty, whose configuration is gone
@@ -419,4 +419,5 @@ Differences the owner approved.
 | The same, for Zed's `settings.json` | A file of its own, created once from the repository's | Zed saves SSH hosts and usernames in it, and a build copies the checkout to the store |
 | A new Mac asks about the AI integration, off until turned on (08, 3.5) | No questions: it takes the choices in `nix/hosts/mac.nix`, AI on included | The file is the owner's explicit choice. The default in `nix/options.nix` stays off |
 | Intel or Apple silicon, detected | Apple silicon only | Lix no longer supports Intel Macs |
+| Keep a backup from before the reset, to go back to (06, 10) | Only the old notes can come back, from the Brain's Git history. Claude's old settings and local memories cannot | The owner's decision not to keep the backup |
 | Test AMD and NVIDIA | AMD stays untested and is documented as such | No AMD card to test on |
