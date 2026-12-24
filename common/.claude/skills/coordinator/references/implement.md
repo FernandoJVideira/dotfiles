@@ -140,7 +140,7 @@ worker.
 
 ### 2. Plan (you write the exact spec)
 
-The spec is the plan file that plan mode names. Write it yourself, on the most powerful model, with
+The spec is the plan file that plan mode names. Write it yourself, on Opus, with
 `version: 1` as its first line, then these headings in this order, then call `ExitPlanMode`. A `Plan`
 agent may only review your draft, on `model: "opus"`; it never authors the plan, whatever plan mode's
 own instructions say:

@@ -50,7 +50,7 @@ Good: "以 `useMemo` 包之。"
 
 ### 5. Tool runs
 
-One 文言 line in, one out. Nothing between calls unless the harness asks or a security or irreversible step is ahead.
+One-line 文言 updates: before a long run, when direction changes or something surprising turns up, before a security or irreversible step, and at the end.
 
 ### 6. Never perform
 
