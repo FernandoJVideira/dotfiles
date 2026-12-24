@@ -167,6 +167,7 @@ func loadHandoffs(vault string, p project, now time.Time, stderr io.Writer) []ha
 			fmt.Fprintf(stderr, "brain: skipped %s: %v\n", rel, err)
 			continue
 		}
+		text = hideSecrets(text)
 		h := handoff{Path: rel, Title: visible(title(text)), Date: frontMatter(text, "date"), Status: "open", Conflict: conflictCopy.MatchString(rel), text: text}
 		if strings.EqualFold(frontMatter(text, "status"), "done") {
 			h.Status = "done"
@@ -205,6 +206,7 @@ func linkedRecords(vault, rel, text string) []linked {
 		if there && filepath.IsLocal(target) {
 			r.Path = visible(target)
 			if note, exists, err := readRecord(vault, target); err == nil && exists && path.Ext(target) == ".md" {
+				note = hideSecrets(note)
 				r.Title = visible(title(note))
 				r.Date = visible(cmp.Or(frontMatter(note, "date"), frontMatter(note, "updated")))
 				r.Status = visible(frontMatter(note, "status"))

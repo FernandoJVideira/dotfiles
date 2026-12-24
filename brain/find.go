@@ -18,6 +18,10 @@ const (
 	extractRunes = 220
 	// An entry is relevant when it matches this share of the words asked for, rare words counting for more.
 	minCoverage = 0.5
+	// A task written as a whole sentence has many words that no single entry has. So an entry with a smaller share is
+	// relevant too when it matches several words that together weigh this many times the rarest possible word.
+	// Tried on real notes: lower lets in many unrelated entries, higher misses more of the right ones.
+	minEvidence = 1.4
 )
 
 // findAnswer is what `brain find --json` prints.
@@ -147,7 +151,8 @@ func runFind(args []string, stdout, stderr io.Writer) int {
 
 // stopWords say nothing about the subject. Agents tend to pass the question as it was asked.
 var stopWords = strings.Fields(`a about an and are as at be by can did do does for from had has have how i in is it its
-	my of on or our should so that the their there this to use was we were what when where which who why will with you`)
+	my of on or our should so that the their there this to use was we were what when where which who why will with you
+	choose chose chosen decide decided decision explain please reason`)
 
 // searchTerms are the words to look for, each once.
 func searchTerms(args []string) []string {
@@ -269,6 +274,7 @@ func search(entries []entry, terms []string) (results []result, unknown []string
 		all += weights[t]
 	}
 	average := float64(total) / float64(max(len(entries), 1))
+	evidence := minEvidence * math.Log(1+float64(len(entries)))
 
 	for _, m := range matches {
 		got, covered := 0.0, 0.0
@@ -280,7 +286,8 @@ func search(entries []entry, terms []string) (results []result, unknown []string
 				matched = append(matched, terms[t])
 			}
 		}
-		if len(matched) == 0 || covered/all < minCoverage {
+		enough := covered/all >= minCoverage || len(matched) > 1 && covered >= evidence
+		if len(matched) == 0 || !enough {
 			continue
 		}
 		// A long section matches more words by chance.
@@ -294,7 +301,7 @@ func search(entries []entry, terms []string) (results []result, unknown []string
 		line, extract := m.entry.extract(matched)
 		results = append(results, result{
 			Path: m.entry.path, Line: line, Kind: m.entry.kind, In: m.entry.owner, Date: m.entry.date,
-			Status: m.entry.status, SupersededBy: m.entry.supersededBy, Conflict: m.entry.conflict,
+			Status: hideSecrets(m.entry.status), SupersededBy: hideSecrets(m.entry.supersededBy), Conflict: m.entry.conflict,
 			Extract: extract, Matches: matched, score: score,
 		})
 	}
@@ -327,15 +334,24 @@ func (e *entry) extract(terms []string) (line int, text string) {
 		}
 		return n
 	}
-	best := e.lines[0]
+	// Together, because a key has many lines. Only here, because doing it for every note is slow.
+	var all []string
+	for _, l := range e.lines {
+		all = append(all, l.text)
+	}
+	lines := slices.Clone(e.lines)
+	for i, text := range strings.Split(hideSecrets(strings.Join(all, "\n")), "\n") {
+		lines[i].text = text
+	}
+	best := lines[0]
 	bestCount := count(best.text)
-	for _, l := range e.lines[1:] {
+	for _, l := range lines[1:] {
 		if n := count(l.text); n > bestCount || best.text == "" {
 			best, bestCount = l, n
 		}
 	}
 	text = plain(best.text)
-	title := plain(e.heading)
+	title := plain(hideSecrets(e.heading))
 	if len([]rune(title)) > 80 {
 		title = string([]rune(title)[:79]) + "…"
 	}

@@ -77,8 +77,9 @@ Also in: billing (2). Add --all to see them.
 - A result is one entry: a dated bullet, a section of a page, or a decision file. It is never a whole page.
 - At most 5 results and 2 KB. The first line says how many matches there were, so nothing is cut silently.
 - Each result has its path, date, status, a short extract and the words that matched. The reader opens the path for more.
-- An entry matches when it has at least half of the words, rare words counting for more. Other forms of a word count too
-  (`caching` finds `cached`), and words such as `why` and `the` are ignored. The best match comes first.
+- An entry matches when it has at least half of the words, rare words counting for more. For a task written as a whole
+  sentence, two or more words are enough when they are rare enough together. Other forms of a word count too (`caching`
+  finds `cached`), and words such as `why`, `the` and `decided` are ignored. The best match comes first.
 - Words that are in no note at all are named, as in `In no note: kubernetes`. The results then answer only the rest.
 - It searches the current project and `knowledge/`. Other projects are only counted, until `--all` or `--project`. In a
   folder without a project it searches `knowledge/` and counts the rest.
@@ -86,6 +87,9 @@ Also in: billing (2). Add --all to see them.
 - Replaced and rejected decisions come last, and a replaced one names its replacement when the note does.
 - Undated entries, and conflict copies left by the sync, are marked as such.
 - On `skip`, no text of any note is printed.
+- A value that looks like a password, key or token is printed as `[hidden: GitHub token]`, here and in `brain resume`,
+  because agents put this text in their prompts. The file itself still has it, and a password in an unusual form is not
+  recognised, so take it out when `brain check` names it.
 
 With `--json` the answer has `schema_version`, `outcome`, `vault`, `searched`, `total`, `results`, `elsewhere` (the counts
 of other projects), `unknown` (the words in no note) and, when the outcome is `ambiguous`, `projects`. A result has `path`,

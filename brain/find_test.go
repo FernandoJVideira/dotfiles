@@ -68,6 +68,8 @@ func TestFindResults(t *testing.T) {
 		{"code is not a heading", "flush zebra", "alpha/topics/caching.md:13"},
 		{"shared knowledge", "vacuum", "knowledge/postgres.md:1"},
 		{"a question", "Why did we choose a queue for the mails?", "alpha/decisions.md:4"},
+		{"a question with one word of substance", "Please explain the reason we decided on lifetimes", "alpha/topics/caching.md:9"},
+		{"a long task", "Can you look into the office printer on the second floor, a colleague says that its driver crashes every single morning", "alpha/decisions.md:8"},
 		{"a word that no note has", "printer strategy", "alpha/decisions.md:8"},
 	}
 	for _, tt := range tests {
@@ -120,6 +122,14 @@ func TestFindSkipShowsNoNotes(t *testing.T) {
 		t.Errorf("exit %d, got %q, want %q", code, out, want)
 	}
 	if code, out, _ := brain("find", "kubernetes", "ingress"); code != exitNone || out != "skip: nothing relevant in alpha, knowledge\n" {
+		t.Errorf("exit %d, got %q", code, out)
+	}
+	// One word of a long task is not a match, however rare it is.
+	if code, out, _ := brain("find", "Buy a new printer for the office on the second floor before the colleagues complain again"); code != exitNone {
+		t.Errorf("exit %d, got %q", code, out)
+	}
+	// Nor are two words that many entries have.
+	if code, out, _ := brain("find", "Send an invoice and an export to the colleagues on the second floor before Monday morning"); code != exitNone {
 		t.Errorf("exit %d, got %q", code, out)
 	}
 	// One ordinary word out of three is not a match.
