@@ -9,10 +9,23 @@ covers what the settings do, the keys, the Hugo image bind, and how to change th
 Agent and remote, Extensions and Privacy. A new setting belongs under the matching header. The next
 section follows the same order, so you can find a setting here the way you find it in the file.
 
-`common/.config/zed/` holds `settings.json` and `keymap.json`, and the installers symlink each file in it
-into `~/.config/zed`. Edit the files in the repo. Zed reloads settings on save, so most changes show up
-at once. If something does not apply, restart Zed. Both files are JSONC: comments and trailing commas are
-allowed.
+`common/.config/zed/` holds `settings.json` and `keymap.json`. On Linux the installers link both into
+`~/.config/zed`, so edit them in the repo. On the Mac, Home Manager links the keymap, but `settings.json` is a
+file of its own (next section). Zed reloads settings on save, so most changes show up at once. If something does
+not apply, restart Zed. Both files are JSONC: comments and trailing commas are allowed.
+
+### The settings on the Mac
+
+Zed saves SSH connections (hosts and usernames) in `settings.json`. Nix copies every tracked file of the repo to
+`/nix/store`, which every user of the Mac can read, so that file must not be in the repo there.
+
+- A switch creates `~/.config/zed/settings.json` from the repo's version when there is none. It never changes
+  yours after that.
+- Change settings in Zed or in `~/.config/zed/settings.json`. `zed-settings-save` then copies them to the repo
+  without the SSH connections, for you to look at and commit.
+- `./bootstrap.sh --dry-run` says whether the two differ.
+- A change that comes from another machine through Git does not reach this file by itself. Make it here too, before
+  you run `zed-settings-save`, because that replaces the repo's version with yours.
 
 ## What the settings do
 
@@ -73,7 +86,8 @@ Git blame shows inline. The git panel docks on the right, shows files as a tree 
 - The agent panel is 300 px wide. The width is fixed because `agent.flexible` is false. With the default
   `true`, Zed ignores `default_width` and sizes the panel proportionally.
 - The threads sidebar is on the left.
-- SSH connections are machine-local: a git clean filter (`lib/git-filters/zed-strip-ssh`) strips `ssh_connections` before staging.
+- SSH connections are machine-local. On Linux a git clean filter (`lib/git-filters/zed-strip-ssh`) strips
+  `ssh_connections` before staging; on the Mac they are never in the repo.
 - `cli_default_open_behavior` is `existing_window`, so opening a path from the shell uses the open window.
 
 ### Extensions
@@ -148,7 +162,7 @@ or `xclip` (X11).
 ## Changing things
 
 - Add a setting: put it in `settings.json` under the header that matches it, and add a line to the same group
-  here if it matters to a user.
+  here if it matters to a user. On the Mac, edit `~/.config/zed/settings.json` and run `zed-settings-save`.
 - Add an extension: install it from Zed, then add its folder name from the `extensions/installed`
   directory to `auto_install_extensions`. Otherwise it stays on one machine.
 - Change a key: edit `keymap.json`. Each block has a context that decides where its keys apply. Run

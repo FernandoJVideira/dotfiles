@@ -139,7 +139,7 @@ only facts. That means you, every Sonnet worker and every Haiku helper.
 - Lean: invoke the `ponytail` skill while planning, every worker invokes it before writing code, and
   medium and large tasks end with a read-only `ponytail-review` worker (see "Lean slices" and step 5
   in `implement.md`).
-- Frontend slices: invoke the `vue-ui-design` skill while planning them (see "Frontend slices" in
+- Frontend slices: invoke the `vanta` skill while planning them (see "Frontend slices" in
   `implement.md`). `references/nuxt.md`: for Nuxt projects.
 
 ## Guardrails

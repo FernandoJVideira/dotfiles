@@ -4,18 +4,26 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
 
-symlink_dotfiles(){
+# The files of $1 that belong in the home folder, separated by NUL.
+# Extra args: paths relative to $1 whose files are skipped.
+list_dotfiles(){
 
     local dir="$1"
     shift
-    local file
-    local -a excludes=()
     local ex
-    # extra args: paths relative to $dir whose files are skipped
+    local -a excludes=()
     for ex in "$@"; do
         ex="${ex%/}"
         excludes+=(-not -path "$dir/$ex" -not -path "$dir/$ex/*")
     done
+
+    find "$dir" -type f -not -name "install.sh" -not -name "configure-monitors.sh" -not -name ".DS_Store" ${excludes[@]+"${excludes[@]}"} -print0
+}
+
+symlink_dotfiles(){
+
+    local dir="$1"
+    local file
 
     while IFS= read -r -d '' file; do
         local relative_path="${file#"$dir"/}"
@@ -26,21 +34,13 @@ symlink_dotfiles(){
         log "Linking $target -> $file"
 
         ln -sf "$file" "$target"
-    done < <(find "$dir" -type f -not -name "install.sh" -not -name "macos-defaults.sh" -not -name "configure-monitors.sh" -not -name ".DS_Store" ${excludes[@]+"${excludes[@]}"} -print0)
+    done < <(list_dotfiles "$@")
 }
 
 unlink_dotfiles(){
 
     local dir="$1"
-    shift
     local file
-    local -a excludes=()
-    local ex
-    # extra args: paths relative to $dir whose files are skipped
-    for ex in "$@"; do
-        ex="${ex%/}"
-        excludes+=(-not -path "$dir/$ex" -not -path "$dir/$ex/*")
-    done
 
     while IFS= read -r -d '' file; do
         local relative_path="${file#"$dir"/}"
@@ -50,5 +50,5 @@ unlink_dotfiles(){
             log "Unlinking $target (was -> $file)"
             rm -f "$target"
         fi
-    done < <(find "$dir" -type f -not -name "install.sh" -not -name "macos-defaults.sh" -not -name "configure-monitors.sh" -not -name ".DS_Store" ${excludes[@]+"${excludes[@]}"} -print0)
+    done < <(list_dotfiles "$@")
 }

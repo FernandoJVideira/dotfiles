@@ -2,13 +2,13 @@
 # Two secrets this repo can't ship: ~/.npmrc (the Gitea token for the @fernandojvideira npm registry,
 # every OS) and the Proton Pass personal access token the SSH agent logs in with. The token lives in
 # the system keyring: the login keyring on Linux (secret-tool), the login Keychain on macOS (security).
-# Linux's agent unit reads it at every start; on macOS the installer uses it for `pass-cli login --pat`
-# when there is no session, and the web login is the fallback. create_secret_templates writes ~/.npmrc with everything but the token, and only when
-# the file doesn't exist, so a file that is already there is never touched. migrate_pat_file moves a
+# The agent's service reads it when it starts and logs in with it: a systemd unit on Linux, nix/proton-pass.nix on
+# the Mac, where lib/mac-setup.sh asks for it. create_secret_templates writes ~/.npmrc with everything but the
+# token, and only when the file doesn't exist, so a file that is already there is never touched. migrate_pat_file moves a
 # token left in the old ~/.config/proton-pass-cli/pat into the keyring and deletes the file.
 # print_secret_instructions lists what is still missing and says what to do; it only looks for the
 # placeholder text and never reads or prints a token. prompt_for_secrets, called first thing by
-# bootstrap.sh, asks for the tokens up front (hidden input, Enter skips one), so everything after it
+# bootstrap.sh on Linux, asks for the tokens up front (hidden input, Enter skips one), so everything after it
 # runs unattended and the SSH agent is up before the Brain vault is cloned through it.
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
@@ -72,37 +72,6 @@ pat_load() {
 # true when the keyring holds the Proton Pass token
 pat_ready() {
   [[ -n $(pat_load) ]]
-}
-
-# true only when pass-cli can actually use its session (a session file that cannot be decrypted fails here)
-proton_session_ok() {
-  command -v pass-cli >/dev/null || return 1
-  if command -v timeout >/dev/null; then
-    timeout 15 pass-cli info >/dev/null 2>&1
-  else
-    pass-cli info >/dev/null 2>&1
-  fi
-}
-
-# Make sure pass-cli has a working session using the keyring token. 0: the session works; 2: it does
-# not and there is no token (the caller falls back to the web login); 1: it still does not work after
-# the token login (already warned about). A broken local session is cleared first.
-proton_login_pat() {
-  local out
-  proton_session_ok && return 0
-  pat_ready || return 2
-  out="$(pass-cli info 2>&1)" || true
-  if [[ -n $out ]]; then
-    log "The local Proton Pass session is unusable; clearing it before the token login."
-    pass-cli logout --force >/dev/null 2>&1 || true
-  fi
-  log "Logging in to Proton Pass with the token from the ${PAT_STORE_NAME:-$(pat_store_name)}..."
-  pass-cli login --pat "$(pat_load)" >/dev/null || log "WARNING: the Proton Pass token login failed (revoked or expired?) - run: pass-cli login"
-  if proton_session_ok; then
-    return 0
-  fi
-  log "WARNING: the Proton Pass session still does not work after the token login - run: pass-cli info"
-  return 1
 }
 
 # store the token. On macOS it goes to `security` through its interactive mode on stdin, so it never
@@ -203,21 +172,12 @@ print_secret_instructions() {
   ~/.npmrc
     Replace $NPM_PLACEHOLDER with a Gitea token that has the "package" scope
     (git.fernandovideira.com > Settings > Applications > Generate New Token).
-    It lets npm and pnpm install @fernandojvideira/vue-ui-kit.
+    It lets npm and pnpm install @fernandojvideira/vanta.
     Edit it:  ${EDITOR:-nvim} ~/.npmrc
 
 EOF
   fi
-  if [[ $pat_pending == 1 && $(uname -s) == Darwin ]]; then
-    cat <<EOF
-  Proton Pass token (login Keychain)
-    Store a Proton Pass personal access token in the Keychain (security asks for it, hidden, twice).
-    Until you do, the SSH agent depends on a web login (pass-cli login).
-    Store it: security add-generic-password -U -s $PAT_SERVICE -a pat -l 'Proton Pass personal access token' -w
-    Then:     pass-cli login --pat "\$(security find-generic-password -s $PAT_SERVICE -a pat -w)"
-
-EOF
-  elif [[ $pat_pending == 1 ]]; then
+  if [[ $pat_pending == 1 ]]; then
     cat <<EOF
   Proton Pass token (login keyring)
     Store a Proton Pass personal access token in the keyring (it asks for the token on stdin).

@@ -15,6 +15,8 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Homebrew itself, at the version nix-homebrew was tested with.
+    nix-homebrew.url = "github:zhaofengli/nix-homebrew";
   };
 
   # What this flake provides. Only `darwin-rebuild switch` changes the system.
@@ -24,6 +26,7 @@
       nixpkgs-unstable,
       nix-darwin,
       home-manager,
+      nix-homebrew,
       ...
     }:
     let
@@ -39,14 +42,16 @@
       darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
         modules = [
           ./nix/mac.nix
+          ./nix/hosts/mac.nix
           {
-            # An overlay replaces packages inside `pkgs`. The stable release has pass-cli 2.7.
+            # An overlay replaces packages inside `pkgs`. The stable release's versions of these are old.
             nixpkgs.overlays = [
               (final: prev: {
-                inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) proton-pass-cli;
+                inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) mole-cleaner proton-pass-cli;
               })
             ];
           }
+          nix-homebrew.darwinModules.nix-homebrew
           home-manager.darwinModules.home-manager
           {
             home-manager.useGlobalPkgs = true; # one nixpkgs for both

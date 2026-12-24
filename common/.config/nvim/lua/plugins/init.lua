@@ -54,7 +54,7 @@ return {
   },
 
   -- Syntax trees. The installed nvim-treesitter is its rewritten "main" branch: it installs parsers
-  -- with require("nvim-treesitter").install() (building them with the tree-sitter CLI, from mise) and
+  -- with require("nvim-treesitter").install() (building them with the tree-sitter CLI, from mise or Nix) and
   -- no longer turns highlighting on or reads ensure_installed, which NvChad's spec still assumes.
   {
     "nvim-treesitter/nvim-treesitter",

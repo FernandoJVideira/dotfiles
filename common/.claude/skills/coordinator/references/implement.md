@@ -165,7 +165,7 @@ own instructions say:
 Full worker prompts are not in the plan (too long to review); you write them from the approved plan.
 
 **Frontend slices.** Before planning any slice that creates or changes what the user sees (a page,
-a component, a layout, styling), invoke the `vue-ui-design` skill yourself, once per task. It owns
+a component, a layout, styling), invoke the `vanta` skill yourself, once per task. It owns
 every design rule and default; do not restate them in specs. Use it to resolve the style brief
 (precedence: what the user said in this task, then the project's standing brief from the Project
 Map, then the skill's own defaults), to name the surface of each screen (utility or flagship), and
@@ -326,7 +326,7 @@ LEAN: invoke the ponytail skill (level full) before writing code and follow it i
 Where they differ, this spec wins: build everything it lists, and stay inside its files. Its closing
 lines (what you skipped, any risk) go under (4) of your report.
 
-DESIGN (frontend slices only; delete for backend work): invoke the vue-ui-design skill before
+DESIGN (frontend slices only; delete for backend work): invoke the vanta skill before
 writing any markup and follow it; it overrides your own taste. Brief: <the one-line resolved style
 brief>. Surface: <utility | flagship>. Screens: <wireframe or regions and kit components from the
 plan>. Patterns: <the patterns.md section, e.g. "lists and tables", or "none">. Theme and token

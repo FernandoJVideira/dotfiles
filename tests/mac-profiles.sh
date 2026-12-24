@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Tests for the choices in nix/options.nix: every profile with the AI integration off and on. Only evaluates,
+# so nothing is built or installed. Run it on a machine that has Nix: tests/mac-profiles.sh
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+failed=0
+
+# names PROFILE AI CLIENTS: every package, app and linked file of that choice, one per line
+names() {
+  nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply "
+    mac: let
+      c = (mac.extendModules { modules = [ ({ lib, ... }: {
+        skein = lib.mkForce { profile = \"$1\"; ai.enable = $2; ai.clients = [ $3 ]; };
+      }) ]; }).config;
+      user = c.home-manager.users.\${c.system.primaryUser};
+    in
+    # drvPath makes Nix evaluate the whole system, not only these lists
+    builtins.seq c.system.build.toplevel.drvPath (builtins.concatStringsSep \"\n\" (
+      map (p: p.pname or p.name) user.home.packages ++ map (x: x.name) c.homebrew.casks
+      ++ builtins.attrNames user.home.file))" 2>/dev/null
+}
+
+# check LABEL LIST has|lacks NAME...
+check() {
+  local label="$1" list="$2" want="$3" name found
+  shift 3
+  [[ -n $list ]] || { echo "FAIL  $label: does not evaluate"; failed=1; return; }
+  for name in "$@"; do
+    found=lacks
+    printf '%s\n' "$list" | grep -Fxq -- "$name" && found=has
+    [[ $found == "$want" ]] || { echo "FAIL  $label: $found $name"; failed=1; return; }
+  done
+  echo "ok    $label $want $*"
+}
+
+for ai in false true; do
+  list="$(names minimal $ai "")"
+  check "minimal, AI $ai" "$list" has kitty neovim peachlifeab/tap/hyprspace spicetify-cli
+  check "minimal, AI $ai" "$list" lacks go orbstack steam claude-code herdr t3-code gopls
+  list="$(names work-development $ai "")"
+  check "work-development, AI $ai" "$list" has kitty go orbstack
+  check "work-development, AI $ai" "$list" lacks steam claude-code herdr t3-code
+  list="$(names gaming $ai "")"
+  check "gaming, AI $ai" "$list" has kitty steam
+  check "gaming, AI $ai" "$list" lacks go orbstack claude-code herdr t3-code gopls
+  list="$(names hybrid $ai "")"
+  check "hybrid, AI $ai" "$list" has kitty go orbstack steam
+  check "hybrid, AI $ai" "$list" lacks claude-code herdr t3-code
+done
+agent_files=(.agents/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .claude/skills/teacher/SKILL.md)
+list="$(names hybrid false "")"
+check "hybrid, AI off" "$list" lacks gopls "${agent_files[@]}"
+check "hybrid, AI off" "$list" has .zshenv .config/zed/keymap.json .local/bin/zed-settings-save
+check "hybrid, AI off" "$list" lacks .config/zed/settings.json
+list="$(names hybrid true "")"
+check "hybrid, AI on" "$list" has gopls "${agent_files[@]}"
+check "hybrid, AI on" "$list" lacks .claude/skills/teacher/evals/vue-vfor-syntax/prompt.md
+check "minimal, AI on" "$(names minimal true "")" has "${agent_files[@]}"
+check "agent apps stay with AI off" "$(names minimal false '"claude-code" "herdr" "t3-code"')" has claude-code herdr t3-code
+
+# Homebrew itself: a Mac's own one is only replaced when that is asked for
+for takeover in false true; do
+  text="$(nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply "
+    mac: (mac.extendModules { modules = [ ({ lib, ... }: { skein.takeOverHomebrew = lib.mkForce $takeover; }) ]; }).config.system.activationScripts.setup-homebrew.text" 2>/dev/null)"
+  found=false
+  [[ $text != *"keeping the Homebrew"* ]] || found=true
+  if [[ $text == *setup-homebrew* && $found != "$takeover" ]]; then
+    echo "ok    takeOverHomebrew = $takeover"
+  else
+    echo "FAIL  takeOverHomebrew = $takeover"; failed=1
+  fi
+done
+
+[[ -z "$(names nonsense false "")" ]] && echo "ok    an unknown profile is refused" || { echo "FAIL  an unknown profile evaluates"; failed=1; }
+exit "$failed"

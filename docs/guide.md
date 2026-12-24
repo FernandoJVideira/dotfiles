@@ -2,7 +2,7 @@
 
 The README explains how the repo is built. This guide is for living in what it installs: how a working
 day goes, which keys do what, how to change things, and what to check when something looks wrong. The
-deeper references are [herdr.md](herdr.md) (multiplexer), [claude-review.md](claude-review.md)
+deeper references are [mac.md](mac.md) (setting up, updating and recovering the Mac), [herdr.md](herdr.md) (multiplexer), [claude-review.md](claude-review.md)
 (reviewing Claude's edits in Neovim), [skills.md](skills.md) (Claude Code skills),
 [zed.md](zed.md) (Zed settings and keys) and [brain.md](brain.md) (the project memory Claude points to at every session start).
 
@@ -22,8 +22,9 @@ deeper references are [herdr.md](herdr.md) (multiplexer), [claude-review.md](cla
 
 ## Setting up a machine
 
-Clone the repo and run the entry point. It picks the macOS, Arch or Nobara installer by itself, and every
-script is safe to run again.
+Clone the repo and run the entry point. On Linux it picks the Arch or Nobara installer by itself, and every
+script is safe to run again. For the Mac, follow [mac.md](mac.md): it covers a new Mac, changes, updates and
+recovery.
 
 ```bash
 git clone https://github.com/FernandoJVideira/dotfiles.git ~/Developer/Personal/dotfiles
@@ -34,17 +35,18 @@ cd ~/Developer/Personal/dotfiles
 On a first Arch install, the Skein installer ends with a reboot, so run `./bootstrap.sh` once more
 afterwards. The last lines of the output list anything that still needs you:
 
-- `./bootstrap.sh` asks first for the two tokens (hidden input; Enter skips one): a Gitea token with the
-  `package` scope for `~/.npmrc`, and a Proton Pass personal access token for the system keyring (GNOME
-  Keyring through `secret-tool` on Linux, the login Keychain through `security` on macOS). A skipped
-  `~/.npmrc` is created with a `REPLACE_WITH_...` placeholder, and a token already in place is never asked
-  about or touched. On Linux, a token left in the old `~/.config/proton-pass-cli/pat` is moved into the
-  keyring and the file deleted on the next run. Once the Linux keyring holds the token
+- On Linux, `./bootstrap.sh` asks first for the two tokens (hidden input; Enter skips one): a Gitea token with
+  the `package` scope for `~/.npmrc`, and a Proton Pass personal access token for the keyring (GNOME Keyring,
+  through `secret-tool`). A skipped `~/.npmrc` is created with a `REPLACE_WITH_...` placeholder, and a token
+  already in place is never asked about or touched. A token left in the old `~/.config/proton-pass-cli/pat` is
+  moved into the keyring and the file deleted on the next run. Once the keyring holds the token
   (`secret-tool store --label='Proton Pass personal access token' service proton-pass-cli account pat`),
-  run `systemctl --user restart proton-pass-agent.service`. On macOS the installer logs in with that token
-  when `pass-cli info` fails, e.g. no session or one that cannot be decrypted (it runs `pass-cli logout --force` first; `pass-cli login --pat`), and uses the web login (`pass-cli login`)
-  when there is no token either. To store it by hand on macOS:
-  `security add-generic-password -U -s proton-pass-cli -a pat -l 'Proton Pass personal access token' -w`.
+  run `systemctl --user restart proton-pass-agent.service`.
+- On the Mac, `./bootstrap.sh` asks for the Proton Pass token after the switch, when the SSH agent does not
+  answer. It saves it in the login Keychain, and the agent's service logs in with it. When a saved token no
+  longer works, it asks for a new one.
+- The Mac knows the Gitea server's public key from `nix/mac.nix` and refuses a server with another one. When the
+  server gets a new key, change it there and switch.
 - A second Proton Pass agent serves the `Deploy` vault (the vue-ui-kit deploy key) on
   `~/.ssh/proton-deploy-agent.sock`, because `pass-cli ssh-agent` loads one vault per process and the main
   agent has to stay on `SSH` only. A personal access token is granted vaults one by one, so give each
@@ -74,7 +76,7 @@ afterwards. The last lines of the output list anything that still needs you:
 Edit files in the repo, not in your home folder. Every file under `common/`, `macos/` and `linux/<distro>/`
 is symlinked to the same path under `$HOME`, so a change is live as soon as you save it. A file you add
 to the repo only gets its link the next time the installer runs, or when you create it yourself with
-`ln -sf`.
+`ln -sf`. On the Mac it needs `git add` and a switch.
 
 ## A working day
 
@@ -134,7 +136,7 @@ startup. Syntax highlighting, autosuggestions and substring history search are o
 | `sz` | reload `.zshrc` |
 | `c`, `ip`, `myip` | clear, local addresses, public address |
 | `h`, `hs` | `hdev`, `herdr server stop` |
-| `upd` | macOS only: `brew update && brew upgrade` |
+| `upd` | macOS only: fetches updates for Homebrew's apps and Nix, then shows what a switch would change |
 
 Ssh shortcuts to your servers go in `~/.config/zsh/local.zsh` (untracked), and `ssh` itself runs with `TERM=xterm-256color`.
 
@@ -157,13 +159,13 @@ second when something else writes them, which is how Claude's edits appear.
 Go, TypeScript/JavaScript, Vue, HTML and CSS have language servers: completion, hover (`K`), `gd`
 (definition), `<leader>ra` (rename) and diagnostics. The first time you open a file, Mason installs
 what is missing in the background (`gopls`, `vtsls`, `vue-language-server`, the HTML and CSS servers,
-`goimports`, `prettier`); it needs Go and Node, which mise provides. Saving formats the buffer
+`goimports`, `prettier`); it needs Go and Node, which mise (Linux) or Nix (the Mac) provides. Saving formats the buffer
 (goimports and gofmt for Go, prettier for TypeScript, JavaScript, Vue, HTML, CSS, JSON and YAML, stylua for Lua; the language
 server's own formatting for anything else), and `<leader>fm` does it on demand. `:FormatToggle` turns format on save off and on,
 and `:noautocmd w` saves once without it. Typing `<div>` closes the tag, and
 renaming the opening tag renames the closing one (nvim-ts-autotag, in HTML, JSX/TSX and Vue). The
 highlighting and tag handling come from treesitter parsers, which Neovim builds in the background on
-first run with the `tree-sitter` CLI (mise installs it); run `:checkhealth nvim-treesitter` if a
+first run with the `tree-sitter` CLI (from mise or Nix); run `:checkhealth nvim-treesitter` if a
 language has no colors. In a Vue project the `vue_ls` server handles the template and styles and `vtsls`
 the TypeScript, so both are attached to a `.vue` file.
 
@@ -210,7 +212,7 @@ The skills are slash commands. The first two are opt-in modes that stay on for t
 |---|---|
 | `/coordinator` | an Opus coordinator splits the task, sends Sonnet workers to implement it, checks their work and talks design with you before anything is built. `stop coordinator` ends it |
 | `/caveman` | terse replies with every technical fact kept. `stop caveman` ends it |
-| `/vue-ui-design` | builds Vue and Nuxt screens with the UI kit, in a minimal style. The look is set per prompt, for example `style: accent=teal radius=sm density=compact` |
+| `/vanta` | builds Vue and Nuxt screens with the UI kit, in a minimal style. The look is set per prompt, for example `style: accent=teal radius=sm density=compact` |
 | `/humanizer` | rewrites AI-sounding prose, and cuts repeats. Give it a file name to edit that file |
 | `/ponytail` | the smallest change that fully solves the task. `/ponytail lite` or `ultra` changes how hard it pushes; `stop ponytail` ends it |
 | `/ponytail-review` | reviews the uncommitted change (or a branch, PR or files you name), callers included. Numbered findings, changes nothing |
@@ -279,7 +281,8 @@ and a few related files under `linux/<distro>/.config/hypr`. Monitors are set in
 
 ## Dev tools and the draft CLI
 
-mise installs the dev tools on every OS from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`:
+On the Mac, Nix installs the dev tools (`nix/home.nix`), and mise is only there for projects that pin their own
+versions. On Linux, mise installs them from one tracked list, `common/.config/mise/conf.d/dotfiles.toml`:
 Go, Node, pnpm, Java (Temurin 27 and 17), .NET 10, Neovim, gh, just, cloudflared, golang-migrate, Herdr
 and Claude Code. tmux and hugo stay with the system package manager (Nobara takes tmux from mise).
 
@@ -291,7 +294,7 @@ mise upgrade                  # moves everything forward
 ```
 
 A tool every machine should have is one line in `conf.d/dotfiles.toml`. `./bootstrap.sh` only installs what
-is missing, so versions don't move until you run `mise upgrade`. Go is pinned to `1.27.3`.
+is missing, so versions don't move until you run `mise upgrade`. On the Mac it is a line in `nix/home.nix` and a switch. Go is pinned to `1.27.3`.
 
 `draft` scaffolds projects:
 
@@ -305,18 +308,19 @@ draft key             # a new cryptographic key
 draft version
 ```
 
-`./bootstrap.sh` installs the latest release when `draft` is missing or older, so rerunning it updates draft.
-Generated clients use `@fernandojvideira/vue-ui-kit`, which npm and pnpm fetch from the Gitea registry
+`./bootstrap.sh` installs the latest release when `draft` is missing or older, so rerunning it updates draft. On the Mac it only installs a missing one, and `upd` updates it.
+Generated clients use `@fernandojvideira/vanta`, which npm and pnpm fetch from the Gitea registry
 using the token in `~/.npmrc`.
 
 ## Keeping it up to date
 
 | To update | Run |
 |---|---|
-| this repo's config on a machine | `git pull`, then `./bootstrap.sh` |
-| Homebrew packages (macOS) | `upd` |
+| this repo's config on Linux | `git pull`, then `./bootstrap.sh` |
+| this repo's config on the Mac | `git pull`, then `./bootstrap.sh` |
+| apps and tools on the Mac | `upd`, then `./bootstrap.sh`. Commit `flake.lock` when it works ([mac.md](mac.md#updating)) |
 | Skein and the Linux desktop | `skeinctl update` |
-| dev tools | `mise upgrade` |
+| dev tools on Linux | `mise upgrade` |
 | Spotify's theming after a Spotify update | `spicetify-theme-sync --force` |
 
 To change something, edit the file under `common/`, `macos/` or `linux/<distro>/`, commit it, and
@@ -326,21 +330,24 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 
 ## When something looks wrong
 
+For a switch that failed, or going back on the Mac, see [mac.md](mac.md#when-something-goes-wrong).
+
 | Symptom | What to check |
 |---|---|
-| `hdev: command not found` | `~/.local/bin` isn't linked or on the PATH: run `./bootstrap.sh` |
+| `hdev: command not found` | `~/.local/bin` isn't linked or on the PATH: run `./bootstrap.sh` (Linux) or `sudo darwin-rebuild switch --flake .#mac` (the Mac) |
 | `Ctrl+h` does nothing in Herdr | the navigation plugin isn't installed: `herdr plugin list`, then `./bootstrap.sh` |
 | Herdr's colors lag behind a theme switch | resize the window, or `Ctrl+B` then `Shift+R` |
 | the Claude pane is stuck on a startup prompt | click into it and answer it, usually the folder trust question |
 | `/ide` doesn't list Neovim | Neovim has to be running in the same project folder |
 | Caps Lock doesn't switch in a game (Linux) | `capslock-mode status` shows the class and process it sees and the option it wants and has; `Super+Ctrl+F12` forces it meanwhile |
 | no cursor-line tint or bold line number in Neovim | `:lua require('nvchad.utils').reload()` rebuilds the highlight cache |
-| a tool is missing after `./bootstrap.sh` | `mise install` shows which one failed and why |
+| a tool is missing after `./bootstrap.sh` (Linux) | `mise install` shows which one failed and why |
 | Spotify isn't themed | start it once, then `spicetify-theme-sync --force` |
 | Zed lacks an extension | `zed-extensions-check` |
+| a change to Zed's settings is not in the repo (Mac) | `zed-settings-save` |
 | an image won't paste into Claude | use `Ctrl+V`, not `Cmd+V`, with an image on the clipboard |
 | `vue-ui-kit-deploy` is denied, or the installer warns the Deploy agent serves no key | grant the token access to the `Deploy` vault (above), then restart `proton-pass-deploy-agent.service` (Linux) or `launchctl kickstart -k gui/$(id -u)/com.proton.pass.deploy-agent` (macOS) |
-| the Proton Pass agent isn't running | Linux: put the token in the keyring with `secret-tool store --label='Proton Pass personal access token' service proton-pass-cli account pat`, then restart the unit. macOS: `pass-cli login`, or store the token in the Keychain (see above) and run `pass-cli login --pat`, then `launchctl kickstart -k gui/$(id -u)/com.proton.pass.agent` |
+| the Proton Pass agent isn't running | Linux: put the token in the keyring with `secret-tool store --label='Proton Pass personal access token' service proton-pass-cli account pat`, then restart the unit. macOS: run `./bootstrap.sh`, which tries the saved token again and asks for a new one if it does not work; the reason is in `/tmp/proton-agent.error.log` |
 
 ## Where things live
 
@@ -352,7 +359,8 @@ To change something, edit the file under `common/`, `macos/` or `linux/<distro>/
 | `common/.config/herdr`, `common/.local/bin/hdev` | Herdr's base config and the project launcher |
 | `common/.config/mise/conf.d` | the tracked dev tool list |
 | `common/.config/skein` | theme templates and the hooks that run on every theme change |
-| `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vue-ui-design) |
-| `macos/` | Brewfile, Hyprspace, sketchybar, the `theme` command, macOS defaults |
+| `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vanta) |
+| `flake.nix`, `nix/` | what Nix installs and links on the Mac |
+| `macos/` | Hyprspace, sketchybar, the `theme` command |
 | `linux/arch`, `linux/nobara` | distro installers, Hyprland files, systemd units |
 | `linux/common` | what both distros share: the Caps Lock as Super module and its `capslock-mode` script |

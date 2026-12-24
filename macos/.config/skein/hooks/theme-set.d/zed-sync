@@ -1,4 +1,5 @@
 #!/bin/bash
 # Re-render Zed's "Desktop Theme" for the new theme (see
 # common/.local/bin/zed-theme-sync). Zed re-applies it live.
+[[ -f $HOME/.config/zed/desktop-theme.json.tpl ]] || exit 0 # a Mac without Zed
 exec "$HOME/.local/bin/zed-theme-sync"

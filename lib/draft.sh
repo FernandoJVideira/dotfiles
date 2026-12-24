@@ -93,7 +93,8 @@ _draft_fetch_and_install() {
   fi
 
   mkdir -p "$(dirname "$DRAFT_BIN")"
-  install -m 755 "$tmp/draft" "$DRAFT_BIN" || {
+  # beside its place first, so an interrupted copy never looks like a finished one
+  { install -m 755 "$tmp/draft" "$DRAFT_BIN.new" && mv "$DRAFT_BIN.new" "$DRAFT_BIN"; } || {
     log "WARNING: couldn't write $DRAFT_BIN."
     return 1
   }

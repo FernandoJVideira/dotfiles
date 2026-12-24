@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart: sync the vault, then give Claude a short pointer: the vault path and, when this folder matches a
-# project, its brief. Nothing else is loaded. Wired in ~/.claude/settings.json by common/install.sh. Silent when
+# project, its brief. Nothing else is loaded. Wired in ~/.claude/settings.json by lib/claude.sh. Silent when
 # there is no vault or the event is a subagent's.
 set -uo pipefail
 

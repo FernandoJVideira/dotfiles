@@ -1,16 +1,28 @@
 # The Mac itself (nix-darwin): settings that apply to every user of this machine.
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 {
   imports = [
+    ./options.nix
     ./homebrew.nix
     ./desktop.nix
+    ./macos-settings.nix
     ./proton-pass.nix
   ];
 
   nixpkgs.hostPlatform = "aarch64-darwin";
 
   # Packages with a non-free licence are refused unless they are named here.
-  nixpkgs.config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) [ "claude-code" ];
+  nixpkgs.config.allowUnfreePredicate =
+    pkg:
+    lib.elem (lib.getName pkg) [
+      "claude-code"
+      "obsidian"
+    ];
 
   # Which release's defaults to keep. Set once; not a version to bump on updates.
   system.stateVersion = 7;
@@ -28,6 +40,15 @@
     "flakes"
   ];
 
+  # From the store and not from the checkout, because it runs as root.
+  system.activationScripts.postActivation.text = lib.mkAfter ''
+    /bin/bash -c 'source "$1" && shift && services_remove_old "$@"' services ${../lib/services.sh} \
+      "$systemConfig" ${config.system.primaryUser} ${
+        lib.escapeShellArg config.users.users.${config.system.primaryUser}.home
+      } \
+      || echo "warning: could not look for services of earlier systems" >&2
+  '';
+
   # nix-darwin does not read /etc/paths.d, so the folders listed there are declared here.
   # mkAfter puts them last, after the system's own folders.
   environment.systemPath = lib.mkAfter [
@@ -37,7 +58,14 @@
   ];
 
   # Build tools such as Gradle read this to find Java.
-  environment.variables.JAVA_HOME = "${pkgs.temurin-bin-27}";
+  environment.variables = lib.mkIf config.skein.development {
+    JAVA_HOME = "${pkgs.temurin-bin-27}";
+  };
+
+  # The Gitea server's public key, so that a new Mac refuses any other server that answers to its name. It is not
+  # a secret. When the server gets a new key, change it here; until the next switch, ssh refuses to connect.
+  programs.ssh.knownHosts."git.fernandovideira.com".publicKey =
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdIM/8DdqVsQxuQfBYP39f1AaQViNhQMienVSW9BSPs";
 
   programs.zsh = {
     # Goes into /etc/zshenv: tells zsh that its config is in ~/.config/zsh.

@@ -1,0 +1,404 @@
+# To do
+
+Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
+How to keep this list: `AGENTS.md`.
+
+**Next step: 3.1.** 1.15 waits for an update that brings newer Nix versions.
+
+## How to use this list
+
+- Phases are in working order. Do one step at a time, and start a phase only when what it **needs** is done.
+  Phase 12 can run next to the others, and phase 4 next to phases 1 to 3.
+- Before a step, read the spec sections named in brackets. After it, check the result against them, tick it here and
+  move the "Next step" line.
+- The order in the list is the order of work. A step that is added later gets the next free number and is put where
+  it belongs, so a number never changes and need not be in order.
+- A phase is finished when its **finished when** line is true, not when its last step is.
+- Phases 4 onward are outlines. Break a phase into smaller steps when you start it.
+
+`[x]` done and checked · `[ ]` open · **(ask)** changes a running system, disk, boot or other people's view of the
+project, or deletes something: explain the effect and the way back, then wait for approval · **(Linux)** needs the
+Linux machine
+
+**Spec names.** The files are in `skein-agent-architecture-pack/`. **Roadmap** is
+`NIX_LEARNING_AND_MIGRATION_ROADMAP.md`, **Product** is `SKEIN_CROSS_PLATFORM_PRODUCT_SPEC.md`, and a number is the
+document that starts with it. "Roadmap P3" is its Phase 3. The phase numbers below are this list's own: the spec's
+documents each number them differently.
+
+| Phase | Where | Needs |
+|---|---|---|
+| 0. Clean start | Brain, dotfiles | |
+| 1. The Mac's dotfiles in Home Manager | dotfiles | |
+| 2. The macOS bootstrap script | dotfiles | 1 |
+| 3. The rest of the Mac companion | dotfiles | 1; 3.4 and 3.5 need 4 |
+| 4. One Skein | Skein | |
+| 5. The Brain command | Brain, dotfiles | |
+| 6. Skein AI Core, direct work | Skein, dotfiles | 4, 5 |
+| 7. NixOS in a virtual machine | dotfiles | 1, 4 |
+| 8. The four profiles on NixOS | dotfiles | 7 |
+| 9. Hardware and gaming | dotfiles | 8 |
+| 10. The AI experience | Skein, dotfiles | 3, 6, 7 |
+| 11. Delegation between agents | Skein, dotfiles | 6 |
+| 12. Skein's interface | Skein | 4 |
+| 13. The ISO and its installer | skeinos (new) | 8, 9, 10 |
+| 14. Release | all | 2, 13 |
+
+## Rules for every phase
+
+- Three choices stay independent: the profile, the hardware, and AI on or off. AI is off by default. (07, 3.2)
+- Turning AI off never deletes skills, instructions, credentials, agent apps or models. (Product, 6.7.1)
+- Skein keeps working without Nix, and keeps the Omadora and Omarchy license notices.
+- No agent client, MCP server, model or login is set up without consent. No secrets in Git, the Nix store or logs. (00, 10)
+- Kitty stays the default terminal. Homebrew keeps the apps it supports better. (Roadmap, P3)
+- For Nix work, explain what is learned and why, in small steps. Skein's own code needs no lessons. (07, 4 to 6)
+- Report Skein, SkeinOS, the Mac and Nix learning as separate progress. (07, 9)
+
+---
+
+## Phase 0: clean start (06; 02, 4)
+
+- [x] 0.1 Audit the repositories and the agent setup, changing nothing (00, 4)
+- [x] 0.2 Reset the Brain: current notes, stable project names, one brief per project (06, 10)
+- [x] 0.3 The coordinator is optional, and notes are only written deliberately (03, 7)
+- [ ] 0.4 Do the same audit for the agent setup on the Linux machine, then decide per project **(ask)** **(Linux)** (05, 2 and 7)
+- [ ] 0.5 Check the reset in a fresh session: what loads at the start, and that going back works (06, 10, Phase 6)
+
+## Phase 1: the Mac's dotfiles in Home Manager (Roadmap, P3)
+
+Pattern for each tool: add its files to `nix/dotfiles.nix`, run the checks in `AGENTS.md`, look at the dry run, then switch
+**(ask)** and try the tool. Links point into this checkout, and the files stay as they are.
+
+- [x] 1.1 Nix, nix-darwin and Home Manager on this Mac, as the output `mac`
+- [x] 1.2 Git configuration
+- [x] 1.3 Shared command-line tools and development tools
+- [x] 1.4 Kitty, as a package
+- [x] 1.5 Tmux
+- [x] 1.6 Zsh
+- [x] 1.7 Neovim
+- [x] 1.8 Kitty's configuration
+- [x] 1.9 Fonts and shared theme assets. Dank Mono is paid, so an activation script copies it from the ignored `fonts/` folder
+- [x] 1.10 The remaining folders in `common/.config` and `macos/.config`. The folders of Ghostty and lf are deleted
+  - [x] Fastfetch
+  - [x] Hyprspace and SketchyBar
+  - [x] Spicetify, Herdr and Zed. Herdr and Zed only on a Mac that has the app
+- [x] 1.11 `theme` and the other scripts in `.local/bin`, Hammerspoon and `.ssh/config.d`. `macos/Library` was empty and is gone
+- [x] 1.12 The shared `AGENTS.md` and the skills, only when `skein.ai.enable` is on. Never overwrite the user's own files (Roadmap, P8; Product, 6.8)
+- [x] 1.13 Claude's hooks and settings follow `skein.ai.enable` too
+- [x] 1.14 Stop the Bash linking on the Mac. `macos/install.sh` and `macos/Brewfile` are gone, `common/install.sh`
+  is for Linux only, and a switch adds the `Include` to `~/.ssh/config`. What else a new Mac needs is 2.31
+- [ ] 1.15 `upd` updates Homebrew's apps and the Flake, then shows the dry run and leaves the switch to the owner
+  (Roadmap, P1; 08, 3.2). Old comments and docs name Nix. In use; missing: an update that brings newer Nix versions,
+  and the switch to it
+- [x] 1.16 **(ask)** Turn the AI integration off and on again on the Mac: links and hooks go and come back, nothing of the user's changes (Roadmap, P8)
+
+**Finished when** a switch sets up every dotfile, nothing on the Mac is linked by Bash, and themes, terminal, editor
+and shell work as before.
+
+## Phase 2: the macOS bootstrap script (08, 3)
+
+### The half that changes nothing
+
+- [x] 2.1 `--check`, `--dry-run` and `--help` (3.3)
+- [x] 2.2 Preflight: chip, macOS, disk space, network, Nix, nix-darwin, Homebrew, the checkout, app conflicts, secrets (3.4)
+- [x] 2.3 `nix flake check` before the build; a summary of packages, services, files and apps (3.5)
+- [x] 2.4 Profile, AI integration and agent apps as separate Nix options, AI off by default (3.5)
+
+### The half that installs
+
+- [x] 2.5 Keep Zed's local SSH connections out of `/nix/store`: a build copies the unfiltered file (3.6). Zed's
+  `settings.json` is a file of its own on the Mac, and `zed-settings-save` copies it back
+- [x] 2.6 Take the profile, AI and agent apps from `nix/hosts/mac.nix`, on a new Mac too, and show them and where to
+  change them (3.5)
+- [x] 2.7 Install the Command Line Tools when missing (3.2). Apple's real window worked in the virtual Mac
+- [x] 2.8 Clone the repository when missing, and never touch local changes (3.2)
+- [x] 2.9 Install a pinned Lix, checked against a hash stored here (3.2, 3.6). The real installer worked in the
+  virtual Mac
+- [x] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6). The dry run lists them;
+  2.11 is the first to use it, and 2.23 tries it for real
+- [x] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
+  (3.5). Built and tested with small stand-in systems, and real switches worked on this Mac and
+  in the virtual one, where two also failed for real. The real way back worked there in 2.23
+- [x] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
+  the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
+  config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2).
+  It lists what is missing and asks once; Spicetify comes from Nix instead, and `upd` updates `draft`. Built and
+  tested with stand-ins; Nix's Spicetify is active on this Mac; the real downloads
+  worked in the virtual Mac. So did the Brain. Nix's Spicetify patched Spotify on this Mac, so `~/.spicetify` can go
+- [x] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
+  finished, and the next run offers to finish it or go back; a stopped run says what was done and what was not; a
+  second run at the same time stops. Built and tested with stand-in switches that are killed halfway, and
+  with real interruptions in 2.22
+- [x] 2.13 Proton Pass login without the token reaching a log or the store (3.6). The Brain waits for it (2.31). A new
+  Mac also does not know the Gitea server's SSH host key yet, and the Brain's check never asks, so handle that too.
+  The bootstrap asks for the token after the switch and keeps it in the login Keychain, the agent's service logs in
+  with it, and `nix/mac.nix` pins the server's key. Built and tested with a stand-in Keychain and service; the pinned key
+  is active on this Mac. A real first login worked in the virtual Mac, and the Brain came in the same run
+- [x] 2.32 Keep Affinity Photo 2: the owner has a licence for it and does not want version 3. Homebrew has disabled
+  its cask, which would stop the switch on a new Mac. The bootstrap installs it after the switch, from Affinity's
+  server and checked against its hash; when that fails, the rest goes on. Done on this Mac
+
+### Tests, first in a disposable virtual Mac (3.7)
+
+- [x] 2.14 A Mac that already has Nix and nix-darwin: preflight and dry run
+- [x] 2.15 A checkout with local changes
+- [x] 2.16 `--check` and `--dry-run` leave the system unchanged
+- [x] 2.17 Set up the virtual Mac (Tart), and write down how to reset it: `docs/mac-vm.md`
+- [x] 2.19 Install and pin Homebrew itself (nix-homebrew): a Mac without it gets it in the switch, which nix-darwin
+  otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`; 2.33 and 2.34 do that.
+  Hyprspace now has its full name, because Homebrew trusts an app from another source only by that. A real switch in
+  the virtual Mac installed Homebrew from nothing, and the apps with it
+- [x] 2.28 The Mac's own settings in nix-darwin, with the values this Mac has: menu bar, Dock and its apps, icon style, Finder,
+  trackpad and windows, keyboard layout and shortcuts. Moved forward, so that the full run in 2.18 tries them too. Light or dark mode
+  stays out: `theme` controls it (Roadmap, P4; 08, 3.4 to 3.6). Parts:
+  - [x] The settings in `nix/macos-settings.nix`. A switch in the virtual Mac gave it the values of this one, and the
+    owner saw them and tried the shortcuts there
+  - [x] The dry run shows them, and the old values are saved before the first switch, because a rollback keeps the new ones
+  - [x] SketchyBar starts again when it came up before its config was linked, as on every new Mac
+  - [x] The Dock's apps in their order, where only the installed ones are added, and the icon style. A switch in the
+    virtual Mac set both
+  - [x] Search, the browser, comes from Homebrew. Installed in the virtual Mac, and Homebrew took over the copy that was
+    installed by hand on this Mac
+  - [x] Reeder: the bootstrap opens its App Store page when it is missing. Not through Homebrew, because without a
+    login to the App Store the switch would hang, and with it every other App Store app has to be listed too
+  - [x] The switch on this Mac **(ask)**
+- [x] 2.18 A clean Mac without Nix, from nothing to finished. An untouched copy of the virtual Mac finished without help:
+  all Homebrew apps, Affinity Photo 2, links, services, Hyprspace and Hammerspoon started, wallpaper and dark mode, the
+  login to Proton Pass and the Brain. A second run found nothing to change. The copy was set to this branch by hand,
+  because the branch is not merged; a short run from `master` follows after the merge. Until the first logout, which
+  the script asks for, the open session keeps the old keyboard layout. Kitty cannot open there: it needs hardware
+  OpenGL, and a virtual Mac only has the software kind, so Apple's Terminal is used
+- [x] 2.20 Declining the switch changes nothing
+- [x] 2.21 An approved switch, and a second run after it. In the virtual Mac the second run found nothing to change
+- [x] 2.22 An interruption, and the recovery from it. In the virtual Mac real switches were killed, left with Ctrl-C, lost
+  their terminal and lost their power. Each time the next run noticed it, and finishing and going back both worked, also
+  when going back was itself interrupted. Two faults found and fixed. A background service of the newer system kept
+  running after going back, because nix-darwin does not always remove it: `lib/services.sh` does now. And a file of
+  the owner's that a backup had once moved aside was moved again by a later switch
+- [x] 2.23 Backup and rollback, by really using them. In the virtual Mac `darwin-rebuild --rollback`, the commands in
+  `go-back.txt`, those in `restore.txt` and `macos-settings.sh` all did what they say. The old macOS settings were
+  still there after a restart, and the next switch set Nix's again
+- [x] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one. The links, hooks and
+  language servers went and came back. The profile's apps, the Brain and the owner's own skills, settings and hooks stayed
+- [x] 2.25 No credentials in logs, the repository or the store. Checked in the virtual Mac after the real login: no
+  Proton Pass token and no private key in the logs, the home folder's settings, the process list or `/nix/store`
+- [x] 2.26 No doubled Homebrew apps, no unasked background process. On the untouched copy no app is there twice, and
+  Homebrew runs no services. Cloudflare WARP and DisplayLink bring their own background services with the app; the
+  owner wants both
+- [x] 2.33 A virtual Mac with its own Homebrew and the apps: take it over with `skein.takeOverHomebrew`, check that the
+  apps stay, and go back. Done on a used copy that got a normal Homebrew from the official installer, with the same apps
+  as this Mac. All of them stayed both ways, and a second run changed nothing. The printed commands to go back needed
+  `sudo`; fixed. The pinned Homebrew can be older than the one it replaces
+- [x] 2.27 A full run on this Mac **(ask)**. Afterwards the settings, the Dock's apps, the services and the login to Proton
+  Pass were as they should be, and a dry run found nothing left to change
+- [x] 2.34 Take over the Homebrew on this Mac. It now comes from Nix, all its apps stayed, and a dry run found nothing
+  left to change
+
+### Clean up
+
+- [x] 2.29 Remove `macos/macos-defaults.sh`, once 2.28 covers it. Only dark mode is not in Nix: `theme` controls it
+- [x] 2.30 Usage guide, README and `docs/`, with recovery steps (3.7)
+
+**Finished when** one documented command sets up a clean Mac, a second run changes nothing, and every test above passed.
+
+## Phase 3: the rest of the Mac companion (Roadmap, P4; Product, 12)
+
+- [ ] 3.1 Window manager, bar, borders and Hammerspoon: check what each needs at login, keep the tools as they are
+- [ ] 3.2 Check that `hybrid` installs what the Mac needs. What all four profiles contain is decided in 8.1 (Product, 10)
+- [ ] 3.3 Credentials in the Keychain or Proton Pass; list what still sits in a file (Product, 6.7.2)
+- [ ] 3.4 Connect `theme`, the bar and the terminal to Skein's shared themes (Product, 6.6)
+- [ ] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it
+
+**Finished when** the Mac can be rebuilt from this repository and looks and behaves like Skein.
+
+## Phase 4: one Skein (Product, 5.1 and 7; Roadmap, P5)
+
+Skein has one branch per distribution today, `nobara` and `arch`, and an outdated `master`. NixOS would be a third.
+
+- [ ] 4.1 List every difference between the two branches: shared, distribution-specific or accidental
+- [ ] 4.2 Add checks that run on every push: shell scripts, QML, and that the shell starts (Product, 7.5)
+- [ ] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
+- [ ] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`. The Arch one still installs Ghostty, whose configuration is gone
+- [ ] 4.5 Test Nobara and Arch from the main branch **(Linux)**, then retire the old branches **(ask)**
+- [ ] 4.6 Remove what blocks a Nix install: fixed `/usr` paths, `#!/bin/bash`, a writable `~/.local/share/skein`, and updating itself through Git (Product, 7.4)
+- [ ] 4.7 Write generated themes and settings outside the installed files (Product, 7.4)
+- [ ] 4.8 Start agents with their normal permission checks: remove the flags that skip them from `libexec/skein-agent` and the `cx` alias (01, 15)
+- [ ] 4.9 One AI switch, off on a new install. Off hides the Agents page, keybindings and helpers, and stops their background work (Product, 6.7.1)
+- [ ] 4.10 Keep AI on for people who already use it when they update
+- [ ] 4.11 Repair the `diagnose-crash` skill, which is a link into this repository
+
+**Finished when** one branch runs on Nobara and Arch, the checks pass, and Skein works fully with AI off.
+
+## Phase 5: the Brain command (02, 5 to 13)
+
+A small command run when needed: no server, no background process, no vector database. (02, 9 and 14)
+
+- [ ] 5.1 Settle the commands and their output before writing code (02, 9)
+- [ ] 5.2 Find the current project by its stable name, from any folder or machine (02, 4.2)
+- [ ] 5.3 Decide whether notes are needed at all: skip, retrieve, unclear or unavailable (02, 5)
+- [ ] 5.4 Retrieve only what matters, with source, date and status (02, 6)
+- [ ] 5.5 Propose a note, show it, and write it only after a yes (02, 7)
+- [ ] 5.6 Decisions as separate records with an ID and a status (02, 4.4)
+- [ ] 5.7 Hand work over between sessions, and resume it (02, 4.6)
+- [ ] 5.8 A check for broken links, duplicates, stale pages and secrets (02, 12 and 15)
+- [ ] 5.9 Two machines writing at once lose nothing (02, 10)
+- [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10)
+
+**Finished when** 02, section 12 passes on both machines, and work continues normally when the Brain is missing.
+
+## Phase 6: Skein AI Core, direct work (01; 03)
+
+A library with an on-demand command, never a background process. **D0** means one agent works directly.
+
+- [ ] 6.1 Answer the architecture questions first: where the code lives, how it reaches the Brain, and how it avoids repeating what agents already do (00, 6)
+- [ ] 6.2 The shared contracts, versioned, with schemas and tests (01, 7)
+- [ ] 6.3 Describe what each agent can do as yes, no or unknown, never guessed (01, 10)
+- [ ] 6.4 D0: start one agent directly, with only the notes it needs (01, 8.1 and 11)
+- [ ] 6.5 Claude Code as the first adapter; plain Claude stays the default (03, 4 to 7)
+- [ ] 6.6 A child never gets more permissions than its parent; credentials never reach logs (01, 15)
+- [ ] 6.7 Measure usage on the five kinds of task, as the baseline for phase 11 (01, 14; 03, 12)
+- [ ] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6)
+- [ ] 6.9 Run the scenarios that apply: 1 to 5, 9, 10 and 12 (00, 8)
+
+**Finished when** Skein starts Claude through the Core, and simple work costs no more than plain Claude.
+
+## Phase 7: NixOS in a virtual machine (Roadmap, P5)
+
+SkeinOS is for x86_64 and a virtual machine on this Mac is ARM, so the build and tests that count run on the Linux
+machine.
+
+- [ ] 7.1 The smallest NixOS machine that starts: boot, network, sound, one user
+- [ ] 7.2 Rebuild it, break it, and roll it back
+- [ ] 7.3 Reuse the Home Manager modules from phase 1; move Mac-only parts out of the shared ones
+- [ ] 7.4 Package Skein with Nix, using phase 4's NixOS adapter
+- [ ] 7.5 Hyprland and Skein, starting straight into Skein without another desktop **(Linux)**
+- [ ] 7.6 The AI switch as a Nix option: nothing of it installed when off, and working when on without an agent, account or model
+- [ ] 7.7 Themes, settings and updates work although Skein's files are read-only
+
+**Finished when** a minimal Skein desktop is built from the Flake, and a rollback has been done.
+
+## Phase 8: the four profiles on NixOS (Roadmap, P6; Product, 10; 09, 4)
+
+- [ ] 8.1 Agree on what each profile contains, starting from the Linux installers in this repository **(ask)**
+- [ ] 8.2 Separate modules: base, desktop, user, development, gaming, hardware
+- [ ] 8.3 Minimal: a complete Skein desktop without the extra apps
+- [ ] 8.4 Work/Development
+- [ ] 8.5 Gaming, without the development tools
+- [ ] 8.6 Hybrid: both, without listing anything twice
+- [ ] 8.7 Change the profile on an installed system without losing files (Product, 10.5)
+- [ ] 8.8 Test all four with AI off and on, and that "off" contains no AI parts
+
+**Finished when** all eight combinations build and start in a virtual machine.
+
+## Phase 9: hardware and gaming (Roadmap, P7; Product, 9 and 11.3 to 11.5) (Linux)
+
+- [ ] 9.1 Measure first: start time, idle memory and processor use, services, installed size, frame times (Product, 9.2)
+- [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
+- [ ] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
+- [ ] 9.4 AMD and Intel graphics: built and evaluated, documented as untested without the hardware
+- [ ] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
+- [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
+- [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud
+- [ ] 9.8 Controllers, sound, microphone, suspend and resume
+- [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
+
+**Finished when** real games run on the physical machine, and every tuning has a before and an after.
+
+## Phase 10: the AI experience on both systems (Roadmap, P8; Product, 6.7, 6.8 and 7.6)
+
+- [ ] 10.1 List every skill with its origin, license and old and new name. None is dropped without a decision **(ask)**.
+  Decided: next to Anthropic's own, only this repository's skills stay. `vue-ui-design` is now `vanta`, after
+  the kit. `apple-design`, `brand-guide` and `design-taste-frontend` are gone; what `vanta` needed from the
+  first is in its `references/gestures.md`. Missing: the full list, and Linux
+- [ ] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
+- [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins
+- [ ] 10.4 The Agents page on Linux uses the Core
+- [ ] 10.5 The Mac's own place for it, chosen in 3.5, uses the same Core
+- [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
+- [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
+- [ ] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
+- [ ] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
+- [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
+- [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
+- [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
+
+**Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
+
+## Phase 11: delegation between agents (01, 8 and 9; 03, 8 and 9)
+
+- [ ] 11.1 D1: one agent hands a noisy side job to another and gets a short answer back (01, 8.2)
+- [ ] 11.2 Compare D1 with the baseline from 6.7, counting everything it used
+- [ ] 11.3 Decide on D2, several agents with a coordinator: build it only if the numbers say it helps **(ask)** (01, 8.3)
+- [ ] 11.4 If so: D2, budgets, and the coordinator reduced to what the Core does not do (03, 8)
+- [ ] 11.5 Agents without subagents fall back to D0 and say so (00, 8, scenario 8)
+- [ ] 11.6 The cleanup of phase 0 as a command: inspect, ask per project, back up, apply, verify, undo (01, 22; 05)
+- [ ] 11.7 Run the remaining scenarios: 6 to 8, 11 and 13 (00, 8)
+
+**Finished when** 00, section 9 is true, or its D2 parts are recorded below as an approved change.
+
+## Phase 12: Skein's interface (Roadmap, P9; Product, 6)
+
+- [ ] 12.1 Review the whole desktop and list what is redundant, inconsistent or hard to find (Product, 6.3)
+- [ ] 12.2 Search: one place, good order, clear results
+- [ ] 12.3 Merge menus that overlap
+- [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2)
+- [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5)
+- [ ] 12.6 Write the design system down
+- [ ] 12.7 Compare both systems as a whole (Product, 6.6)
+
+**Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
+
+## Phase 13: the ISO and its installer (08, 2; Product, 11; Roadmap, P10; 09, 5)
+
+- [ ] 13.1 Create the `skeinos` repository **(ask)** and move the system modules there; personal settings stay here (Product, 13)
+- [ ] 13.2 Choose the live session's graphics: full drivers or a safe mode, decided by testing (Product, 11.6)
+- [ ] 13.3 An ISO that starts in a virtual machine
+- [ ] 13.4 The installer: scan, profile, hardware, disk and user, AI switch, review, install (see the open questions)
+- [ ] 13.5 The disk step shows exactly what is erased, and does nothing before a yes
+- [ ] 13.6 The result is a readable Nix configuration, checked before it is applied
+- [ ] 13.7 Clear errors and a manual choice when detection fails
+- [ ] 13.8 Tests in a virtual machine: UEFI, encryption, four profiles, AI off and on, no network
+- [ ] 13.9 Tests on real machines **(ask)** **(Linux)**: live session, installed system, graphics
+- [ ] 13.10 Recovery and rollback on an installed system
+- [ ] 13.11 Install size and image size measured; no unused drivers installed
+
+**Finished when** Product, 15 "Universal ISO and installer" is true and someone can answer the questions in 09, 10 with yes.
+
+## Phase 14: release (08, 5; Roadmap, P11)
+
+- [ ] 14.1 Checks on every push in all repositories: format, evaluate, build
+- [ ] 14.2 A tested routine for updating the Flake's inputs
+- [ ] 14.3 Mac script: version, checksum, supported Macs and macOS versions, instructions, update and rollback
+- [ ] 14.4 ISO: version, checksum, supported hardware, instructions, update and recovery
+- [ ] 14.5 License notices complete in both
+- [ ] 14.6 Go through Roadmap, 10 and Product, 15 line by line
+- [ ] 14.7 Publish each one separately **(ask)**. One being done says nothing about the other
+
+The Mac script does not have to wait for the ISO: 14.3 can follow phase 2.
+
+---
+
+## Open questions about the spec
+
+Not decided yet. Ask the owner before the step that needs the answer.
+
+| Question | Recommendation | Needed for |
+|---|---|---|
+| Product 11.2 and Roadmap P10 ask about AI after installing, though the choice belongs in the generated configuration | Ask before the review, so it is shown and installed once | 13.4 |
+| Roadmap P5 wants the AI foundation in the first virtual machine, though P8 builds it | Only the switch and what Skein already has in phase 7, the rest in phase 10 | 7.6 |
+| The spec names GameMode, which conflicts with falcond on Fedora-based systems | Use GameMode on SkeinOS and do not add falcond | 9.7 |
+| The spec wants tests on a physical AMD system, and there is no card | Release with AMD marked untested, or find someone to test it | 14.4 |
+
+## Changes from the spec
+
+Differences the owner approved.
+
+| Spec | What we do | Why |
+|---|---|---|
+| Several phase orders, one per document | The Mac comes before the AI Core, in the order of this list | The documents disagree with each other |
+| The four profiles already exist in this repository | They are new, defined in `nix/options.nix` | The audit found only `skein` and `apps`, on Linux |
+| Back up the Mac before the first Nix changes (Roadmap, 8) | Went ahead without one | The owner's decision. The bootstrap still makes backups |
+| Home Manager deploys the config files | Its links point into this checkout, not at copies in the store | Edits work at once, and `theme` can write its files |
+| The same, for Zed's `settings.json` | A file of its own, created once from the repository's | Zed saves SSH hosts and usernames in it, and a build copies the checkout to the store |
+| A new Mac asks about the AI integration, off until turned on (08, 3.5) | No questions: it takes the choices in `nix/hosts/mac.nix`, AI on included | The file is the owner's explicit choice. The default in `nix/options.nix` stays off |
+| Intel or Apple silicon, detected | Apple silicon only | Lix no longer supports Intel Macs |
+| Test AMD and NVIDIA | AMD stays untested and is documented as such | No AMD card to test on |

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code setup that isn't a plain symlink: the Brain vault skeleton, and the hook entries in
-# ~/.claude/settings.json. The files themselves come from common/.claude (symlinked by symlink_dotfiles).
+# ~/.claude/settings.json. The files themselves come from common/.claude (linked by symlink_dotfiles on
+# Linux, by Home Manager on the Mac).
 
 source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/secrets.sh"
@@ -37,15 +38,20 @@ proton_agent_expected() {
   command -v pass-cli >/dev/null && pass-cli info >/dev/null 2>&1
 }
 
-# the agent (started earlier by the OS installer) needs a few seconds to log in; give it up to 20
+# does the Proton Pass agent answer? It only runs with a working login (ssh-add exits with 2 when nothing answers)
+ssh_agent_answers() {
+  local sock="$HOME/.ssh/proton-pass-agent.sock" rc=0
+  SSH_AUTH_SOCK="$sock" ssh-add -l >/dev/null 2>&1 || rc=$?
+  [[ -S $sock && $rc -ne 2 ]]
+}
+
+# the agent (started earlier by the OS installer) needs a few seconds to log in; give it $1 seconds, 20 by default
 wait_for_ssh_agent() {
-  local sock="$HOME/.ssh/proton-pass-agent.sock" rc
-  for _ in $(seq 10); do
-    SSH_AUTH_SOCK="$sock" ssh-add -l >/dev/null 2>&1; rc=$?
-    [[ -S $sock && $rc -ne 2 ]] && return 0
+  local end=$((SECONDS + ${1:-20}))
+  until ssh_agent_answers; do
+    (( SECONDS < end )) || return 1
     sleep 2
   done
-  return 1
 }
 
 # the default isn't reachable from here, so this is someone else's machine (or the owner's, not logged in
@@ -104,10 +110,13 @@ create_brain_vault() {
 
   # a machine with no vault yet takes the server's copy
   if [[ ! -e $vault/.git && -n $BRAIN_REMOTE ]] && [[ ! -e $vault || -z $(ls -A "$vault" 2>/dev/null) ]]; then
-    if GIT_SSH_COMMAND="$ssh" git clone -q "$BRAIN_REMOTE" "$vault" 2>/dev/null; then
-      log "Cloned the Brain vault from $BRAIN_REMOTE"
+    # beside its place first: a half-made copy would look like notes that were deleted
+    rm -rf "${vault:?}.partial"
+    if GIT_SSH_COMMAND="$ssh" git clone -q "$BRAIN_REMOTE" "$vault.partial" 2>/dev/null; then
+      if [[ -d $vault ]]; then rmdir "$vault"; fi
+      mv "$vault.partial" "$vault" && log "Cloned the Brain vault from $BRAIN_REMOTE"
     else
-      rm -rf "$vault" 2>/dev/null
+      rm -rf "${vault:?}.partial"
     fi
   fi
 
@@ -193,6 +202,12 @@ sync_brain_vault() {
   fi
 }
 
+# Puts the new content in place, unless nothing changed: Claude and Herdr write to this file too.
+save_claude_settings() {
+  local settings="$HOME/.claude/settings.json"
+  if cmp -s "$1" "$settings"; then rm -f "$1"; else mv "$1" "$settings"; fi
+}
+
 # The hooks that give a session its project's memory and log what git saw at the end. Replaces any
 # earlier brain-* entry and leaves every other hook (Herdr's, say) alone. The old file is kept once.
 install_claude_hooks() {
@@ -217,7 +232,7 @@ install_claude_hooks() {
         + [{matcher: "^(Write|Edit|MultiEdit|Bash)$", hooks: [{type: "command", command: $sync, timeout: 5}]}]
     | .hooks.UserPromptSubmit = ((.hooks.UserPromptSubmit // []) | without_brain)
         + [{hooks: [{type: "command", command: $prompt, timeout: 5}]}]' "$settings" >"$tmp" \
-    && mv "$tmp" "$settings" && log "Claude hooks: project memory at session start, git log at session end, notes pushed within seconds of a write, other machines' notes noticed at each prompt."
+    && save_claude_settings "$tmp" && log "Claude hooks: project memory at session start, git log at session end, notes pushed within seconds of a write, other machines' notes noticed at each prompt."
 }
 
 # Skills from other people that overlap or that I don't reach for: listed by name only, so their
@@ -229,7 +244,7 @@ install_skill_overrides() {
   [[ -f $list && -f $settings ]] || return 0
   tmp="$(mktemp)"
   jq --slurpfile new "$list" '.skillOverrides = ((.skillOverrides // {}) + $new[0])' "$settings" >"$tmp" \
-    && mv "$tmp" "$settings" && log "Claude skills: overlapping third-party skills listed by name only."
+    && save_claude_settings "$tmp" && log "Claude skills: overlapping third-party skills listed by name only."
 }
 
 # Settings that keep a new session small (see "What loads every session" in docs/brain.md), merged from
@@ -243,7 +258,50 @@ install_startup_settings() {
     (.permissions.deny // []) as $deny
     | . * $new[0]
     | .permissions.deny = ($deny + ($new[0].permissions.deny - $deny))' "$settings" >"$tmp" \
-    && mv "$tmp" "$settings" && log "Claude startup: Artifact and claude.ai connectors off, conversations compacted at 200k tokens."
+    && save_claude_settings "$tmp" && log "Claude startup: Artifact and claude.ai connectors off, conversations compacted at 200k tokens."
+}
+
+# Takes this repository's part out of ~/.claude/settings.json again: the hooks, the skill overrides and the
+# startup settings. A value changed since then is the user's and stays, and so does every other setting. The
+# hooks are the mark that this repository was here: without them nothing is touched, so a file that only
+# happens to hold the same values is safe.
+remove_claude_settings() {
+  local settings="$HOME/.claude/settings.json" from tmp
+  from="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/common/.claude"
+  [[ -f $settings ]] && grep -qF "$HOME/.claude/hooks/brain-" "$settings" || return 0
+  tmp="$(mktemp)"
+  jq --arg hook "$HOME/.claude/hooks/brain-" --slurpfile skills "$from/skill-overrides.json" --slurpfile startup "$from/startup-settings.json" '
+    # . without what $ours put in it; null when nothing is left
+    def without($ours):
+      if type == "object" and ($ours | type) == "object" then
+        reduce ($ours | keys[]) as $key (.;
+          if has($key) then (.[$key] | without($ours[$key])) as $rest
+            | if $rest == null then del(.[$key]) else .[$key] = $rest end
+          else . end)
+        | if . == {} then null else . end
+      elif type == "array" and ($ours | type) == "array" then . - $ours | if . == [] then null else . end
+      elif . == $ours then null
+      else . end;
+    .hooks |= (map_values(map(.hooks |= map(select((.command // "") | contains($hook) | not)))
+        | map(select(.hooks != []))) | with_entries(select(.value != [])))
+    | if .hooks == {} then del(.hooks) else . end
+    | without($startup[0] + {skillOverrides: $skills[0]}) // {}' "$settings" >"$tmp" \
+    && save_claude_settings "$tmp" && log "Claude: the Brain hooks and this repository's settings are out of $settings."
+}
+
+# claude_integration on|off: what nix/dotfiles.nix runs at every switch on the Mac, following skein.ai.enable.
+claude_integration() {
+  case "$1" in
+    on)
+      # each on its own, so one that fails doesn't stop the others
+      local status=0
+      install_claude_hooks || status=1
+      install_skill_overrides || status=1
+      install_startup_settings || status=1
+      return $status
+      ;;
+    off) remove_claude_settings ;;
+  esac
 }
 
 # RTK (https://github.com/rtk-ai/rtk) shrinks the output of git, go, ls and other commands before Claude
