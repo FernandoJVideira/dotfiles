@@ -89,16 +89,13 @@ Nothing about the distribution explains these. The main branch should have one v
 - `libexec/skein-xwayland-primary` needs `xrandr`, which no package list names. Without it the script does nothing and
   says nothing.
 
-## To decide before 4.3
+## Decided for 4.3
 
-1. **SDDM on Arch.** `arch` can keep SDDM with a Skein theme instead of Skein's own login screen: `default/sddm/skein/Main.qml`,
-   `default/sddm/skein/metadata.desktop`, `default/sddm/skein/theme.conf`, `libexec/skein-sddm-theme`,
-   `libexec/skein-login-theme`, `install/login/session.sh` and a menu entry. Its documentation names a
-   `skeinctl theme login` command, and says that the login theme follows the desktop's; no code for either was found.
-   Recommendation: drop it, so there is one login screen to maintain.
-2. **The Style menu.** Recommendation: `nobara`'s version, with those entries only in Settings.
-3. **Restarting after the install.** Arch and Fedora restart by themselves, Nobara does not. Recommendation: ask
-   everywhere, and let `SKEIN_NO_REBOOT` skip the question.
+1. **SDDM on Arch goes.** Every distribution gets Skein's own login screen, so there is one to maintain. This removes
+   `default/sddm/`, `libexec/skein-sddm-theme`, `libexec/skein-login-theme`, the choice in `install/login/session.sh` and
+   the menu entry.
+2. **The Style menu is `nobara`'s.** Theme, font and background are only in Settings.
+3. **The installer asks before it restarts**, on every distribution. `SKEIN_NO_REBOOT` skips the question and the restart.
 
 ## Checks
 

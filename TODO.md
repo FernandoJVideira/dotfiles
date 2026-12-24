@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 4.3**, after the three decisions in `docs/skein-branches.md`. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.3.** The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -238,6 +238,12 @@ Skein has one branch per distribution today, `nobara` and `arch`, and an outdate
   - [x] They pass on Fedora and Arch in containers, and fail on deliberate mistakes
   - [x] They run on GitHub on both branches, and a deliberate mistake fails there too
 - [ ] 4.3 One main branch with a small adapter per distribution for packages, updates and paths (Product, 7.2)
+  - [ ] Remove the accidental differences, apply the three decisions in `docs/skein-branches.md`, and add what is missing on one side: Chromium's name on Arch, `xrandr`
+  - [ ] Move everything for Fedora and Nobara into `distro/fedora/`, with nothing behaving differently
+  - [ ] Add `distro/arch/` with the same functions
+  - [ ] Join both histories, so `nobara` and `arch` can move forward to the result
+  - [ ] Checks: both adapters have the same functions, every package name exists, and no package manager is named outside `distro/`
+  - [ ] Move `master` to the result **(ask)**. `nobara` and `arch` stay where they are until 4.5
 - [ ] 4.4 Move `theme` and the Linux installers in this repository off the branch name `nobara`. The Arch one still installs Ghostty, whose configuration is gone
 - [ ] 4.5 Test Nobara and Arch from the main branch **(Linux)**, then retire the old branches **(ask)**
 - [ ] 4.6 Remove what blocks a Nix install: fixed `/usr` paths, `#!/bin/bash`, a writable `~/.local/share/skein`, and updating itself through Git (Product, 7.4)
