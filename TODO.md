@@ -4,7 +4,7 @@ Every step from here to the two final products: a macOS bootstrap script and one
 How to keep this list: `AGENTS.md`.
 
 **Next step: 2.27** **(ask)**, the full run on this Mac; it also closes 2.28 and 2.31. After it comes 2.34. 1.15 waits
-for an update that brings newer Nix versions, and 2.17 until its guide is in the repository.
+for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -144,7 +144,7 @@ and shell work as before.
 - [x] 2.14 A Mac that already has Nix and nix-darwin: preflight and dry run
 - [x] 2.15 A checkout with local changes
 - [x] 2.16 `--check` and `--dry-run` leave the system unchanged
-- [ ] 2.17 Set up the virtual Mac (Tart), and write down how to reset it
+- [x] 2.17 Set up the virtual Mac (Tart), and write down how to reset it: `docs/mac-vm.md`
 - [x] 2.19 Install and pin Homebrew itself (nix-homebrew): a Mac without it gets it in the switch, which nix-darwin
   otherwise refuses. One that is already there is only replaced with `skein.takeOverHomebrew`; 2.33 and 2.34 do that.
   Hyprspace now has its full name, because Homebrew trusts an app from another source only by that. A real switch in
