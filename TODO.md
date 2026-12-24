@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 4.12**, then 4.6, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 4.7**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -248,17 +248,23 @@ Skein had one branch per distribution, `nobara` and `arch`, and NixOS would have
   - [x] `theme` uses `master`, and `theme update` moves an older copy there with its wallpapers
   - [x] New Linux installs use `master`. A machine on `nobara` or `arch` stays there until `SKEIN_REF=master` moves it (4.5)
   - [x] Skein never restarts in the middle of these installers, and the Arch one no longer sets up Ghostty or SDDM
-- [ ] 4.12 Drop Nobara. The targets are Fedora and Arch, with CachyOS as Arch (Product, 7.2)
+- [x] 4.12 Drop Nobara. The targets are Fedora and Arch, with CachyOS as Arch (Product, 7.2)
   - [x] In this repository: its folders are gone and `bootstrap.sh` refuses it
-  - [ ] In Skein: the exceptions for it in the Fedora adapter, KDE's removal and KWallet go, and the installer refuses it. Its old branch stays until 4.5
+  - [x] In Skein: the exceptions for it in the Fedora adapter, KDE's removal and KWallet go, and the installer refuses it. Its old branch stays until 4.5
   - [x] CachyOS loads the Arch adapter, and its package names exist there. Checked in a container
 - [ ] 4.5 Test Fedora and Arch, CachyOS included, from the main branch **(Linux)**, then retire the old branches **(ask)**
   - [ ] A whole install on each. Containers only ran it with stand-ins for the package manager
   - [ ] Plain Fedora now gets Skein's login screen, which it never had: log in through it, with SELinux on
   - [ ] The password prompt appears (its service now starts through the adapter), and fingerprint and security key setup work
   - [ ] An update of an existing install of each, moved from its old branch with `SKEIN_REF=master`
-- [ ] 4.6 Remove what blocks a Nix install: fixed `/usr` paths, `#!/bin/bash`, a writable `~/.local/share/skein`, and updating itself through Git (Product, 7.4)
+- [x] 4.6 Remove what blocks a Nix install: fixed `/usr` paths, `#!/bin/bash`, a writable `~/.local/share/skein`, and updating itself through Git (Product, 7.4)
+  - [x] Scripts and services find their programs by name, and shared data through `XDG_DATA_DIRS`. What only NixOS itself can provide is left to 7.4 and 7.5
+  - [x] The shell starts from a read-only copy without Git and leaves it unchanged. `~/.local/share/skein` stays the path: on NixOS it links to the package
+  - [x] A packaged Skein reads its version from a file and leaves updates to the package
+  - [x] The checks pass on Fedora, Arch and CachyOS
 - [ ] 4.7 Write generated themes and settings outside the installed files (Product, 7.4)
+  - [ ] Copies of read-only files must be writable: `skein-theme-set` and `skein-refresh-config` use plain `cp`, so a second theme change would fail
+  - [ ] No setting that is written points into the package's own folder, such as the path of Claude's status line
 - [ ] 4.8 Start agents with their normal permission checks: remove the flags that skip them from `libexec/skein-agent` and the `cx` alias (01, 15)
 - [ ] 4.9 One AI switch, off on a new install. Off hides the Agents page, keybindings and helpers, and stops their background work (Product, 6.7.1)
 - [ ] 4.10 Keep AI on for people who already use it when they update
@@ -308,7 +314,10 @@ machine.
 - [ ] 7.2 Rebuild it, break it, and roll it back
 - [ ] 7.3 Reuse the Home Manager modules from phase 1; move Mac-only parts out of the shared ones
 - [ ] 7.4 Package Skein with Nix, using phase 4's NixOS adapter
+  - [ ] Write that adapter first: `lib/distro.sh` refuses NixOS until it exists, and it can only be tested here
+  - [ ] A new install marks the old migrations as done instead of running them all
 - [ ] 7.5 Hyprland and Skein, starting straight into Skein without another desktop **(Linux)**
+  - [ ] NixOS declares what Skein's installer sets up elsewhere: login screen, boot screen, and the lock screen's PAM rules, which use `system-auth`, a file NixOS lacks
 - [ ] 7.6 The AI switch as a Nix option: nothing of it installed when off, and working when on without an agent, account or model
 - [ ] 7.7 Themes, settings and updates work although Skein's files are read-only
 
