@@ -118,14 +118,22 @@ in
 
   # Dank Mono is a paid font: it is in fonts/, which Git ignores, so Nix cannot see it, and it must not be
   # copied to /nix/store, which every user can read. This runs at each switch and copies it from the checkout.
+  # The copy is marked as monospaced, because Kitty skips it otherwise.
   home.activation.licensedFonts = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     for font in ${lib.escapeShellArg skein.checkout}/fonts/*.ttf ${lib.escapeShellArg skein.checkout}/fonts/*.otf; do
       [[ -f $font ]] || continue
       target="$HOME/Library/Fonts/$(basename "$font")"
-      if ! cmp -s "$font" "$target"; then
-        run mkdir -p "$HOME/Library/Fonts"
-        run install -m 644 "$font" "$target"
+      copy="$(mktemp)"
+      if [[ $(basename "$font") == DankMono* ]]; then
+        ${pkgs.python3}/bin/python3 ${../lib/mark-monospaced.py} "$font" "$copy"
+      else
+        cp "$font" "$copy"
       fi
+      if ! cmp -s "$copy" "$target"; then
+        run mkdir -p "$HOME/Library/Fonts"
+        run install -m 644 "$copy" "$target"
+      fi
+      rm -f "$copy"
     done
     # Kitty would use Menlo for a font that is missing, so then it gets a file that names another one.
     kittyFont="$HOME/.config/kitty/no-dank-mono.conf"

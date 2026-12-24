@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: Dank Mono in 3.4 and what is left of 3.3 (ask), then phase 4.** 1.15 waits for an update that brings newer Nix versions.
+**Next step: the switch for Dank Mono in 3.4 and what is left of 3.3 (ask), then phase 4.** 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -221,8 +221,8 @@ and shell work as before.
   - [x] They already use Skein's palettes, templates and wallpapers. The differences are listed in `docs/mac.md`
   - [ ] Kitty uses JetBrainsMono on a Mac without Dank Mono, not Menlo. `tests/mac-font.sh` covers the
     switch's part, and Kitty resolves the other font with the file it writes. Missing: a switch on a Mac without the font
-  - [ ] Kitty uses Dank Mono on a Mac that has it. It shows Menlo today: the font file is not marked as monospaced, and
-    Kitty skips such fonts on macOS. Setting the mark on a copy worked in a test
+  - [ ] Kitty uses Dank Mono on a Mac that has it. Its file is not marked as monospaced, and Kitty skips such fonts
+    on macOS, so a switch now marks the installed copy. Built and tested; missing: the switch on this Mac **(ask)**
 - [x] 3.5 Choose one small native place for the AI switch and agent list. Look at the tools already here first (Product, 6.7.2). Phase 10 builds it.
   Chosen: a card in Hammerspoon, like the theme picker, opened from the Skein icon's menu in the bar. It runs only while
   open. Turning AI on or off shows the changes in Kitty and asks before the switch. With AI off, only the switch is left
