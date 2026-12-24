@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 5.8**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 5.9**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -288,7 +288,7 @@ A small command run when needed: no server, no background process, no vector dat
 - [x] 5.5 Propose a note, show it, and write it only after a yes (02, 7)
 - [x] 5.6 Decisions as separate records with an ID and a status (02, 4.4)
 - [x] 5.7 Hand work over between sessions, and resume it (02, 4.6)
-- [ ] 5.8 A check for broken links, duplicates, stale pages and secrets (02, 12 and 15)
+- [x] 5.8 A check for broken links, duplicates, stale pages and secrets (02, 12 and 15)
 - [ ] 5.9 Two machines writing at once lose nothing (02, 10)
 - [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
   `common/.agents/AGENTS.md` changes from "say what you saved" to asking first (02, 7.1).
@@ -460,3 +460,4 @@ Differences the owner approved.
 | Triage and retrieval are two operations, and a skip reads no records (02, 9 and 12) | One command, `brain find`. The agent skips by not calling it; a skip from the command returns no text | One call less for each task, and searching the files takes milliseconds |
 | Deleting a project's memory is a supported operation (02, 15.2) | Done by hand, with the owner's approval, not by the `brain` command | Rare, and the most dangerous thing the command could do |
 | A decision can cover several projects (02, 4.4) | Every decision belongs to one project. A choice that several share is a page of `knowledge/`, with a date and no status | One less kind of record |
+| The audit also finds contradictions, facts the code already tells, repeated documentation, records without a source and stale local paths (02, 15) | `brain check` leaves them out. An agent looks for them when asked to review the notes | They need a reader, and local paths differ on each machine |

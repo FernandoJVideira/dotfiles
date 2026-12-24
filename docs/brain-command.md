@@ -1,6 +1,6 @@
 # The `brain` command
 
-**Status: every command works except `check`, which is designed, not built.** `TODO.md`, phase 5
+**Status: every command works, and nothing uses them yet.** `TODO.md`, phase 5
 tracks the work. Until it is finished, [brain.md](brain.md) describes how the Brain is used. This page is the contract the code is written against; the spec it comes from is
 `skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
 
@@ -243,16 +243,33 @@ decision or a lesson worth keeping is proposed as a record of its own.
 $ brain check
 2 problems
 
-projects/skein/brief.md:9  broken link: topics/old-name.md
-  suggestion: edit
-projects/example  not in INDEX.md
-  suggestion: edit
+projects/shop/brief.md:9  broken link: topics/old-name.md
+  suggestion: edit (certain)
+projects/shop/topics/fonts.md  nothing links here
+  suggestion: edit (likely)
 ```
 
-It looks for projects missing from `INDEX.md`, aliases or remotes shared by two projects, broken links, pages nothing links
-to, pages that are too long, briefs not updated for a long time, likely duplicates, decisions without a date or status,
-conflict copies and likely secrets. A secret is reported by its place and never printed. Each finding has its path, the
-evidence and a suggestion. The owner decides.
+It reads the whole Brain, or one project with `--project`, and changes nothing. Each finding has its path, the evidence, a
+suggestion (`edit`, `merge`, `keep` or `unknown`) and whether it is `certain` or `likely`. The owner decides.
+
+| Problem | What is reported |
+|---|---|
+| likely secret | the place and the kind, never the secret. Every text file is searched, `archive/` and `history/` too |
+| not checked | a file that cannot be read or is over 1 MB |
+| conflict copy | a second version that the sync kept |
+| project identity | a folder without a `project.yml`, a project without a brief, an id, remote or alias of two projects |
+| not in INDEX.md | a project that the index does not link to |
+| broken link | a link to no file. In `archive/`, `history/` and `memory/` the suggestion is `keep` |
+| decision record | a decision file with a wrong id or status, or that names a decision which is not there |
+| no date | a brief, topic, decision, handoff or page of `knowledge/` without one |
+| stale | the brief of an active project after 90 days, an open handoff after 14 |
+| too long | over 4000 bytes for a brief, 5000 for a decision, 6000 for a handoff, 12000 for a topic or knowledge |
+| nothing links here | a topic or a page of `knowledge/` that no note links to or names by its path |
+| likely duplicate | two entries that share at least half of their words, replaced ones left out |
+
+The outcome is `clean`, with exit code 0, or a list of problems, with 5. With `--json` the answer has `schema_version`,
+`outcome` (`clean`, `problems` or `unavailable`), `vault` and `findings`. A finding has `path`, `problem`, `evidence`,
+`confidence` and `suggestion`, and `line` when it applies.
 
 ## Differences from the spec
 
@@ -262,4 +279,6 @@ evidence and a suggestion. The owner decides.
 2. **Nothing in the command recognises a new task.** The agent's instructions do, and later Skein AI Core.
 3. **Every decision belongs to a project.** A choice that holds for several projects is a page of `knowledge/`, which has a
    date and no status (02, 4.4).
-4. **Deleting a project's memory (02, 15.2) is not a command.** It stays manual, with the owner's approval of what goes.
+4. **`check` reports only what the files show.** Contradictions, facts that the code already tells, repeated documentation
+   and records without a source need a reader. Local paths are not checked, because each machine has its own (02, 15).
+5. **Deleting a project's memory (02, 15.2) is not a command.** It stays manual, with the owner's approval of what goes.
