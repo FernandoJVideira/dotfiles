@@ -441,11 +441,11 @@ mac_homebrew() {
   fi
 }
 
-# How to get a Homebrew without Nix again.
+# How to get a Homebrew without Nix again. sudo, because root owns files in it.
 mac_unpin_homebrew() {
   local folder="${MAC_BREW%/bin/brew}"
-  echo "  rm $folder/bin/brew $folder/Library/Homebrew $folder/.managed_by_nix_darwin"
-  echo "  rm -r $folder/Library/.homebrew-is-managed-by-nix"
+  echo "  sudo rm $folder/bin/brew $folder/Library/Homebrew $folder/.managed_by_nix_darwin"
+  echo "  sudo rm -r $folder/Library/.homebrew-is-managed-by-nix"
   echo "and then run the installer from https://brew.sh. The apps stay."
 }
 

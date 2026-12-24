@@ -40,6 +40,15 @@
     "flakes"
   ];
 
+  # From the store and not from the checkout, because it runs as root.
+  system.activationScripts.postActivation.text = lib.mkAfter ''
+    /bin/bash -c 'source "$1" && shift && services_remove_old "$@"' services ${../lib/services.sh} \
+      "$systemConfig" ${config.system.primaryUser} ${
+        lib.escapeShellArg config.users.users.${config.system.primaryUser}.home
+      } \
+      || echo "warning: could not look for services of earlier systems" >&2
+  '';
+
   # nix-darwin does not read /etc/paths.d, so the folders listed there are declared here.
   # mkAfter puts them last, after the system's own folders.
   environment.systemPath = lib.mkAfter [

@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 2.22**, an interruption in the virtual Mac; it also closes 2.12, and 2.23 closes 2.11. 2.28 and 2.31 wait
-for this Mac, 1.15 for an update that brings newer Nix versions, and 2.17 until its guide is in the repository.
+**Next step: 2.27** **(ask)**, the full run on this Mac; it also closes 2.28 and 2.31. After it comes 2.34. 1.15 waits
+for an update that brings newer Nix versions, and 2.17 until its guide is in the repository.
 
 ## How to use this list
 
@@ -116,9 +116,9 @@ and shell work as before.
   virtual Mac
 - [x] 2.10 Back up the files that get replaced, and record the running system (3.4, 3.6). The dry run lists them;
   2.11 is the first to use it, and 2.23 tries it for real
-- [ ] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
+- [x] 2.11 Ask, switch, verify, and print the way back. After a failed switch, offer to restore the recorded system
   (3.5). Built and tested with small stand-in systems, and real switches worked on this Mac and
-  in the virtual one, where two also failed for real; a real way back is still to be tried, in 2.23
+  in the virtual one, where two also failed for real. The real way back worked there in 2.23
 - [ ] 2.31 After the switch, set up what needs a download or a person, from the functions in `lib/` that Linux uses too:
   the `~/.npmrc` template, Tmux's plugins, Miniconda, Spicetify, `draft` and the first theme; Herdr's
   config and plugin only with Herdr; the Brain and Claude's two LSP plugins only with the AI integration on (3.2).
@@ -126,10 +126,10 @@ and shell work as before.
   tested with stand-ins; Nix's Spicetify is active on this Mac; the real downloads
   worked in the virtual Mac. So did the Brain. Missing: a first `spicetify-theme-sync --force` on this Mac,
   after which `~/.spicetify` can go
-- [ ] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
+- [x] 2.12 Continue safely after an interruption, and do nothing twice (3.6). A note marks a switch that is not
   finished, and the next run offers to finish it or go back; a stopped run says what was done and what was not; a
-  second run at the same time stops. Built and tested with stand-in switches that are killed halfway; a real
-  interruption is still to be tried, in 2.22
+  second run at the same time stops. Built and tested with stand-in switches that are killed halfway, and
+  with real interruptions in 2.22
 - [x] 2.13 Proton Pass login without the token reaching a log or the store (3.6). The Brain waits for it (2.31). A new
   Mac also does not know the Gitea server's SSH host key yet, and the Brain's check never asks, so handle that too.
   The bootstrap asks for the token after the switch and keeps it in the login Keychain, the agent's service logs in
@@ -158,8 +158,8 @@ and shell work as before.
   - [x] SketchyBar starts again when it came up before its config was linked, as on every new Mac
   - [x] The Dock's apps in their order, where only the installed ones are added, and the icon style. A switch in the
     virtual Mac set both
-  - [ ] Search, the browser, comes from Homebrew. Installed in the virtual Mac. Missing: Homebrew taking over the copy
-    that was installed by hand on this Mac **(ask)**
+  - [x] Search, the browser, comes from Homebrew. Installed in the virtual Mac, and Homebrew took over the copy that was
+    installed by hand on this Mac
   - [x] Reeder: the bootstrap opens its App Store page when it is missing. Not through Homebrew, because without a
     login to the App Store the switch would hang, and with it every other App Store app has to be listed too
   - [ ] The switch on this Mac **(ask)**
@@ -171,17 +171,25 @@ and shell work as before.
   OpenGL, and a virtual Mac only has the software kind, so Apple's Terminal is used
 - [x] 2.20 Declining the switch changes nothing
 - [x] 2.21 An approved switch, and a second run after it. In the virtual Mac the second run found nothing to change
-- [ ] 2.22 An interruption, and the recovery from it. In the virtual Mac two switches failed halfway, and the next run
-  noticed it and continued. Missing: a switch that is stopped from outside, and going back
-- [ ] 2.23 Backup and rollback, by really using them
-- [ ] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one
+- [x] 2.22 An interruption, and the recovery from it. In the virtual Mac real switches were killed, left with Ctrl-C, lost
+  their terminal and lost their power. Each time the next run noticed it, and finishing and going back both worked, also
+  when going back was itself interrupted. Two faults found and fixed. A background service of the newer system kept
+  running after going back, because nix-darwin does not always remove it: `lib/services.sh` does now. And a file of
+  the owner's that a backup had once moved aside was moved again by a later switch
+- [x] 2.23 Backup and rollback, by really using them. In the virtual Mac `darwin-rebuild --rollback`, the commands in
+  `go-back.txt`, those in `restore.txt` and `macos-settings.sh` all did what they say. The old macOS settings were
+  still there after a restart, and the next switch set Nix's again
+- [x] 2.24 AI off and on, on a running system: 1.16 does this on the Mac, here on the virtual one. The links, hooks and
+  language servers went and came back. The profile's apps, the Brain and the owner's own skills, settings and hooks stayed
 - [x] 2.25 No credentials in logs, the repository or the store. Checked in the virtual Mac after the real login: no
   Proton Pass token and no private key in the logs, the home folder's settings, the process list or `/nix/store`
 - [x] 2.26 No doubled Homebrew apps, no unasked background process. On the untouched copy no app is there twice, and
   Homebrew runs no services. Cloudflare WARP and DisplayLink bring their own background services with the app; the
   owner wants both
-- [ ] 2.33 A virtual Mac with its own Homebrew and a few of the apps: take it over with `skein.takeOverHomebrew`, check
-  that the apps stay, and go back
+- [x] 2.33 A virtual Mac with its own Homebrew and the apps: take it over with `skein.takeOverHomebrew`, check that the
+  apps stay, and go back. Done on a used copy that got a normal Homebrew from the official installer, with the same apps
+  as this Mac. All of them stayed both ways, and a second run changed nothing. The printed commands to go back needed
+  `sudo`; fixed. The pinned Homebrew can be older than the one it replaces
 - [ ] 2.27 A full run on this Mac **(ask)**
 - [ ] 2.34 Take over the Homebrew on this Mac. The owner wants this once 2.33 has worked; the owner runs the switch
 

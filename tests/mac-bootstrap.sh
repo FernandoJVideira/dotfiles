@@ -321,10 +321,12 @@ brew_case() { # STATE: what mac_homebrew says
       mac_new="$dir/new"
     fi
     mac_homebrew
+    # root owns files in there, so without sudo rm stops at them
+    ! mac_unpin_homebrew | grep '^  rm' || echo "rm without sudo"
     mac_unpin_homebrew | sed -n 's/^  //p' >"$TMP/unpin.sh"
     sed -i '' "s|$dir|'$dir'|g" "$TMP/unpin.sh"
     # shellcheck disable=SC1091
-    [[ $1 != pinned ]] || (set -e; source "$TMP/unpin.sh"; find "$dir" -name '*rew*' -mindepth 1; echo "unpinned")
+    [[ $1 != pinned ]] || (set -e; sudo() { "$@"; }; source "$TMP/unpin.sh"; find "$dir" -name '*rew*' -mindepth 1; echo "unpinned")
   )
 }
 for state in missing own replace; do expect "Homebrew: $state" "[$state]" "[$(brew_case "$state")]"; done
@@ -774,6 +776,37 @@ expect "and that app does not stay" "apps: ." "$out"
 mkdir -p "$affinity/half/.affinity-photo.partial/old"
 expect "what an interrupted install left is replaced" "apps: Affinity Photo 2.app." "$(affinity_case half good)"
 
+# --- services that a new system no longer has. launchctl is a stand-in, and the folders are here
+(
+  HOME="$TMP/services"
+  # shellcheck disable=SC1091
+  source "$TMP/repo/lib/services.sh"
+  # shellcheck disable=SC2034 # read by lib/services.sh
+  SERVICES_GENERATIONS="$HOME/profiles" SERVICES_SYSTEM="$HOME/mac"
+  launchctl() { echo "launchctl $*"; return 1; } # as for a service that is not running
+  plist() { # FILE LABEL
+    mkdir -p "$(dirname "$1")"
+    printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>Label</key><string>%s</string></dict></plist>\n' "$2" >"$1"
+  }
+  installed="$HOME/Library/LaunchAgents"
+  for place in "$HOME/profiles/system-1-link/user/Library/LaunchAgents" "$installed"; do
+    plist "$place/org.old.plist" org.old
+    plist "$place/org.kept.plist" org.kept
+  done
+  plist "$HOME/profiles/system-1-link/user/Library/LaunchAgents/org.changed.plist" org.changed
+  plist "$installed/org.changed.plist" org.mine
+  plist "$installed/org.other.plist" org.other
+  plist "$HOME/new/user/Library/LaunchAgents/org.kept.plist" org.kept.updated
+  for place in "$HOME/profiles/system-1-link" "$HOME/mac"; do plist "$place/Library/LaunchDaemons/org.daemon.plist" org.daemon; done
+  mkdir -p "$HOME/profiles/system-2-link" # a system without services
+  out="$(set -e; services_remove_old "$HOME/new" "$(id -un)" "$HOME")"
+  expect "a service that only an earlier system had is stopped" "launchctl bootout gui/$(id -u)/org.old" "$out"
+  expect "also one of the whole Mac" "launchctl bootout system/org.daemon" "$out"
+  expect "their files are gone, and the others stay" $'org.changed.plist\norg.kept.plist\norg.other.plist.' "$(find "$installed" "$HOME/mac" -name "*.plist" -exec basename {} \; | sort)."
+  expect "a second time there is nothing to do" "[]" "[$(services_remove_old "$HOME/new" "$(id -un)" "$HOME")]"
+  exit "$failed"
+) || failed=1
+
 # --- the switch: two small systems whose activate scripts work on a folder here. sudo, nix and launchctl are
 # stand-ins, so the Mac itself is never touched.
 switch_case() { # NAME ANSWERS [new Mac], then the settings the case needs in the environment
@@ -867,6 +900,17 @@ expect "after a failure, Enter goes back" "activating old" "$out"
 expect "to the old system, with your file" $'running: old, profile: old\nfile: mine' "$out"
 expect "and it counts as a problem" "1 problem(s)" "$out"
 expect "nothing is left to finish" "note: ." "$out"
+# the file was in the way of that switch; the list in its backup must not count for a later one
+(
+  HOME="$TMP/switch back/home"; MAC_STATE="$HOME/.local/state/dotfiles"
+  rm -f "$HOME/a file"; echo later >"$HOME/a file"
+  mac_backup "" "" >/dev/null && mac_move_aside
+  expect "a file from an earlier backup's list is not moved again" "later" "$(cat "$HOME/a file" 2>&1)"
+  before="$(mac_backups)"
+  mac_backup "" "" >/dev/null
+  expect "and the backup after that is used again" "[$before]" "[$(mac_backups)]"
+  exit "$failed"
+) || failed=1
 out="$(FAIL=1 switch_case stay 'y\nn\n')"
 reject "saying no does not go back" "activating old" "$out"
 expect "and names the way back" "go-back.txt" "$out"

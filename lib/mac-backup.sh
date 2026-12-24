@@ -45,11 +45,12 @@ mac_same_file() {
   fi
 }
 
-# Whether the newest backup already holds the edited files as they are now.
+# Whether the newest backup already holds the edited files as they are now. One that lists files in the way is not
+# used again, because the next switch would then move those files too.
 mac_backup_is_current() {
   local newest file
   newest="$(mac_backups | tail -1)"
-  [[ -n $newest ]] || return 1
+  [[ -n $newest && ! -s $newest/in-the-way ]] || return 1
   while IFS= read -r file; do
     [[ -z $file ]] || cmp -s "$file" "$newest/$(mac_backup_path "$file")" || return 1
   done < <(mac_edited_files)
