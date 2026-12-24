@@ -31,6 +31,12 @@ const usage = `usage: brain <command>
     --project <id>   the project with this id instead
     --json           the answer for programs
 
+  find <words>       whether the notes hold anything relevant, and where
+    --project <id>   search this project instead of the folder's
+    --all            search every project
+    --archive        also search archived projects, history and client memory
+    --json           the answer for programs
+
 The Brain is $BRAIN_DIR, or ~/Brain.
 `
 
@@ -46,6 +52,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "project":
 		return runProject(args[1:], stdout, stderr)
+	case "find":
+		return runFind(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0

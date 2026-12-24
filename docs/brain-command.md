@@ -1,6 +1,6 @@
 # The `brain` command
 
-**Status: `brain project` works; the rest is designed, not built.** `TODO.md`, phase 5 tracks the work. Until it is
+**Status: `brain project` and `brain find` work; the rest is designed, not built.** `TODO.md`, phase 5 tracks the work. Until it is
 finished, [brain.md](brain.md) describes how the Brain is used. This page is the contract the code is written against; the spec it comes from is
 `skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
 
@@ -63,7 +63,7 @@ are relative to the vault.
 
 ```text
 $ brain find invoice export format
-retrieve: 2 of 6 matches in shop
+retrieve: 2 of 2 matches in shop, knowledge
 
 projects/shop/decisions.md:5   decision, 2026-03-10, accepted
   chose CSV for the invoice export over XLSX because the accountant's program only reads…
@@ -75,14 +75,23 @@ projects/shop/topics/exports.md:12  topic, 2026-04-02
 Also in: billing (2). Add --all to see them.
 ```
 
-- A result is one entry: a bullet of a decision list, a section of a page, or a decision file. It is never a whole page.
-- At most 5 results and about 2 KB. The first line says how many matches there were, so nothing is cut silently.
+- A result is one entry: a dated bullet, a section of a page, or a decision file. It is never a whole page.
+- At most 5 results and 2 KB. The first line says how many matches there were, so nothing is cut silently.
 - Each result has its path, date, status, a short extract and the words that matched. The reader opens the path for more.
+- An entry matches when it has at least half of the words, rare words counting for more. Other forms of a word count too
+  (`caching` finds `cached`), and words such as `why` and `the` are ignored. The best match comes first.
+- Words that are in no note at all are named, as in `In no note: kubernetes`. The results then answer only the rest.
 - It searches the current project and `knowledge/`. Other projects are only counted, until `--all` or `--project`. In a
   folder without a project it searches `knowledge/` and counts the rest.
-- `history/`, `archive/` and `memory/` are left out until `--archive`.
-- Replaced and rejected decisions come last, and a replaced one names its replacement.
+- Archived projects, `archive/`, `history/` and `memory/` are left out until `--archive`.
+- Replaced and rejected decisions come last, and a replaced one names its replacement when the note does.
 - Undated entries, and conflict copies left by the sync, are marked as such.
+- On `skip`, no text of any note is printed.
+
+With `--json` the answer has `schema_version`, `outcome`, `vault`, `searched`, `total`, `results`, `elsewhere` (the counts
+of other projects), `unknown` (the words in no note) and, when the outcome is `ambiguous`, `projects`. A result has `path`,
+`line`, `kind`, `in` (the project, `knowledge` or `archive`), `extract` and `matches`, and `date`, `status`, `superseded_by`
+and `conflict` when they apply.
 
 The command keeps no record of earlier calls, so it cannot tell a new task from a follow-up. The agent, or Skein AI Core,
 calls it once for a new task and not again for follow-ups.
@@ -148,8 +157,8 @@ What was decided, why, and what was considered instead.
 The status is `proposed`, `accepted`, `superseded` or `rejected`. A superseded decision also has `superseded_by`. The id is
 the project and the file name, and does not change.
 
-The old `decisions.md` lists stay as they are. `find` reads them line by line and treats an entry as accepted unless it is
-marked. Only new decisions get a file.
+The old `decisions.md` lists stay as they are. `find` reads them line by line and treats an entry as accepted unless it says
+`(superseded by <id>)`. Only new decisions get a file.
 
 ## `brain resume`
 

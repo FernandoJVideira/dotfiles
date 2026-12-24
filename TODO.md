@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 5.3**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 5.5**, since 4.5 needs the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -283,8 +283,8 @@ A small command run when needed: no server, no background process, no vector dat
 
 - [x] 5.1 Settle the commands and their output before writing code: `docs/brain-command.md` (02, 9)
 - [x] 5.2 Find the current project by its stable name, from any folder or machine (02, 4.2)
-- [ ] 5.3 Decide whether notes are needed at all: skip, retrieve, unclear or unavailable (02, 5)
-- [ ] 5.4 Retrieve only what matters, with source, date and status (02, 6)
+- [x] 5.3 Decide whether notes are needed at all: skip, retrieve, unclear or unavailable (02, 5)
+- [x] 5.4 Retrieve only what matters, with source, date and status (02, 6)
 - [ ] 5.5 Propose a note, show it, and write it only after a yes (02, 7)
 - [ ] 5.6 Decisions as separate records with an ID and a status (02, 4.4)
 - [ ] 5.7 Hand work over between sessions, and resume it (02, 4.6)
