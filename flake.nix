@@ -44,6 +44,10 @@
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
+      nixosConfigurations.vm = nixpkgs.lib.nixosSystem {
+        modules = [ ./nix/hosts/vm.nix ];
+      };
+
       # `darwin-rebuild switch --flake .#mac`: the whole Mac, system and home folder together.
       darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
         modules = [
