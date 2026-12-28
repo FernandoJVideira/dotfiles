@@ -51,3 +51,48 @@ sleep 1
 grep hw_ptr /proc/asound/card0/pcm0p/sub0/status
 wait "$player"
 ```
+
+## Roll back a working but incomplete generation
+
+Run this exercise only in the test VM. A switch changes both the running
+system and the default boot entry. Keep the previous generation available
+in the boot menu. Start with Git supplied by the system and the running
+system identical to the system profile.
+
+From the checkout, copy the VM configuration to a temporary directory.
+Remove Git there so a successful build produces an observable failure.
+
+```sh
+before=$(readlink -f /run/current-system)
+profile=/nix/var/nix/profiles/system
+test "$before" = "$(readlink -f "$profile")" && git --version
+trial=$(mktemp -d)
+mkdir -p "$trial/nix/hosts"
+cp flake.nix flake.lock "$trial/"
+sed 's/\[ pkgs.git \]/[ ]/' nix/hosts/vm.nix > "$trial/nix/hosts/vm.nix"
+sudo nixos-rebuild switch --flake "$trial#vm"
+```
+
+Confirm the switch succeeded and the store path changed before rolling
+back. Otherwise a rollback could select an older, unrelated generation.
+
+```sh
+readlink -f /run/current-system
+hash -r
+git --version  # Expected to fail with command not found.
+```
+
+Use the installed rebuild tool. The flag `--no-reexec` avoids rebuilding
+the tool from a legacy configuration that this flake-only VM lacks.
+
+```sh
+sudo nixos-rebuild switch --rollback --no-flake --no-reexec
+test "$(readlink -f /run/current-system)" = "$before"
+test "$(readlink -f "$profile")" = "$before"
+git --version
+sudo bootctl list --no-pager
+```
+
+The previous generation should be the default again. The test generation
+can still appear in the menu. A rollback restores the system configuration
+and leaves files in the home directory alone.
