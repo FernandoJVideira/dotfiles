@@ -1,5 +1,4 @@
-# Config files that Home Manager links into the home folder. They link to this checkout, not to a copy in
-# /nix/store, so an edit in the repository works at once, without a switch.
+# Mac files and activation steps. The shared terminal files live in home-common.nix.
 {
   config,
   osConfig,
@@ -10,36 +9,17 @@
 let
   inherit (osConfig) skein; # this Mac's choices (options.nix)
 
-  # The path is text on purpose: a real Nix path (./../common) would be copied to the store.
-  link = file: config.lib.file.mkOutOfStoreSymlink "${skein.checkout}/${file}";
-
-  # Every file of a folder, each with its own link, so programs can keep other files next to them.
-  # linkFolder "common" ".config/zsh" links common/.config/zsh/* to ~/.config/zsh/*.
-  # A new file needs `git add` and a switch before its link exists.
-  linkFolder =
-    base: folder:
-    let
-      root = ../. + "/${base}";
-      # /nix/store/.../common/.config/zsh/.zshrc -> .config/zsh/.zshrc
-      relative = path: lib.removePrefix "${toString root}/" (toString path);
-      files = map relative (lib.filesystem.listFilesRecursive (root + "/${folder}"));
-    in
-    lib.genAttrs files (file: {
-      source = link "${base}/${file}";
-    });
+  inherit (import ./links.nix {
+    inherit config lib;
+    inherit (skein) checkout;
+  }) link linkFolder;
 in
 {
   # The names are paths in the home folder. mkMerge joins the sets into one.
   home.file = lib.mkMerge [
-    { ".config/tmux/tmux.conf".source = link "common/.config/tmux/tmux.conf"; }
-
-    # Zsh. The plugins, local.zsh and the history are not in the repository and stay untouched.
-    { ".zshenv".source = link "common/.zshenv"; }
-    (linkFolder "common" ".config/zsh")
+    # The common login file loads OrbStack, which only runs on the Mac.
+    { ".config/zsh/.zprofile".source = link "common/.config/zsh/.zprofile"; }
     (linkFolder "macos" ".config/zsh")
-
-    # Neovim. lazy.nvim updates lazy-lock.json through its link, and the theme writes lua/themes/ next to these.
-    (linkFolder "common" ".config/nvim")
 
     # Kitty. Its colors are not here: kitty.conf includes the file that `theme` writes in ~/.config/skein.
     (linkFolder "macos" ".config/kitty")
@@ -47,9 +27,6 @@ in
     # The theme's hooks, templates and own themes. `theme` writes its result in ~/.config/skein/current.
     (linkFolder "common" ".config/skein")
     (linkFolder "macos" ".config/skein")
-
-    # Fastfetch, which runs when a shell opens.
-    (linkFolder "common" ".config/fastfetch")
 
     # The window manager and the bar. Nix runs the bar (desktop.nix); its colors come from `theme`.
     (linkFolder "macos" ".config/hyprspace")

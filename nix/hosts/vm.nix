@@ -2,7 +2,11 @@
 { pkgs, ... }:
 {
   nixpkgs.hostPlatform = "x86_64-linux";
-  boot.initrd.availableKernelModules = [ "ahci" "sd_mod" "sr_mod" ];
+  boot.initrd.availableKernelModules = [
+    "ahci"
+    "sd_mod"
+    "sr_mod"
+  ];
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
@@ -30,7 +34,10 @@
   # Install the public key in the guest's home directory at provisioning time.
   users.users.dev = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "audio" ];
+    extraGroups = [
+      "wheel"
+      "audio"
+    ];
   };
   services.openssh = {
     enable = true;
@@ -41,7 +48,23 @@
     };
   };
 
+  home-manager = {
+    useGlobalPkgs = true;
+    useUserPackages = true;
+    users.dev = { config, ... }: {
+      imports = [ ../home-common.nix ];
+      _module.args.checkout = "${config.home.homeDirectory}/Projects/dotfiles";
+      home.packages = [
+        pkgs.zsh
+        pkgs.mise
+      ];
+    };
+  };
+
   environment.systemPackages = [ pkgs.git ];
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
   system.stateVersion = "26.11";
 }

@@ -45,7 +45,10 @@
     in
     {
       nixosConfigurations.vm = nixpkgs.lib.nixosSystem {
-        modules = [ ./nix/hosts/vm.nix ];
+        modules = [
+          ./nix/hosts/vm.nix
+          home-manager.nixosModules.home-manager
+        ];
       };
 
       # `darwin-rebuild switch --flake .#mac`: the whole Mac, system and home folder together.

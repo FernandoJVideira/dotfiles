@@ -52,6 +52,27 @@ grep hw_ptr /proc/asound/card0/pcm0p/sub0/status
 wait "$player"
 ```
 
+## Shared Home Manager configuration
+
+Keep the guest checkout at `~/Projects/dotfiles` for the normal user. Home
+Manager links the terminal files into that checkout, so edits work immediately.
+On a fresh installation, put the checkout there before using those links.
+Build from the full checkout. An older copy of the flake under `/etc/nixos`
+may lack the shared modules and files.
+
+`nix/home-common.nix` supplies the Git alias, CLI packages and links for Zsh,
+Tmux, Neovim and Fastfetch. Each host supplies its checkout path. The Mac
+adds its own apps, Git identity, credential helpers and activation steps.
+The VM keeps Bash as the login shell. Zsh and Neovim can fetch plugins on
+first interactive use. Tmux starts without its optional plugin manager.
+
+To try the configuration without changing the boot default, run
+`sudo nixos-rebuild test --flake .#vm` inside the guest. Home Manager still
+writes links in the home directory. Open a fresh login and run
+`tests/vm-home.sh` from the checkout. The test uses a private Tmux server
+and skips plugin downloads. A reboot returns to the previous boot default
+and can leave the home links in place.
+
 ## Roll back a working but incomplete generation
 
 Run this exercise only in the test VM. A switch changes both the running
@@ -67,8 +88,9 @@ before=$(readlink -f /run/current-system)
 profile=/nix/var/nix/profiles/system
 test "$before" = "$(readlink -f "$profile")" && git --version
 trial=$(mktemp -d)
-mkdir -p "$trial/nix/hosts"
-cp flake.nix flake.lock "$trial/"
+git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix \
+  common/.zshenv common/.config/{zsh,tmux,nvim,fastfetch} |
+  tar --null -T - -cf - | tar -xf - -C "$trial"
 sed 's/\[ pkgs.git \]/[ ]/' nix/hosts/vm.nix > "$trial/nix/hosts/vm.nix"
 sudo nixos-rebuild switch --flake "$trial#vm"
 ```

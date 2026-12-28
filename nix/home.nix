@@ -19,33 +19,20 @@ let
   };
 in
 {
-  imports = [ ./dotfiles.nix ];
-
-  # Which release's defaults to keep. Set once; not a version to bump on updates.
-  home.stateVersion = "26.11";
+  imports = [
+    ./home-common.nix
+    ./dotfiles.nix
+  ];
+  _module.args.checkout = skein.checkout;
 
   home.packages = [
     # Every profile
-    pkgs.starship
-    pkgs.tmux
-    pkgs.fzf
-    pkgs.bat
-    pkgs.eza
-    pkgs.fastfetch
-    pkgs.fd
     pkgs.pngpaste
-    pkgs.ripgrep
-    pkgs.zoxide
-    pkgs.btop
     pkgs.gum # the `theme` command falls back to it when fzf is missing
     pkgs.spicetify-cli # Spotify's colors; spicetify-theme-sync runs it
     pkgs.mpv
     pkgs.ani-cli # plays with mpv
-    pkgs.gnupg
     pkgs.mole-cleaner # `mo`, disk cleanup; pkgs.mole is an unrelated SSH tool
-    pkgs.cmatrix
-    pkgs.neovim
-    pkgs.tree-sitter # nvim-treesitter builds its parsers with this
 
     # Apps. Home Manager copies them to ~/Applications/Home Manager Apps.
     pkgs.kitty # its config: dotfiles.nix
@@ -115,14 +102,9 @@ in
 
   # Written to ~/.config/git/config.
   programs.git = {
-    enable = true;
-    package = null; # only the config for now; git itself still comes from macOS
-
     settings = {
       user.name = "FernandoJVideira";
       user.email = "03.pleaser-minster@icloud.com";
-
-      alias.st = "status --short";
 
       # Log in to GitHub over HTTPS with gh. The empty entry clears helpers set elsewhere.
       # Nix replaces ${pkgs.gh} with gh's folder in /nix/store, so the path is right on any OS.

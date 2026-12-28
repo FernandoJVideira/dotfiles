@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 7.3.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 7.4.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -348,7 +348,9 @@ machine.
 - [x] 7.2 Rebuild it, break it, and roll it back
   - [x] Switch the VM to a temporary generation without Git and verify the command fails
   - [x] Roll back and check the running system, default generation and Git against the original
-- [ ] 7.3 Reuse the Home Manager modules from phase 1; move Mac-only parts out of the shared ones
+- [x] 7.3 Reuse the Home Manager modules from phase 1; move Mac-only parts out of the shared ones
+  - [x] Share the Git alias, CLI packages and terminal dotfiles between both hosts (Roadmap, P3 and P5)
+  - [x] Test Home Manager in the VM and check that Mac profiles keep their packages and links (Roadmap, P3 and P5)
 - [ ] 7.4 Package Skein with Nix, using phase 4's NixOS adapter
   - [ ] Write that adapter first: `lib/distro.sh` refuses NixOS until it exists, and it can only be tested here
   - [ ] A new install marks the old migrations as done instead of running them all
