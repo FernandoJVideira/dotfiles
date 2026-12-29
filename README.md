@@ -61,6 +61,7 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 | `nix/homebrew.nix` | Homebrew itself, through [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), and the apps and command-line tools it installs |
 | `nix/desktop.nix` | sketchybar and the window borders, both as background services, and the fonts |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
+| `nix/skeinos/` | The NixOS side (SkeinOS): the base system, the desktop, the four profiles (`profile.nix`, `development.nix`, `gaming.nix`) and the test VM's hardware. See [docs/skeinos-profiles.md](docs/skeinos-profiles.md) |
 
 There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. It also installs two commands: `brain`, for the notes, and [`skein-core`](https://github.com/FernandoJVideira/skein/tree/master/core), built from the Skein repository, which starts Claude Code with the notes that match a task. Plain `claude` works as before.
 

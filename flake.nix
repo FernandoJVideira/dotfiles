@@ -44,18 +44,28 @@
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       vm = nixpkgs.lib.nixosSystem {
         modules = [
-          ./nix/ai-option.nix
           ./nix/hosts/vm.nix
           home-manager.nixosModules.home-manager
-          (import ./nix/skein-vm.nix { inherit skein; })
+          (import ./nix/skeinos/desktop.nix { inherit skein; })
         ];
       };
 
+      withProfile = profile: vm.extendModules { modules = [ { skein.profile = profile; } ]; };
+      withAI = system: system.extendModules { modules = [ { skein.ai.enable = true; } ]; };
+      gaming = withProfile "gaming";
+      work = withProfile "work-development";
+      hybrid = withProfile "hybrid";
     in
     {
       nixosConfigurations = {
         inherit vm;
-        vm-ai = vm.extendModules { modules = [ { skein.ai.enable = true; } ]; };
+        vm-ai = withAI vm;
+        vm-gaming = gaming;
+        vm-gaming-ai = withAI gaming;
+        vm-work = work;
+        vm-work-ai = withAI work;
+        vm-hybrid = hybrid;
+        vm-hybrid-ai = withAI hybrid;
       };
 
       # `darwin-rebuild switch --flake .#mac`: the whole Mac, system and home folder together.
