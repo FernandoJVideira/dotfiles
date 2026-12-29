@@ -17,7 +17,7 @@
     };
     # Homebrew itself, at the version nix-homebrew was tested with.
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
-    # Skein, only as source code: `skein-core` is built from its core/ folder.
+    # Source for the Linux runtime and the cross-platform skein-core command.
     skein = {
       url = "github:FernandoJVideira/skein";
       flake = false;
@@ -44,6 +44,14 @@
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
+      nixosConfigurations.vm = nixpkgs.lib.nixosSystem {
+        modules = [
+          ./nix/hosts/vm.nix
+          home-manager.nixosModules.home-manager
+          (import ./nix/skein-vm.nix { inherit skein; })
+        ];
+      };
+
       # `darwin-rebuild switch --flake .#mac`: the whole Mac, system and home folder together.
       darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
         modules = [
