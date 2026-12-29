@@ -63,6 +63,11 @@ in
         (linkFolder "common" ".claude/hooks")
         # evals/ holds a skill's test cases, which only this repository uses.
         (lib.filterAttrs (file: _: !lib.hasInfix "/evals/" file) (linkFolder "common" ".claude/skills"))
+        # The same skills for other agents. One link per folder: Codex skips a linked SKILL.md.
+        (lib.mapAttrs' (
+          name: _:
+          lib.nameValuePair ".agents/skills/${name}" { source = link "common/.claude/skills/${name}"; }
+        ) (builtins.readDir ../common/.claude/skills))
       ]
     ))
   ];

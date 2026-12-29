@@ -398,6 +398,8 @@ machine.
   first is in its `references/gestures.md`. Missing: the full list, and Linux
 - [ ] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
 - [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins
+  - [ ] Codex on the Mac: each skill folder is linked into `~/.agents/skills`. Missing: checked after a switch, the move in 10.2,
+        and the shared instructions, which `~/.codex/AGENTS.md` only names with an `@` line that Codex does not follow
 - [ ] 10.4 The Agents page on Linux uses the Core
 - [ ] 10.5 The Mac's own place for it, chosen in 3.5, uses the same Core
 - [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
