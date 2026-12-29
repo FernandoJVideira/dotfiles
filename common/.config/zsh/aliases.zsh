@@ -24,6 +24,10 @@ alias grep='rg --color=auto'
 alias diff='diff --color=auto'
 alias df='df -h'
 alias sz='source ~/.config/zsh/.zshrc'
+
+# switch: applies this checkout. On a Mac, bootstrap.sh shows the dry run and asks before the switch; on Linux it is the installer.
+_dotfiles=${${(%):-%x}:A:h:h:h:h} # the checkout, through this file's link
+function switch { "$_dotfiles/bootstrap.sh" "$@" }
 alias ssh='TERM=xterm-256color ssh'
 alias h='hdev'
 alias hs='herdr server stop'

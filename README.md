@@ -44,7 +44,7 @@ On the Mac it checks, previews, and asks before it changes anything (see macOS b
 The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/nix-darwin) manages the system, [Home Manager](https://github.com/nix-community/home-manager) manages the packages and dotfiles in the home folder, and Homebrew installs the apps that work better from there.
 
 ```bash
-./bootstrap.sh              # check, preview, ask, then switch
+./bootstrap.sh              # check, preview, ask, then switch (`switch` in a new shell runs the same)
 ./bootstrap.sh --dry-run    # the same preview, but it changes nothing
 ```
 
