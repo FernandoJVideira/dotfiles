@@ -38,6 +38,7 @@ in
     pkgs.kitty # its config: dotfiles.nix
     pkgs.element-desktop # Matrix chat
     pkgs.obsidian # the Brain vault (docs/brain.md)
+    pkgs.blender # 3D modelling
   ]
   ++ lib.optionals skein.development [
     # Languages
@@ -47,6 +48,7 @@ in
     pkgs.dotnet-sdk_10
     pkgs.temurin-bin-27
     pkgs.mise # only for projects that pin versions in their own mise.toml
+    pkgs.uv
 
     # Development tools
     pkgs.gh

@@ -71,6 +71,12 @@ in
       "PeachlifeAB/tap"
     ];
 
+    # Command-line tools (formulae), not apps.
+    brews = [
+      # Official command-line tool for Gitea
+      "gitea-cli"
+    ];
+
     # Apps. First the ones for every profile.
     casks = [
       # Hyprspace is a tiling window manager for macOS, forked from AeroSpace. Homebrew only trusts an app from
@@ -100,6 +106,8 @@ in
       "pearcleaner"
       # Chat
       "whatsapp"
+      # OpenAI's chat app
+      "chatgpt"
     ]
     # Affinity Photo 2 is not here, because Homebrew has disabled it: lib/mac-setup.sh installs it.
     ++ lib.optionals skein.development [
