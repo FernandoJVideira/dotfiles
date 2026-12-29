@@ -73,6 +73,26 @@ writes links in the home directory. Open a fresh login and run
 and skips plugin downloads. A reboot returns to the previous boot default
 and can leave the home links in place.
 
+## Test the Skein runtime
+
+The NixOS adapter and runtime package live in Skein's `distro/nixos`.
+The VM uses the Skein revision pinned in `flake.lock`. Build and test it
+from the dotfiles checkout in the VM. No separate Skein checkout is needed.
+
+```sh
+system=$(nix build --no-link --print-out-paths --no-write-lock-file \
+  .#nixosConfigurations.vm.config.system.build.toplevel)
+sudo "$system/bin/switch-to-configuration" test
+```
+
+Open a fresh login and run `tests/vm-skein.sh` after the first activation.
+The system provides the executables. Home Manager links the packaged runtime
+into the home directory and initializes migration markers once. Later
+activations preserve pending and skipped migrations. A test activation
+changes the running system and writes user state. The boot default stays
+unchanged. Compare `skeinctl info version` with the first seven characters
+of the locked Skein revision.
+
 ## Roll back a working but incomplete generation
 
 Run this exercise only in the test VM. A switch changes both the running
@@ -88,7 +108,7 @@ before=$(readlink -f /run/current-system)
 profile=/nix/var/nix/profiles/system
 test "$before" = "$(readlink -f "$profile")" && git --version
 trial=$(mktemp -d)
-git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix \
+git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skein-vm.nix \
   common/.zshenv common/.config/{zsh,tmux,nvim,fastfetch} |
   tar --null -T - -cf - | tar -xf - -C "$trial"
 sed 's/\[ pkgs.git \]/[ ]/' nix/hosts/vm.nix > "$trial/nix/hosts/vm.nix"
