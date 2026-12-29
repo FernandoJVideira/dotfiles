@@ -106,6 +106,14 @@ The guest checks installed tools and controller rules without signing in
 or downloading a game. Real games, physical controllers and performance
 measurements need the hardware checks in phase 9.
 
+## Hybrid
+
+Use `vm-hybrid` or `vm-hybrid-ai`. Both combine the same Development and
+Gaming modules on the Minimal desktop. In a fresh graphical login, run
+`tests/vm-home.sh`, `tests/vm-desktop.sh`, `tests/vm-ai.sh off` (or `on` for
+`vm-hybrid-ai`) and `tests/vm-gaming.sh --hybrid`. The last command runs
+the development checks alongside the Steam and graphics checks.
+
 ## Shared Home Manager configuration
 
 Keep the guest checkout at `~/Projects/dotfiles` for the normal user. Home

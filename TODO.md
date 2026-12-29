@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 8.6.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 8.7.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -389,10 +389,10 @@ machine.
   - [x] Add Steam, Proton, controller rules, 32-bit support and the approved gaming apps (Product, 10.4; 09, 4)
   - [x] Check that Gaming excludes the development bundle and keeps AI independent (Roadmap, P6; Product, 10.4)
   - [x] Build and boot Gaming with AI off and on and check the installed tools (Roadmap, P6)
-- [ ] 8.6 Hybrid: both, without listing anything twice
-  - [ ] Use the updated Skein mark in Settings and Fastfetch on the shared desktop (Product, 10.1; owner request)
-  - [ ] Compose the existing development and gaming modules in both Hybrid VM outputs (Product, 10.3; 09, 4)
-  - [ ] Check package and service ownership and boot Hybrid with AI off and on (Roadmap, P6; Product, 10.3)
+- [x] 8.6 Hybrid: both, without listing anything twice
+  - [x] Use the updated Skein mark in Settings and Fastfetch on the shared desktop (Product, 10.1; owner request)
+  - [x] Compose the existing development and gaming modules in both Hybrid VM outputs (Product, 10.3; 09, 4)
+  - [x] Check package and service ownership and boot Hybrid with AI off and on (Roadmap, P6; Product, 10.3)
 - [ ] 8.7 Change the profile on an installed system without losing files (Product, 10.5)
 - [ ] 8.8 Test all four with AI off and on, and that "off" contains no AI parts
 
