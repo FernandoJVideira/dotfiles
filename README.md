@@ -58,7 +58,7 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 | `nix/macos-settings.nix` | macOS's own settings, and the Dock's apps |
 | `nix/home.nix` | Command-line tools, languages, some apps, the Git config |
 | `nix/dotfiles.nix` | The links from the home folder into this checkout |
-| `nix/homebrew.nix` | Homebrew itself, through [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), and the apps it installs |
+| `nix/homebrew.nix` | Homebrew itself, through [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), and the apps and command-line tools it installs |
 | `nix/desktop.nix` | sketchybar and the window borders, both as background services, and the fonts |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
 
