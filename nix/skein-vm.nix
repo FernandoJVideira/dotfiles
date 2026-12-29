@@ -10,7 +10,14 @@ let
     postInstall = ''
       (
         cd "$out/share/skein"
-        chmod -R u+w config default libexec
+        chmod -R u+w config default libexec lib
+        # The VM shell owns the background, including themes without an image.
+        substituteInPlace lib/theme.sh --replace-fail \
+          'hyprctl hyprpaper wallpaper ,"$SKEIN_CURRENT_BACKGROUND_LINK","$(theme_background_fit)"' \
+          'qs -c skein ipc call vmWallpaper refresh "$(theme_background_fit)"'
+        substituteInPlace libexec/skein-theme-bg-next \
+          --replace-fail 'systemctl --user restart hyprpaper.service' 'qs -c skein ipc call vmWallpaper clear' \
+          --replace-fail 'failed to restart hyprpaper' 'failed to clear wallpaper'
         install -m755 ${./vm-ai/skein-ai} libexec/skein-ai
         cp ${./vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
         ${pkgs.python3}/bin/python ${./vm-ai/prepare.py} ${if ai then "on" else "off"}
@@ -83,6 +90,18 @@ in
   fonts.packages = with pkgs; [ adwaita-fonts nerd-fonts.jetbrains-mono nerd-fonts.symbols-only ];
   environment.systemPackages = with pkgs; [
     runtime quickshell hypridle hyprsunset adwaita-icon-theme
+    # Skein sets GTK preferences from both the shell and the command line.
+    adw-gtk3 yaru-theme
+    # Yaru no longer ships the gray variants named by White and Vantablack.
+    (runCommand "skein-yaru-fallbacks" { } ''
+      mkdir -p "$out/share/icons"
+      ln -s ${yaru-theme}/share/icons/Yaru "$out/share/icons/Yaru-grey"
+      ln -s ${yaru-theme}/share/icons/Yaru-dark "$out/share/icons/Yaru-gray"
+    '')
+    (runCommand "skein-gsettings" { nativeBuildInputs = [ makeWrapper ]; } ''
+      makeWrapper ${glib.bin}/bin/gsettings "$out/bin/gsettings" \
+        --prefix XDG_DATA_DIRS : "${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}"
+    '')
     # The NixOS adapter starts this by name, but nixpkgs installs it in libexec.
     (runCommand "skein-polkit-agent" { } ''
       mkdir -p "$out/bin"

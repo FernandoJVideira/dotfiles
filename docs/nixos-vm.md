@@ -166,8 +166,22 @@ Hyprland uses the virtual GPU. On VMSVGA, sharing graphics buffers between
 clients and the compositor failed at login and in the desktop. Cage uses
 Pixman and the two Quickshell processes use Qt Quick software rendering.
 In this VM the shell also draws the wallpaper because Hyprpaper failed
-to attach its Wayland surface. The image is read at session startup. Kitty also uses software rendering
-so the rebuild review works on this controller.
+to attach its Wayland surface. Quickshell reads the selected image and fit
+on startup. The packaged wallpaper commands tell it to reload the image
+or clear it when a theme has no background. Kitty also uses software
+rendering so the rebuild review works on this controller.
+
+Run `tests/vm-wallpaper.sh` from the guest checkout after activation.
+It uses a temporary home and headless Cage session to check the packaged
+commands and Quickshell image loader. It checks GTK preferences with the
+GSettings keyfile backend so it leaves the session's dconf database alone.
+The VM supplies the desktop schemas, adw-gtk3 and Yaru. White and Vantablack
+use Yaru and Yaru Dark because the packaged icon set lacks their gray variants.
+
+To check the visible desktop, choose
+a different theme, wallpaper and fit in Settings → Appearance. Verify that
+the image changes immediately and that the selection survives a rebuild
+and a fresh login.
 
 ## AI integration
 

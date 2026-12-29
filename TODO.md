@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 7.7.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 8.1 (ask).** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -363,8 +363,10 @@ machine.
   - [x] Build off and on from one option. Check that off omits the Core, agent tools, panel, skills and watcher (Product, 6.7.1 and 7.6)
   - [x] Show the change in Settings and require confirmation before switching generations (Product, 6.7.1)
   - [x] Exercise both states in the VM without a client or credentials, including returning to off without losing user data (Roadmap, P5)
-- [ ] 7.7 Themes, settings and updates work although Skein's files are read-only
-  - [ ] Refresh the VM's Quickshell wallpaper when the background changes. Hyprpaper failed to attach a Wayland surface on VMSVGA (Product, 7.2 and 7.4)
+- [x] 7.7 Themes, settings and updates work although Skein's files are read-only
+  - [x] Refresh the VM's Quickshell wallpaper when the background changes. Hyprpaper failed to attach a Wayland surface on VMSVGA (Product, 7.2 and 7.4)
+  - [x] Supply gsettings and verify GTK theme changes in the VM (Product, 7.2 and 7.4)
+  - [x] Check wallpaper fit, theme changes and persistence across a rebuild, and verify that updates defer to Nix (Product, 7.4; Roadmap, P5)
 
 **Finished when** a minimal Skein desktop is built from the Flake, and a rollback has been done.
 
