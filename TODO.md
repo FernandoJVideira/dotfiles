@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 7.5.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 7.7.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -356,10 +356,15 @@ machine.
   - [x] Build the read-only runtime and test its commands in the VM (Product, 7.2 and 7.4)
   - [x] A new install marks the old migrations as done instead of running them all
   - [x] Pin the published adapter and repeat the VM checks without a local override (Roadmap, P5)
-- [ ] 7.5 Hyprland and Skein, starting straight into Skein without another desktop **(Linux)**
-  - [ ] NixOS declares what Skein's installer sets up elsewhere: login screen, boot screen, and the lock screen's PAM rules, which use `system-auth`, a file NixOS lacks
-- [ ] 7.6 The AI switch as a Nix option: nothing of it installed when off, and working when on without an agent, account or model
+- [x] 7.5 Hyprland and Skein, starting straight into Skein without another desktop **(Linux)**
+  - [x] Start the packaged Skein session through greetd and UWSM, then check Hyprland, Quickshell and unlock in the VM (Roadmap, P5; Product, 7.2)
+  - [x] NixOS declares what Skein's installer sets up elsewhere: login screen, boot screen, and the lock screen's PAM service in place of `system-auth`
+- [x] 7.6 The AI switch as a Nix option: nothing of it installed when off, and working when on without an agent, account or model
+  - [x] Build off and on from one option. Check that off omits the Core, agent tools, panel, skills and watcher (Product, 6.7.1 and 7.6)
+  - [x] Show the change in Settings and require confirmation before switching generations (Product, 6.7.1)
+  - [x] Exercise both states in the VM without a client or credentials, including returning to off without losing user data (Roadmap, P5)
 - [ ] 7.7 Themes, settings and updates work although Skein's files are read-only
+  - [ ] Refresh the VM's Quickshell wallpaper when the background changes. Hyprpaper failed to attach a Wayland surface on VMSVGA (Product, 7.2 and 7.4)
 
 **Finished when** a minimal Skein desktop is built from the Flake, and a rollback has been done.
 

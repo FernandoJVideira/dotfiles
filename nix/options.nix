@@ -6,6 +6,8 @@ let
   cfg = config.skein;
 in
 {
+  imports = [ ./ai-option.nix ];
+
   options.skein = {
     checkout = mkOption {
       type = types.str;
@@ -22,12 +24,6 @@ in
       ];
       default = "minimal";
       description = "Which groups of packages and apps to install. Hybrid is work-development plus gaming.";
-    };
-
-    ai.enable = mkOption {
-      type = types.bool;
-      default = false;
-      description = "The AI integration: what connects agents to this setup. Installs no agent.";
     };
 
     ai.clients = mkOption {

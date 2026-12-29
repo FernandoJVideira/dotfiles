@@ -42,14 +42,20 @@
       ];
       # Builds the same output once per system, handing it that system's packages.
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-    in
-    {
-      nixosConfigurations.vm = nixpkgs.lib.nixosSystem {
+      vm = nixpkgs.lib.nixosSystem {
         modules = [
+          ./nix/ai-option.nix
           ./nix/hosts/vm.nix
           home-manager.nixosModules.home-manager
           (import ./nix/skein-vm.nix { inherit skein; })
         ];
+      };
+
+    in
+    {
+      nixosConfigurations = {
+        inherit vm;
+        vm-ai = vm.extendModules { modules = [ { skein.ai.enable = true; } ]; };
       };
 
       # `darwin-rebuild switch --flake .#mac`: the whole Mac, system and home folder together.
@@ -78,7 +84,7 @@
       # `nix build .#brain`: the `brain` command alone, on either system. `.#skein-core` is the same for `skein-core`.
       packages = forEachSystem (pkgs: {
         brain = pkgs.callPackage ./nix/brain.nix { };
-        skein-core = pkgs.callPackage "${skein}/core/package.nix" { };
+        skein-core = import ./nix/skein-core.nix { inherit pkgs skein; };
       });
 
       # `nix develop`: a temporary shell with these tools; `exit` leaves it.

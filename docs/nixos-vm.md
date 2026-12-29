@@ -108,7 +108,8 @@ before=$(readlink -f /run/current-system)
 profile=/nix/var/nix/profiles/system
 test "$before" = "$(readlink -f "$profile")" && git --version
 trial=$(mktemp -d)
-git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skein-vm.nix \
+git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skein-vm.nix nix/VmWallpaper.qml \
+  nix/ai-option.nix nix/skein-core.nix nix/vm-ai \
   common/.zshenv common/.config/{zsh,tmux,nvim,fastfetch} |
   tar --null -T - -cf - | tar -xf - -C "$trial"
 sed 's/\[ pkgs.git \]/[ ]/' nix/hosts/vm.nix > "$trial/nix/hosts/vm.nix"
@@ -138,3 +139,67 @@ sudo bootctl list --no-pager
 The previous generation should be the default again. The test generation
 can still appear in the menu. A rollback restores the system configuration
 and leaves files in the home directory alone.
+
+## Graphical login
+
+Use VirtualBox’s VMSVGA controller with 3D acceleration enabled. The VM loads its driver in the initrd
+for Skein's Plymouth splash. The login screen runs Skein's Quickshell
+greeter under Cage. After authentication, greetd hands the session to
+UWSM and Hyprland. The user service manager starts Skein's desktop
+through `skein-session.target`. Hyprland uses 1920×1080 at 60 Hz and 1× scale.
+
+A test activation can start the greeter and replace the text console on
+VT1. Use SSH for the rebuild. The first activation seeds Tokyo Night in
+`~/.config/skein/current`. Later activations keep that directory intact.
+The greeter uses the packaged palette so it can start without reading
+a user's home directory.
+
+To check a full boot, run `sudo nixos-rebuild switch --flake .#vm` in
+the guest and reboot it. Check the splash and sign in as the VM user.
+Run `tests/vm-desktop.sh` after the bar appears. Run
+`qs -c skein ipc call lock lock`, verify the lock screen appears, unlock
+with the same password and repeat the test. The lock uses the NixOS
+`skein-lock` PAM service. If login fails, select the previous generation
+in the boot menu or use SSH for the rollback described above.
+
+Hyprland uses the virtual GPU. On VMSVGA, sharing graphics buffers between
+clients and the compositor failed at login and in the desktop. Cage uses
+Pixman and the two Quickshell processes use Qt Quick software rendering.
+In this VM the shell also draws the wallpaper because Hyprpaper failed
+to attach its Wayland surface. The image is read at session startup. Kitty also uses software rendering
+so the rebuild review works on this controller.
+
+## AI integration
+
+The `vm` configuration defaults to `skein.ai.enable = false`. The `vm-ai`
+configuration extends it with that option set to true. Both use the same
+desktop and user. The enabled configuration adds the Core, Agents panel,
+usage reader, shortcut, crash watcher, shared instructions and Skein's two
+skills. It installs no agent or model and needs no account.
+
+In Settings → Agents, review the change in Kitty. The equivalent commands
+are `skein-exec skein-ai on` and `skein-exec skein-ai off`. They build from
+`~/Projects/dotfiles`, show the package changes and ask before switching
+the running system and boot default to the reviewed store path. Declining
+leaves both unchanged. Run `skein-exec skein-ai` to print the installed state.
+A locked session picks up the new shell at the next login.
+
+Off removes the managed links and leaves user files, installed clients and
+credentials alone. A personal file at a managed path blocks activation
+instead of being overwritten. Older boot generations can still contain the
+Core. Select the matching flake output on future rebuilds to keep the choice.
+
+For a temporary check, build both configurations in the VM checkout.
+Run these commands only in an unlocked test session without a client,
+account, custom skills at the managed paths or a model runtime. Allow the
+bar to start after each activation and use a fresh login for the checks.
+
+```sh
+nix build --no-link --print-out-paths \
+  .#nixosConfigurations.{vm,vm-ai}.config.system.build.toplevel
+sudo nixos-rebuild test --flake .#vm-ai
+tests/vm-ai.sh on
+sudo nixos-rebuild test --flake .#vm
+tests/vm-ai.sh off
+tests/vm-desktop.sh
+```

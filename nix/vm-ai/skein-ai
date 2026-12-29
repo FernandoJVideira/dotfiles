@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# The package is authoritative. A leftover mutable toggle has no effect.
+set -euo pipefail
+state=off
+[[ ! -d $(dirname "$0")/agents ]] || state=on
+case ${1:-} in
+  "") echo "$state"; exit ;;
+  is-on) [[ $state == on ]]; exit ;;
+  on) target=vm-ai ;;
+  off) target=vm ;;
+  *) echo "Usage: skein-ai [on|off|is-on]" >&2; exit 2 ;;
+esac
+[[ $state != "$1" ]] || exit 0
+
+cd "$HOME/Projects/dotfiles"
+tmp=$(mktemp -d)
+trap 'rm -f "$tmp/system"; rmdir "$tmp"' EXIT
+echo "Reviewing Skein AI $1 from $PWD#$target"
+echo "This changes the Core, Agents panel, shortcut, crash watcher and managed instructions and skills."
+echo "It keeps your agents, credentials, personal skills and preferences."
+nix build --no-write-lock-file --out-link "$tmp/system" ".#nixosConfigurations.$target.config.system.build.toplevel"
+system=$(readlink -f "$tmp/system")
+nix store diff-closures /run/current-system "$system"
+echo "sudo nixos-rebuild switch --store-path $system"
+read -r -p "Apply this system now and make it the boot default? [y/N] " answer
+[[ $answer == y || $answer == Y ]] || exit 0
+sudo nixos-rebuild switch --store-path "$system"

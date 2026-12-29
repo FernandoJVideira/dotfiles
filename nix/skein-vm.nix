@@ -1,19 +1,168 @@
 # The system supplies Skein. Its per-user state belongs to Home Manager.
 { skein }:
-{ pkgs, ... }:
+{ config, pkgs, lib, ... }:
 let
-  runtime = pkgs.callPackage "${skein}/distro/nixos/package.nix" {
+  ai = config.skein.ai.enable;
+  runtime = (pkgs.callPackage "${skein}/distro/nixos/package.nix" {
     src = skein;
     version = skein.shortRev or "local";
+  }).overrideAttrs {
+    postInstall = ''
+      (
+        cd "$out/share/skein"
+        chmod -R u+w config default libexec
+        install -m755 ${./vm-ai/skein-ai} libexec/skein-ai
+        cp ${./vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
+        ${pkgs.python3}/bin/python ${./vm-ai/prepare.py} ${if ai then "on" else "off"}
+      )
+    '';
   };
   root = "${runtime}/share/skein";
+  colors = builtins.fromTOML (builtins.readFile "${skein}/themes/tokyo-night/colors.toml");
+  # Render once, then seed a writable copy only on first login setup.
+  initialTheme = pkgs.runCommand "skein-initial-theme" { nativeBuildInputs = [ pkgs.jq ]; } ''
+    export HOME="$TMPDIR"
+    export SKEIN_CONFIG_HOME="$TMPDIR/skein"
+    mkdir -p "$SKEIN_CONFIG_HOME/current"
+    cd "$SKEIN_CONFIG_HOME/current"
+    cp -R --no-preserve=mode ${root}/themes/tokyo-night next-theme
+    ${root}/libexec/skein-theme-set-templates
+    mv next-theme theme
+    ln -s theme/backgrounds/0-winding-road.webp background
+    echo tokyo-night > theme.name
+    mv "$SKEIN_CONFIG_HOME/current" "$out"
+  '';
+  logo = lib.concatStringsSep "\n" (lib.filter
+    (line: lib.hasInfix "█" line)
+    (lib.splitString "\n" (builtins.readFile "${skein}/logo.txt")));
+  greeter = pkgs.runCommand "skein-greeter" { } ''
+    mkdir -p "$out"
+    cp ${root}/default/greeter/shell.qml "$out/"
+    cat > "$out/Theme.qml" <<'QML'
+    import QtQuick
+    QtObject {
+      readonly property string user: "dev"
+      readonly property var users: []
+      readonly property string primary: ""
+      readonly property string logo: ${builtins.toJSON logo}
+      readonly property color background: "${colors.background}"
+      readonly property color foreground: "${colors.foreground}"
+      readonly property color accent: "${colors.accent}"
+      readonly property color red: "${colors.red}"
+    }
+    QML
+  '';
+  splash = pkgs.runCommand "skein-plymouth" { } ''
+    dir="$out/share/plymouth/themes/sliced"
+    mkdir -p "$dir"
+    cp ${root}/default/plymouth/* "$dir/"
+    substituteInPlace "$dir/sliced.plymouth" --replace-fail /usr/share "$out/share"
+  '';
 in
 {
-  environment.systemPackages = [ runtime ];
+  boot.initrd.kernelModules = [ "vmwgfx" ];
+  boot.plymouth = {
+    enable = true;
+    theme = "sliced";
+    themePackages = [ splash ];
+  };
+  programs.hyprland = {
+    enable = true;
+    withUWSM = true;
+  };
+  services.greetd = {
+    enable = true;
+    settings.default_session.command =
+      # VirtualBox rejects DMA buffers shared by Cage and Qt.
+      "env WLR_RENDERER=pixman QT_QUICK_BACKEND=software ${pkgs.cage}/bin/cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 ${pkgs.quickshell}/bin/qs -p ${greeter}";
+  };
+  services.gnome.gnome-keyring.enable = true;
+  security.pam.services.greetd.enableGnomeKeyring = true;
+  security.pam.services.skein-lock = { };
+  services.upower.enable = true;
+  fonts.packages = with pkgs; [ adwaita-fonts nerd-fonts.jetbrains-mono nerd-fonts.symbols-only ];
+  environment.systemPackages = with pkgs; [
+    runtime quickshell hypridle hyprsunset adwaita-icon-theme
+    # The NixOS adapter starts this by name, but nixpkgs installs it in libexec.
+    (runCommand "skein-polkit-agent" { } ''
+      mkdir -p "$out/bin"
+      ln -s ${hyprpolkitagent}/libexec/hyprpolkitagent "$out/bin/hyprpolkitagent"
+    '')
+    # The rebuild review opens in Kitty. VirtualBox rejects its Wayland
+    # buffers with hardware rendering, just as it does for the greeter.
+    (symlinkJoin {
+      name = "kitty-vm";
+      paths = [ kitty ];
+      nativeBuildInputs = [ makeWrapper ];
+      postBuild = ''
+        wrapProgram "$out/bin/kitty" --set LIBGL_ALWAYS_SOFTWARE 1
+      '';
+    })
+    fcitx5 xdg-terminal-exec wl-clipboard libnotify playerctl
+    jq socat ripgrep procps
+  ] ++ lib.optionals ai [
+    (import ./skein-core.nix { inherit pkgs skein; })
+    pkgs.python3
+  ];
+  systemd.packages = with pkgs; [ hypridle hyprsunset ];
   home-manager.users.dev = { lib, ... }: {
+    imports = [ (import ./vm-ai/home.nix { inherit ai root; }) ];
     home.file.".local/share/skein".source = root;
-    home.activation.skeinMigrations = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    xdg.configFile = {
+      # VMSVGA reports 1280x800 as preferred even on a widescreen host.
+      "hypr".source = pkgs.runCommand "skein-vm-hypr" { } ''
+        cp -R ${root}/config/hypr "$out"
+        chmod u+w "$out"
+        substituteInPlace "$out/monitors.lua" \
+          --replace-fail 'mode = "preferred"' 'mode = "1920x1080@60"' \
+          --replace-fail 'local skein_gdk_scale = 2' 'local skein_gdk_scale = 1' \
+          --replace-fail 'local skein_monitor_scale = "auto"' 'local skein_monitor_scale = 1'
+      '';
+      "uwsm/default".source = "${root}/config/uwsm/default";
+      "uwsm/env".text = builtins.readFile "${skein}/config/uwsm/env" + ''
+        # Hyprland starts the first-run and clipboard helpers by name.
+        export PATH="$PATH:$SKEIN_PATH/libexec"
+      '';
+      "xdg-terminals.list".source = "${root}/config/xdg-terminals.list";
+      # Skein starts fcitx5 itself.
+      "autostart/org.fcitx.Fcitx5.desktop".text = ''
+        [Desktop Entry]
+        Type=Application
+        Hidden=true
+      '';
+      "systemd/user/skein-bar.service.d/virtualbox.conf".text = ''
+        [Service]
+        Environment=QT_QUICK_BACKEND=software
+        Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
+      '';
+      "systemd/user" = {
+        source = pkgs.runCommand "skein-vm-units" { } ''
+          cp -R ${root}/config/systemd/user "$out"
+          chmod u+w "$out"
+          sed -i '/^Wants=hyprpaper.service$/d' "$out/skein-session.target"
+        '';
+        recursive = true;
+      };
+      "systemd/user/graphical-session.target.wants/skein-session.target".source =
+        "${root}/config/systemd/user/skein-session.target";
+      "quickshell/skein".source = pkgs.runCommand "skein-shell" { } ''
+        cp -R ${root}/config/quickshell/skein "$out"
+        # Hyprpaper requires DMA buffers too. Draw the VM wallpaper in
+        # the existing Quickshell process using the same user-selected file.
+        chmod u+w "$out" "$out/pam"
+        substituteInPlace "$out/shell.qml" --replace-fail '  Picker {}' '  VmWallpaper {}
+          Picker {}'
+        cp ${./VmWallpaper.qml} "$out/VmWallpaper.qml"
+        rm "$out/pam/skein-lock"
+        ln -s /etc/pam.d/skein-lock "$out/pam/skein-lock"
+      '';
+    };
+    home.activation.skeinSetup = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       run ${root}/distro/nixos/init-migrations.sh
+      if [[ ! -e "$HOME/.config/skein/current" ]]; then
+        run mkdir -p "$HOME/.config/skein"
+        run cp -R --no-preserve=mode ${initialTheme} "$HOME/.config/skein/current"
+      fi
     '';
   };
 }
