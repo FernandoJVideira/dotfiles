@@ -106,6 +106,8 @@ in
       "pearcleaner"
       # Chat
       "whatsapp"
+      # OpenAI's chat app
+      "chatgpt"
     ]
     # Affinity Photo 2 is not here, because Homebrew has disabled it: lib/mac-setup.sh installs it.
     ++ lib.optionals skein.development [
