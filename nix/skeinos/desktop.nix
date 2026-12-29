@@ -25,6 +25,7 @@ let
             --replace-fail 'failed to restart hyprpaper' 'failed to clear wallpaper'
         ''}
         install -m755 ${../vm-ai/skein-ai} libexec/skein-ai
+        ln libexec/skein-ai libexec/skein-profile
         cp ${../vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
         ${pkgs.python3}/bin/python ${../vm-ai/prepare.py} ${if ai then "on" else "off"}
       )

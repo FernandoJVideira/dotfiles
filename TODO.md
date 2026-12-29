@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 8.7.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 8.8.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -393,7 +393,9 @@ machine.
   - [x] Use the updated Skein mark in Settings and Fastfetch on the shared desktop (Product, 10.1; owner request)
   - [x] Compose the existing development and gaming modules in both Hybrid VM outputs (Product, 10.3; 09, 4)
   - [x] Check package and service ownership and boot Hybrid with AI off and on (Roadmap, P6; Product, 10.3)
-- [ ] 8.7 Change the profile on an installed system without losing files (Product, 10.5)
+- [x] 8.7 Change the profile on an installed system without losing files (Product, 10.5)
+  - [x] Review profile changes before activation and preserve the other choice when switching AI or profile (Product, 10.5)
+  - [x] Check files, preferences and AI across Minimal to Hybrid and back in both AI states (Product, 10.5)
 - [ ] 8.8 Test all four with AI off and on, and that "off" contains no AI parts
 
 **Finished when** all eight combinations build and start in a virtual machine.
