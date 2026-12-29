@@ -1,25 +1,43 @@
 #!/usr/bin/env bash
-# The package is authoritative. A leftover mutable toggle has no effect.
+# Both commands review a single change against the running generation.
 set -euo pipefail
-state=off
-[[ ! -d $(dirname "$0")/agents ]] || state=on
-case ${1:-} in
-  "") echo "$state"; exit ;;
-  is-on) [[ $state == on ]]; exit ;;
-  on) target=vm-ai ;;
-  off) target=vm ;;
-  *) echo "Usage: skein-ai [on|off|is-on]" >&2; exit 2 ;;
+selection=/run/current-system/etc/skein/selection
+read -r profile ai < "$selection"
+case ${0##*/} in
+  skein-ai)
+    case ${1:-} in
+      "") echo "$ai"; exit ;;
+      is-on) [[ $ai == on ]]; exit ;;
+      on|off) [[ $ai != "$1" ]] || exit 0; ai=$1 ;;
+      *) echo "Usage: skein-ai [on|off|is-on]" >&2; exit 2 ;;
+    esac
+    echo "This changes the Core, Agents panel, shortcut, crash watcher and managed instructions and skills."
+    ;;
+  skein-profile)
+    [[ $# -gt 0 ]] || { echo "$profile"; exit; }
+    [[ $profile != "$1" ]] || exit 0
+    profile=$1
+    ;;
 esac
-[[ $state != "$1" ]] || exit 0
+case $profile in
+  minimal) target=vm ;;
+  work-development) target=vm-work ;;
+  gaming) target=vm-gaming ;;
+  hybrid) target=vm-hybrid ;;
+  *) echo "Choose minimal, work-development, gaming or hybrid." >&2; exit 2 ;;
+esac
+if [[ $ai == on ]]; then target+=-ai; fi
 
 cd "$HOME/Projects/dotfiles"
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/system"; rmdir "$tmp"' EXIT
-echo "Reviewing Skein AI $1 from $PWD#$target"
-echo "This changes the Core, Agents panel, shortcut, crash watcher and managed instructions and skills."
-echo "It keeps your agents, credentials, personal skills and preferences."
+echo "Reviewing $profile with AI $ai from $PWD#$target"
 nix build --no-write-lock-file --out-link "$tmp/system" ".#nixosConfigurations.$target.config.system.build.toplevel"
 system=$(readlink -f "$tmp/system")
+if [[ ! -f $system/etc/skein/selection || $(<"$system/etc/skein/selection") != "$profile $ai" ]]; then
+  echo "The build does not match the requested profile and AI setting." >&2
+  exit 1
+fi
 nix store diff-closures /run/current-system "$system"
 echo "sudo nixos-rebuild switch --store-path $system"
 read -r -p "Apply this system now and make it the boot default? [y/N] " answer

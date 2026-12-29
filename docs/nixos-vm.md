@@ -114,6 +114,40 @@ Gaming modules on the Minimal desktop. In a fresh graphical login, run
 `vm-hybrid-ai`) and `tests/vm-gaming.sh --hybrid`. The last command runs
 the development checks alongside the Steam and graphics checks.
 
+## Change an installed profile
+
+Use a checkout at `~/Projects/dotfiles` that contains the eight VM outputs.
+Run `skein-exec skein-profile` to see the running profile. To change it, pass
+`minimal`, `work-development`, `gaming` or `hybrid`. The command keeps the
+running AI choice. The AI switch likewise keeps the running profile.
+
+Review the output name and package changes before answering yes. This
+activates the reviewed store path and makes it the boot default. Removing
+a capability can stop its services, so save work and stop containers first.
+An empty answer cancels. To go back, select the previous generation at boot
+or follow the rollback procedure below. A rollback does not restore user
+data from a backup.
+
+For future manual rebuilds use the matching flake output. The running
+generation records both choices in `/run/current-system/etc/skein/selection`.
+Switching does not edit the checkout. Home Manager keeps the same home
+directory and the desktop seeds the theme only when it is missing.
+
+To check a round trip starting on Minimal, run the following in the guest.
+Repeat with AI enabled, saving a new baseline after changing AI.
+
+```sh
+baseline=$(tests/vm-profile.sh save)
+skein-exec skein-profile hybrid
+tests/vm-profile.sh check "$baseline" hybrid
+skein-exec skein-profile minimal
+tests/vm-profile.sh check "$baseline" minimal
+```
+
+The baseline contains a test document and checksums for the selected
+background, theme name and existing desktop preferences. Remove the
+printed baseline directory when finished.
+
 ## Shared Home Manager configuration
 
 Keep the guest checkout at `~/Projects/dotfiles` for the normal user. Home

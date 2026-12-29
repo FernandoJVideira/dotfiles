@@ -16,6 +16,8 @@ nix eval --json .#nixosConfigurations --apply '
         count = name: builtins.length (builtins.filter (n: n == name) names);
       in
       assert cfg.skein.profile == profile;
+      assert cfg.environment.etc."skein/selection".text ==
+        profile + (if ai then " on\n" else " off\n");
       assert cfg.skein.development.enable == development;
       assert cfg.skein.gaming.enable == gaming;
       assert cfg.skein.ai.enable == ai;
