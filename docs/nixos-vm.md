@@ -52,6 +52,60 @@ grep hw_ptr /proc/asound/card0/pcm0p/sub0/status
 wait "$player"
 ```
 
+## Minimal desktop
+
+Both `vm` and `vm-ai` select Minimal. NetworkManager handles DHCP for the
+guest. When moving from the previous DHCP service, use the VM console.
+Activation can interrupt SSH. The previous generation restores the old DHCP
+service.
+
+Run `tests/skeinos-modules.sh` from the checkout to evaluate all four profiles
+with AI off and on. Build and boot each Minimal variant on the Linux test
+machine. In a terminal inside a fresh graphical session, before customizing
+the default apps, run the following checks. Use `on` for `vm-ai`.
+
+```sh
+tests/vm-home.sh
+tests/vm-desktop.sh
+tests/vm-minimal.sh
+tests/vm-ai.sh off
+```
+
+Open a link in Brave Origin, a directory in Nautilus and a media file in mpv.
+Check screenshot selection, editing and clipboard paste. The Bluetooth service
+check requires a controller in the guest.
+
+## Work/Development
+
+Build `vm-work` or `vm-work-ai` in place of `vm` or `vm-ai`. Both reuse the
+same guest hardware and desktop. After a fresh graphical login, run
+`tests/vm-development.sh` in place of `tests/vm-minimal.sh`. Keep the home,
+desktop and AI checks.
+
+- Java 27 is on PATH. Use `"$JAVA17_HOME/bin/java"` for Java 17.
+- Run `conda-shell` to install Miniconda into `~/.conda` on first use and
+  work inside its Linux compatibility environment. The system Python stays
+  available outside that shell.
+- Docker runs in the user session. Use `docker compose` for Compose.
+- Start Zed with `zeditor`. Proton Pass CLI is available as `pass-cli`
+  without an account or SSH agent configured by the profile.
+
+## Gaming
+
+Use `vm-gaming` for Gaming or `vm-gaming-ai` for Gaming with AI enabled.
+Run the home, desktop and AI checks from the [Minimal desktop](#minimal-desktop)
+section, replacing `tests/vm-minimal.sh` with `tests/vm-gaming.sh`.
+
+Steam provides the controller rules and 32-bit graphics and audio support.
+Proton-GE is available under a game's compatibility settings. The profile
+leaves Steam's firewall options off and keeps Skein as the desktop session.
+Use `gamemoderun %command%` in a game's Steam launch options to request
+GameMode for that game.
+
+The guest checks installed tools and controller rules without signing in
+or downloading a game. Real games, physical controllers and performance
+measurements need the hardware checks in phase 9.
+
 ## Shared Home Manager configuration
 
 Keep the guest checkout at `~/Projects/dotfiles` for the normal user. Home
@@ -108,11 +162,11 @@ before=$(readlink -f /run/current-system)
 profile=/nix/var/nix/profiles/system
 test "$before" = "$(readlink -f "$profile")" && git --version
 trial=$(mktemp -d)
-git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skein-vm.nix nix/VmWallpaper.qml \
+git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skeinos nix/VmWallpaper.qml \
   nix/ai-option.nix nix/skein-core.nix nix/vm-ai \
   common/.zshenv common/.config/{zsh,tmux,nvim,fastfetch} |
   tar --null -T - -cf - | tar -xf - -C "$trial"
-sed 's/\[ pkgs.git \]/[ ]/' nix/hosts/vm.nix > "$trial/nix/hosts/vm.nix"
+sed 's/\[ pkgs.git \]/[ ]/' nix/skeinos/base.nix > "$trial/nix/skeinos/base.nix"
 sudo nixos-rebuild switch --flake "$trial#vm"
 ```
 

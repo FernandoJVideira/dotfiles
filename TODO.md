@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 8.1 (ask).** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 8.6.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -372,12 +372,27 @@ machine.
 
 ## Phase 8: the four profiles on NixOS (Roadmap, P6; Product, 10; 09, 4)
 
-- [ ] 8.1 Agree on what each profile contains, starting from the Linux installers in this repository **(ask)**
-- [ ] 8.2 Separate modules: base, desktop, user, development, gaming, hardware
-- [ ] 8.3 Minimal: a complete Skein desktop without the extra apps
-- [ ] 8.4 Work/Development
-- [ ] 8.5 Gaming, without the development tools
+- [x] 8.1 Agree on what each profile contains, starting from the Linux installers in this repository **(ask)**
+  - [x] Record the installer differences and approved defaults in [SkeinOS profiles](docs/skeinos-profiles.md) (Roadmap, P6; Product, 10; 09, 4)
+- [x] 8.2 Separate modules: base, desktop, user, development, gaming, hardware
+  - [x] Split the VM configuration and keep hardware and AI independent of software selection (Roadmap, P6; Product, 10.5)
+  - [x] Check module selection for all four profiles with AI off and on (Roadmap, P6; 09, 4)
+- [x] 8.3 Minimal: a complete Skein desktop without the extra apps
+  - [x] Supply the approved desktop apps, defaults and Skein utilities without development or gaming bundles (Product, 10.1; 09, 4)
+  - [x] Evaluate Minimal with AI off and on (Roadmap, P6; Product, 10.1)
+  - [x] Build and boot Minimal in both AI states and run the [VM checks](docs/nixos-vm.md#minimal-desktop) (Roadmap, P6; Product, 10.1)
+- [x] 8.4 Work/Development
+  - [x] Add the approved toolchains, applications and local containers to the shared development module (Product, 10.2; 09, 4)
+  - [x] Evaluate Work/Development with AI off and on and check isolation from Gaming and Minimal (Roadmap, P6; Product, 10.2)
+  - [x] Build and exercise both Work/Development variants in the VM (Roadmap, P6)
+- [x] 8.5 Gaming, without the development tools
+  - [x] Add Steam, Proton, controller rules, 32-bit support and the approved gaming apps (Product, 10.4; 09, 4)
+  - [x] Check that Gaming excludes the development bundle and keeps AI independent (Roadmap, P6; Product, 10.4)
+  - [x] Build and boot Gaming with AI off and on and check the installed tools (Roadmap, P6)
 - [ ] 8.6 Hybrid: both, without listing anything twice
+  - [ ] Use the updated Skein mark in Settings and Fastfetch on the shared desktop (Product, 10.1; owner request)
+  - [ ] Compose the existing development and gaming modules in both Hybrid VM outputs (Product, 10.3; 09, 4)
+  - [ ] Check package and service ownership and boot Hybrid with AI off and on (Roadmap, P6; Product, 10.3)
 - [ ] 8.7 Change the profile on an installed system without losing files (Product, 10.5)
 - [ ] 8.8 Test all four with AI off and on, and that "off" contains no AI parts
 
@@ -484,7 +499,6 @@ Not decided yet. Ask the owner before the step that needs the answer.
 |---|---|---|
 | Product 11.2 and Roadmap P10 ask about AI after installing, though the choice belongs in the generated configuration | Ask before the review, so it is shown and installed once | 13.4 |
 | Roadmap P5 wants the AI foundation in the first virtual machine, though P8 builds it | Only the switch and what Skein already has in phase 7, the rest in phase 10 | 7.6 |
-| The spec names GameMode, which conflicts with falcond on Fedora-based systems | Use GameMode on SkeinOS and do not add falcond | 9.7 |
 | The spec wants tests on a physical AMD system, and there is no card | Release with AMD marked untested, or find someone to test it | 14.4 |
 
 ## Changes from the spec
@@ -495,6 +509,7 @@ Differences the owner approved.
 |---|---|---|
 | Several phase orders, one per document | The Mac comes before the AI Core, in the order of this list | The documents disagree with each other |
 | The four profiles already exist in this repository | They are new, defined in `nix/options.nix` | The audit found only `skein` and `apps`, on Linux |
+| Port the existing development tools (Roadmap, P6 and Product, 10.2) | Add Docker and Compose to Work/Development and Hybrid | The Linux installers lack a shared container toolchain. The owner chose Docker for both development profiles. |
 | Back up the Mac before the first Nix changes (Roadmap, 8) | Went ahead without one | The owner's decision. The bootstrap still makes backups |
 | Home Manager deploys the config files | Its links point into this checkout, not at copies in the store | Edits work at once, and `theme` can write its files |
 | The same, for Zed's `settings.json` | A file of its own, created once from the repository's | Zed saves SSH hosts and usernames in it, and a build copies the checkout to the store |

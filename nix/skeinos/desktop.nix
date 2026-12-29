@@ -2,6 +2,7 @@
 { skein }:
 { config, pkgs, lib, ... }:
 let
+  virtualBox = config.skein.virtualBox;
   ai = config.skein.ai.enable;
   runtime = (pkgs.callPackage "${skein}/distro/nixos/package.nix" {
     src = skein;
@@ -10,17 +11,22 @@ let
     postInstall = ''
       (
         cd "$out/share/skein"
-        chmod -R u+w config default libexec lib
-        # The VM shell owns the background, including themes without an image.
-        substituteInPlace lib/theme.sh --replace-fail \
-          'hyprctl hyprpaper wallpaper ,"$SKEIN_CURRENT_BACKGROUND_LINK","$(theme_background_fit)"' \
-          'qs -c skein ipc call vmWallpaper refresh "$(theme_background_fit)"'
-        substituteInPlace libexec/skein-theme-bg-next \
-          --replace-fail 'systemctl --user restart hyprpaper.service' 'qs -c skein ipc call vmWallpaper clear' \
-          --replace-fail 'failed to restart hyprpaper' 'failed to clear wallpaper'
-        install -m755 ${./vm-ai/skein-ai} libexec/skein-ai
-        cp ${./vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
-        ${pkgs.python3}/bin/python ${./vm-ai/prepare.py} ${if ai then "on" else "off"}
+        chmod -R u+w config default libexec lib distro/nixos
+        # Skein uses this Chromium-compatible browser for web apps.
+        substituteInPlace distro/nixos/adapter.sh \
+          --replace-fail 'DISTRO_CHROMIUM=chromium' 'DISTRO_CHROMIUM=brave-origin'
+        ${lib.optionalString virtualBox ''
+          # The VM shell owns the background, including themes without an image.
+          substituteInPlace lib/theme.sh --replace-fail \
+            'hyprctl hyprpaper wallpaper ,"$SKEIN_CURRENT_BACKGROUND_LINK","$(theme_background_fit)"' \
+            'qs -c skein ipc call vmWallpaper refresh "$(theme_background_fit)"'
+          substituteInPlace libexec/skein-theme-bg-next \
+            --replace-fail 'systemctl --user restart hyprpaper.service' 'qs -c skein ipc call vmWallpaper clear' \
+            --replace-fail 'failed to restart hyprpaper' 'failed to clear wallpaper'
+        ''}
+        install -m755 ${../vm-ai/skein-ai} libexec/skein-ai
+        cp ${../vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
+        ${pkgs.python3}/bin/python ${../vm-ai/prepare.py} ${if ai then "on" else "off"}
       )
     '';
   };
@@ -67,7 +73,6 @@ let
   '';
 in
 {
-  boot.initrd.kernelModules = [ "vmwgfx" ];
   boot.plymouth = {
     enable = true;
     theme = "sliced";
@@ -80,13 +85,31 @@ in
   services.greetd = {
     enable = true;
     settings.default_session.command =
-      # VirtualBox rejects DMA buffers shared by Cage and Qt.
-      "env WLR_RENDERER=pixman QT_QUICK_BACKEND=software ${pkgs.cage}/bin/cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 ${pkgs.quickshell}/bin/qs -p ${greeter}";
+      let
+        renderer = lib.optionalString virtualBox "env WLR_RENDERER=pixman QT_QUICK_BACKEND=software ";
+      in
+      "${renderer}${pkgs.cage}/bin/cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 ${pkgs.quickshell}/bin/qs -p ${greeter}";
   };
   services.gnome.gnome-keyring.enable = true;
   security.pam.services.greetd.enableGnomeKeyring = true;
   security.pam.services.skein-lock = { };
   services.upower.enable = true;
+  services.gvfs.enable = true;
+  # GTK's GPU renderer loses the Wayland connection on VMSVGA.
+  environment.sessionVariables.GSK_RENDERER = lib.mkIf virtualBox "cairo";
+  programs.dconf.enable = true;
+
+  # System defaults leave each user's own mimeapps.list in control.
+  xdg.mime.defaultApplications = {
+    "text/html" = "brave-origin.desktop";
+    "application/xhtml+xml" = "brave-origin.desktop";
+    "x-scheme-handler/http" = "brave-origin.desktop";
+    "x-scheme-handler/https" = "brave-origin.desktop";
+    "inode/directory" = "org.gnome.Nautilus.desktop";
+    "audio/*" = "mpv.desktop";
+    "video/*" = "mpv.desktop";
+  };
+
   fonts.packages = with pkgs; [ adwaita-fonts nerd-fonts.jetbrains-mono nerd-fonts.symbols-only ];
   environment.systemPackages = with pkgs; [
     runtime quickshell hypridle hyprsunset adwaita-icon-theme
@@ -109,7 +132,7 @@ in
     '')
     # The rebuild review opens in Kitty. VirtualBox rejects its Wayland
     # buffers with hardware rendering, just as it does for the greeter.
-    (symlinkJoin {
+    (if !virtualBox then kitty else symlinkJoin {
       name = "kitty-vm";
       paths = [ kitty ];
       nativeBuildInputs = [ makeWrapper ];
@@ -118,18 +141,26 @@ in
       '';
     })
     fcitx5 xdg-terminal-exec wl-clipboard libnotify playerctl
-    jq socat ripgrep procps
+    brave-origin nautilus
+    # VMSVGA rejects the DMA buffers used by mpv's default video output.
+    (if virtualBox then mpv.override {
+      extraMakeWrapperArgs = [ "--add-flags" "--vo=wlshm" ];
+    } else mpv)
+    grim slurp hyprpicker satty
+    bluetui
+    jq socat procps
   ] ++ lib.optionals ai [
-    (import ./skein-core.nix { inherit pkgs skein; })
-    pkgs.python3
-  ];
+    (import ../skein-core.nix { inherit pkgs skein; })
+  ] ++ lib.optional (ai || config.skein.development.enable) pkgs.python3;
   systemd.packages = with pkgs; [ hypridle hyprsunset ];
   home-manager.users.dev = { lib, ... }: {
-    imports = [ (import ./vm-ai/home.nix { inherit ai root; }) ];
+    imports = [ (import ../vm-ai/home.nix { inherit ai root; }) ];
     home.file.".local/share/skein".source = root;
+    # Keep the shared Fastfetch layout and use the installed Skein artwork.
+    home.file.".config/fastfetch/ascii.txt".source = lib.mkForce "${root}/icon.txt";
     xdg.configFile = {
       # VMSVGA reports 1280x800 as preferred even on a widescreen host.
-      "hypr".source = pkgs.runCommand "skein-vm-hypr" { } ''
+      "hypr".source = if !virtualBox then "${root}/config/hypr" else pkgs.runCommand "skein-vm-hypr" { } ''
         cp -R ${root}/config/hypr "$out"
         chmod u+w "$out"
         substituteInPlace "$out/monitors.lua" \
@@ -149,13 +180,15 @@ in
         Type=Application
         Hidden=true
       '';
-      "systemd/user/skein-bar.service.d/virtualbox.conf".text = ''
-        [Service]
-        Environment=QT_QUICK_BACKEND=software
-        Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
-      '';
+      "systemd/user/skein-bar.service.d/virtualbox.conf" = lib.mkIf virtualBox {
+        text = ''
+          [Service]
+          Environment=QT_QUICK_BACKEND=software
+          Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
+        '';
+      };
       "systemd/user" = {
-        source = pkgs.runCommand "skein-vm-units" { } ''
+        source = if !virtualBox then "${root}/config/systemd/user" else pkgs.runCommand "skein-vm-units" { } ''
           cp -R ${root}/config/systemd/user "$out"
           chmod u+w "$out"
           sed -i '/^Wants=hyprpaper.service$/d' "$out/skein-session.target"
@@ -169,9 +202,11 @@ in
         # Hyprpaper requires DMA buffers too. Draw the VM wallpaper in
         # the existing Quickshell process using the same user-selected file.
         chmod u+w "$out" "$out/pam"
-        substituteInPlace "$out/shell.qml" --replace-fail '  Picker {}' '  VmWallpaper {}
-          Picker {}'
-        cp ${./VmWallpaper.qml} "$out/VmWallpaper.qml"
+        ${lib.optionalString virtualBox ''
+          substituteInPlace "$out/shell.qml" --replace-fail '  Picker {}' '  VmWallpaper {}
+            Picker {}'
+          cp ${../VmWallpaper.qml} "$out/VmWallpaper.qml"
+        ''}
         rm "$out/pam/skein-lock"
         ln -s /etc/pam.d/skein-lock "$out/pam/skein-lock"
       '';

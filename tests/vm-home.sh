@@ -16,6 +16,7 @@ echo "ok    terminal files point into the checkout"
 git st >/dev/null
 zsh -c '[[ "$ZDOTDIR" == "$HOME/.config/zsh" && "$EDITOR" == nvim ]]'
 nvim --headless --clean +qa
+[[ $HOME/.config/fastfetch/ascii.txt -ef $HOME/.local/share/skein/icon.txt ]]
 fastfetch --config "$HOME/.config/fastfetch/config.jsonc" >/dev/null
 echo "ok    Git alias, Zsh environment, clean Neovim and Fastfetch"
 

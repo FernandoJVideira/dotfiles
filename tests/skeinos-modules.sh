@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+nix eval --json .#nixosConfigurations --apply '
+  systems:
+  let
+    check = output: profile: development: gaming: ai:
+      let
+        name = output + (if ai then "-ai" else "");
+        cfg = (builtins.getAttr name systems).config;
+        names = map (p: p.pname or p.name) cfg.environment.systemPackages;
+        steam = cfg.programs.steam;
+        home = map (p: p.pname or "") cfg.home-manager.users.dev.home.packages;
+        defaults = cfg.xdg.mime.defaultApplications;
+        count = name: builtins.length (builtins.filter (n: n == name) names);
+      in
+      assert cfg.skein.profile == profile;
+      assert cfg.skein.development.enable == development;
+      assert cfg.skein.gaming.enable == gaming;
+      assert cfg.skein.ai.enable == ai;
+      assert cfg.skein.virtualBox && cfg.programs.hyprland.enable;
+      assert cfg.networking.networkmanager.enable && !(cfg.systemd.services ? dhcpcd);
+      assert cfg.hardware.bluetooth.enable && cfg.services.pipewire.enable;
+      assert cfg.services.greetd.enable && cfg.services.gvfs.enable;
+      assert builtins.all (name: builtins.elem name names) [
+        "skein" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
+        "wl-clipboard" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux"
+      ];
+      assert builtins.all (name: builtins.elem name home) [
+        "zsh" "starship" "tmux" "neovim" "ripgrep" "fzf" "tree-sitter"
+      ];
+      assert builtins.all (mime: builtins.getAttr mime defaults == "brave-origin.desktop")
+        [ "text/html" "application/xhtml+xml" "x-scheme-handler/http" "x-scheme-handler/https" ];
+      assert defaults."inode/directory" == "org.gnome.Nautilus.desktop";
+      assert defaults."audio/*" == "mpv.desktop" && defaults."video/*" == "mpv.desktop";
+      assert profile != "minimal" || (
+        !cfg.programs.steam.enable && !cfg.virtualisation.docker.enable
+        && builtins.all (name: !(builtins.elem name (names ++ home))) [
+          "zed-editor" "go" "nodejs" "steam" "lutris" "discord" "obs-studio" "spotify"
+        ]
+      );
+      assert cfg.virtualisation.docker.rootless.enable == development;
+      assert cfg.virtualisation.docker.rootless.setSocketVariable == development;
+      assert !cfg.virtualisation.docker.enable;
+      assert (cfg.systemd.user.services ? docker) == development;
+      assert builtins.all (name: count name == (if development then 1 else 0)) [
+        "zed-editor" "go" "nodejs" "pnpm" "typescript" "temurin-bin"
+        "dotnet-sdk-wrapped" "conda-shell" "gh" "just" "ShellCheck" "cloudflared"
+        "go-migrate" "air" "mockgen" "sqlc" "gopls" "typescript-language-server"
+        "docker" "obsidian" "onlyoffice-desktopeditors" "element-desktop" "localsend"
+        "proton-pass-cli"
+      ];
+      assert count "python3" == (if development || ai then 1 else 0);
+      assert !development || (
+        cfg.environment.variables ? JAVA17_HOME
+        && cfg.environment.variables ? JAVA_HOME
+      );
+      assert steam.enable == gaming;
+      assert cfg.programs.gamemode.enable == gaming;
+      assert cfg.programs.gamescope.enable == gaming;
+      assert cfg.hardware.steam-hardware.enable == gaming;
+      assert !steam.remotePlay.openFirewall && !steam.dedicatedServer.openFirewall
+        && !steam.localNetworkGameTransfers.openFirewall;
+      assert !gaming || (
+        cfg.hardware.graphics.enable32Bit && cfg.services.pipewire.alsa.support32Bit
+        && builtins.elem "uinput" cfg.boot.kernelModules
+        && builtins.elem "gamemode" cfg.users.users.dev.extraGroups
+        && (map (p: p.pname) steam.extraCompatPackages) == [ "proton-ge-bin" ]
+      );
+      assert builtins.all (name: count name == (if gaming then 1 else 0)) [
+        "steam" "steam-run" "heroic" "lutris" "gamescope" "gamemode" "mangohud" "discord"
+      ];
+      assert builtins.all (name: !(builtins.elem name (names ++ home))) [
+        "falcond" "goverlay" "gpu-screen-recorder"
+      ];
+      name;
+  in
+  builtins.concatMap (ai: [
+    (check "vm" "minimal" false false ai)
+    (check "vm-work" "work-development" true false ai)
+    (check "vm-gaming" "gaming" false true ai)
+    (check "vm-hybrid" "hybrid" true true ai)
+  ]) [ false true ]
+'
