@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run as the normal user in a fresh login after activating the VM configuration.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$HOME/Projects/dotfiles"
 systemctl is-active --quiet "home-manager-$(id -un).service"
 
 for file in .zshenv .config/zsh/.zshrc .config/nvim/init.lua .config/tmux/tmux.conf .config/fastfetch/config.jsonc; do

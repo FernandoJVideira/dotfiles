@@ -15,7 +15,7 @@ fi
 [[ $(HOME="$scratch" skein-exec skein-ai) == "$state" ]]
 systemctl --user is-active --quiet skein-bar.service
 binds=$(hyprctl -i 0 -j binds | jq '[.[] | select(.description == "Agent")] | length')
-for cmd in claude codex opencode ollama; do
+for cmd in claude codex opencode ollama herdr t3-code; do
   if command -v "$cmd" >/dev/null; then echo "Unexpected client: $cmd" >&2; exit 1; fi
 done
 
@@ -26,6 +26,11 @@ check() {
     [[ ! -e $1 && ! -L $1 ]] || { echo "Unexpected $1" >&2; exit 1; }
   fi
 }
+qml="$HOME/.config/quickshell/skein"
+grep -q 'AiSwitch {' "$qml/AgentsPage.qml"
+check "$root/config/systemd/user/skein-crash-watch.service"
+check "$root/config/quickshell/skein/AgentsModule.qml"
+check "$root/config/quickshell/skein/AgentsPanel.qml"
 check "$root/libexec/agents"
 check "$root/libexec/skein-agent"
 check "$root/libexec/skein-default-agent"
@@ -43,6 +48,8 @@ for dir in .agents .claude .codex .pi/agent .gemini/config; do
   done
 done
 if [[ $state == on ]]; then
+  grep -q 'title: "Default agent"' "$qml/AgentsPage.qml"
+  grep -q 'Wants=skein-crash-watch.service' "$root/config/systemd/user/skein-session.target"
   skein-exec skein-ai is-on
   [[ $binds == 1 ]]
   [[ "$HOME/.agents/AGENTS.md" -ef "$HOME/Projects/dotfiles/common/.agents/AGENTS.md" ]]
@@ -52,6 +59,13 @@ if [[ $state == on ]]; then
   [[ -z $(skein-exec skein-default-agent) ]]
 else
   [[ $binds == 0 ]]
+  if grep -Eq 'Default agent|AgentsPanel|AgentsModule|cAgents' "$qml/AgentsPage.qml" "$qml/Bar.qml" ||
+    grep -q 'skein-crash-watch' "$root/config/systemd/user/skein-session.target" ||
+    compgen -G "$root/libexec/skein-agent*" >/dev/null ||
+    compgen -G "$root/libexec/skein-crash-*" >/dev/null; then
+    echo "Disabled generation still contains an agent or crash integration" >&2
+    exit 1
+  fi
   if skein-exec skein-ai is-on || command -v skein-core ||
     systemctl --user is-active --quiet skein-crash-watch.service; then
     echo "AI still active" >&2

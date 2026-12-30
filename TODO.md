@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 8.8.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 9.1.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -321,8 +321,9 @@ A library with an on-demand command, never a background process. **D0** means on
   - [x] `brain find` and `brain resume` hide credentials in notes, so that none reaches a prompt
 - [x] 6.7 Measure usage on the five kinds of task, as the baseline for phase 11 (01, 14; 03, 12). The numbers are in
   Skein's `tests/usage/README.md`: one run each, of Claude alone and through the Core
-- [ ] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6). Built, and tested with stand-ins; missing: a
-  start from a key and from a crash message on the Linux machine
+- [ ] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6)
+  - [x] Start an agent with the desktop shortcut. Checked with Codex in the NixOS VM (Product, 7.6)
+  - [ ] Start an agent from a crash notification and check that it receives the diagnosis prompt (Product, 7.6)
   - [x] Decide what `partial` means to a script: a run whose work is right ends so when one command was refused. It
     exits with 3, and the script looks at the work itself or shows the answer. No Skein script uses `run` yet
   - [ ] A script that runs in the background keeps the task, the answer and the agent's messages out of the journal (01, 15).
@@ -396,7 +397,9 @@ machine.
 - [x] 8.7 Change the profile on an installed system without losing files (Product, 10.5)
   - [x] Review profile changes before activation and preserve the other choice when switching AI or profile (Product, 10.5)
   - [x] Check files, preferences and AI across Minimal to Hybrid and back in both AI states (Product, 10.5)
-- [ ] 8.8 Test all four with AI off and on, and that "off" contains no AI parts
+- [x] 8.8 Test all four with AI off and on, and that "off" contains no AI parts
+  - [x] Check the installed AI payload, services and controls against the selected state (Product, 10.1 and 10.5; Roadmap, P6)
+  - [x] Build and boot every profile with AI off and on and run the matching desktop and software checks (Roadmap, P6; 09, 4)
 
 **Finished when** all eight combinations build and start in a virtual machine.
 
