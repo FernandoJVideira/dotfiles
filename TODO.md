@@ -3,8 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the switch on the Mac for the new skill links of 10.2 and 10.3 (ask), then 10.4.** The links still
-need a bootstrap on Linux too. 10.12 still needs a real task run from Codex. The rest of 9.8 waits for a controller.
+**Next step: 10.4, the Agents page on Linux uses the Core.** The new skill links of 10.2 and 10.3 still
+need a bootstrap on Linux. 10.12 still needs a real task run from Codex. The rest of 9.8 waits for a controller.
 The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from a physical AMD machine. The last check of
 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac
 without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
@@ -491,13 +491,17 @@ On the physical machine:
   Missing: a look on the Linux machine for skills that are in no repository
 - [ ] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
       (Product, 6.8). They are in `common/.agents/skills`, and `common/.claude/skills` links there for the links made
-      before. Missing: a switch on the Mac and a bootstrap on Linux
+      before. Missing: a bootstrap on Linux
 - [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins (Product, 6.8)
-  - [ ] Claude Code and `~/.agents/skills` on both systems. Tested on throwaway homes. Missing: a switch on the Mac
-        and a run on Linux
-  - [ ] Codex: `~/.codex/AGENTS.md` links to the shared instructions. Missing: the same two runs, after moving a
-        Mac's own `~/.codex/AGENTS.md` aside, and a check of what Codex loads
+  - [ ] Claude Code and `~/.agents/skills` on both systems. Tested on throwaway homes and by a switch on the Mac.
+        Missing: a run on Linux
+  - [ ] Codex: `~/.codex/AGENTS.md` links to the shared instructions. Checked on the Mac, with what Codex loads.
+        Missing: a run on Linux, with a check of what Codex loads there
 - [ ] 10.4 The Agents page on Linux uses the Core
+  - [ ] The page takes the list of agents, and whether each is installed, from the Core (Product, 6.7 and 6.7.2;
+        Roadmap, Phase 8)
+  - [ ] With AI off, or with no agent installed, the page stays usable (Product, 6.7 and 6.7.2; Roadmap, Phase 8).
+        Missing: a look on a Linux desktop
 - [ ] 10.5 The Mac's own place for it, chosen in 3.5, uses the same Core
 - [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
 - [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
@@ -512,6 +516,7 @@ On the physical machine:
       instructions for Codex, which has no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Needs the VM
 - [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
       (Product, 6.8)
+- [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 
@@ -608,3 +613,4 @@ Differences the owner approved.
 | Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6. Delegation, events and sessions come with D1, as do the task modes for it, and handoffs are the Brain's | Nothing uses the others yet, and 00, 7 asks for no speculative fields |
 | An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code is checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
+| The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits follow in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
