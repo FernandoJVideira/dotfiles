@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
-# Run in the VM with the packaged shell and runtime, without changing the desktop.
+# Run as dev on SkeinOS, in the VM or on a physical machine, with the packaged
+# shell and runtime. It does not change the desktop.
 set -euo pipefail
 shell=${1:-$HOME/.config/quickshell/skein}
 runtime=${2:-$HOME/.local/share/skein}
-if ! command -v cage >/dev/null; then
-  cage=$(nix eval --raw .#nixosConfigurations.vm.pkgs.cage.outPath)
-  export PATH="$cage/bin:$PATH"
+# Cage has no layer shell, so the wallpaper needs Sway. SkeinOS does not install it.
+if ! command -v sway >/dev/null; then
+  outputs=$(nix --extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths \
+    --no-write-lock-file .#nixosConfigurations.vm.pkgs.sway-unwrapped)
+  for out in $outputs; do
+    if [[ -x $out/bin/sway ]]; then export PATH="$out/bin:$PATH"; fi
+  done
 fi
-QT_PLUGIN_PATH=$(sed -n 's/^Environment=QT_PLUGIN_PATH=//p' "$HOME/.config/systemd/user/skein-bar.service.d/virtualbox.conf")
+QT_PLUGIN_PATH=$(sed -n 's/^Environment=QT_PLUGIN_PATH=//p' "$HOME/.config/systemd/user/skein-bar.service.d/skeinos.conf")
 export QT_PLUGIN_PATH
 export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
 tmp=$(mktemp -d)
-trap 'if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; fi; rm -rf "$tmp"' EXIT
+cleanup() {
+  local pid
+  for pid in $(jobs -p); do kill "$pid" 2>/dev/null || true; done
+  wait
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
 export HOME=$tmp XDG_CONFIG_HOME=$tmp/.config XDG_RUNTIME_DIR=$tmp/run
-unset DBUS_SESSION_BUS_ADDRESS HYPRLAND_INSTANCE_SIGNATURE SKEIN_ROOT
+unset DBUS_SESSION_BUS_ADDRESS HYPRLAND_INSTANCE_SIGNATURE SKEIN_ROOT WAYLAND_DISPLAY
 export SKEIN_PATH=$runtime SKEIN_CONFIG_HOME=$XDG_CONFIG_HOME/skein
 qml=$XDG_CONFIG_HOME/quickshell/skein
 current=$SKEIN_CONFIG_HOME/current
 mkdir -p "$qml" "$current" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$shell/VmWallpaper.qml" "$qml/"
+cp "$shell/Wallpaper.qml" "$qml/"
 echo 'import Quickshell
-ShellRoot { VmWallpaper {} }' > "$qml/shell.qml"
+ShellRoot { Wallpaper {} }' > "$qml/shell.qml"
 echo 'pragma Singleton
 import QtQuick
 import Quickshell
@@ -34,12 +45,25 @@ ln -s "$runtime/themes/tokyo-night" "$current/theme"
 ln -s theme/backgrounds/0-winding-road.webp "$current/background"
 echo tokyo-night > "$current/theme.name"
 echo contain > "$SKEIN_CONFIG_HOME/wallpaper-fit"
-WLR_BACKENDS=headless WLR_RENDERER=pixman cage -s -- qs -c skein > "$tmp/log" 2>&1 &
-pid=$!
-export WAYLAND_DISPLAY=wayland-0
+echo 'output HEADLESS-1 resolution 1920x1080' > "$tmp/sway.conf"
+WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 sway -c "$tmp/sway.conf" > "$tmp/sway.log" 2>&1 &
+socket=
+for _ in {1..100}; do
+  for file in "$XDG_RUNTIME_DIR"/wayland-?; do
+    if [[ -S $file ]]; then socket=${file##*/}; fi
+  done
+  if [[ -n $socket ]]; then break; fi
+  sleep 0.1
+done
+if [[ -z $socket ]]; then
+  cat "$tmp/sway.log" >&2
+  exit 1
+fi
+export WAYLAND_DISPLAY=$socket
+qs -c skein > "$tmp/log" 2>&1 &
 expect_mode() {
-  for _ in {1..20}; do
-    if [[ $(qs -c skein ipc call vmWallpaper status 2>/dev/null) == "$1" ]]; then return; fi
+  for _ in {1..100}; do
+    if [[ $(qs -c skein ipc call background status 2>/dev/null) == "$1" ]]; then return; fi
     sleep 0.1
   done
   cat "$tmp/log" >&2
@@ -55,6 +79,7 @@ expect_mode contain
 unlink "$current/theme"
 mkdir "$current/theme"
 "$runtime/libexec/skein-theme-bg-next"
+sleep 1 # the status is also "unloaded" while the refresh runs
 expect_mode unloaded
 "$runtime/libexec/skein-theme-bg-set" "$runtime/themes/tokyo-night/backgrounds/0-winding-road.webp"
 expect_mode contain

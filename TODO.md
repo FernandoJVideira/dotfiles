@@ -3,7 +3,10 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.1.** 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 10.2, moving the shared skills to `~/.agents/skills`.** The full list in 10.1 is still to be made. The rest
+of 9.8 waits for a controller. The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from a physical AMD
+machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest
+of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -365,7 +368,7 @@ machine.
   - [x] Show the change in Settings and require confirmation before switching generations (Product, 6.7.1)
   - [x] Exercise both states in the VM without a client or credentials, including returning to off without losing user data (Roadmap, P5)
 - [x] 7.7 Themes, settings and updates work although Skein's files are read-only
-  - [x] Refresh the VM's Quickshell wallpaper when the background changes. Hyprpaper failed to attach a Wayland surface on VMSVGA (Product, 7.2 and 7.4)
+  - [x] Refresh the VM's wallpaper when the background changes (Product, 7.2 and 7.4)
   - [x] Supply gsettings and verify GTK theme changes in the VM (Product, 7.2 and 7.4)
   - [x] Check wallpaper fit, theme changes and persistence across a rebuild, and verify that updates defer to Nix (Product, 7.4; Roadmap, P5)
 
@@ -405,15 +408,76 @@ machine.
 
 ## Phase 9: hardware and gaming (Roadmap, P7; Product, 9 and 11.3 to 11.5) (Linux)
 
+Two parts. The first is built and tested in the virtual machine, the second needs the physical one. A step of the
+first part stays open until its hardware check in the second is done.
+
+In the virtual machine:
+
 - [ ] 9.1 Measure first: start time, idle memory and processor use, services, installed size, frame times (Product, 9.2)
+  - [x] Calculate frame times from MangoHud logs and refuse logs that skip frames (Product, 9.2)
+  - [x] Run the [measuring script](docs/skeinos-measuring.md) in the VM and record installed size and services (Product, 9.1 and 9.2)
+  - [x] Record a real MangoHud log in the VM with the documented options and read it with the script (Product, 9.2)
+  - [ ] Record the baseline on the physical machine, after 9.6 and before any tuning (Roadmap, P7)
 - [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
-- [ ] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
-- [ ] 9.4 AMD and Intel graphics: built and evaluated, documented as untested without the hardware
-- [ ] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
+  - [ ] Vendor, model, features and core layout detected by nixos-facter, tested on recorded machines (Product, 9.3 and 11.5).
+        Missing: a recording from a physical AMD machine; its test report is handwritten
+  - [x] A [hardware module](docs/skeinos-hardware.md) for physical machines that selects the microcode, next to the VM's (Product, 11.5)
+  - [x] Check on the physical machine that the microcode loads (Roadmap, P7). Checked with Intel: it loads early at boot
+        and raises the revision. AMD microcode is not tested on hardware
+- [x] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
+  - [x] Pick the driver branch, and open modules only where supported, from the card and the pinned release (Product, 11.3)
+  - [x] Build it for Gaming and Hybrid with 32-bit graphics. Without an NVIDIA card nothing of it is installed (Product, 11.3)
+  - [x] Check Wayland and Vulkan on the physical card (Product, 11.3)
+- [x] 9.4 AMD and Intel graphics: a supported setup from the pinned Nixpkgs
+  - [x] Intel: Mesa and hardware video decoding, evaluated and built (Product, 11.3)
+  - [x] AMD: Mesa with RADV, evaluated and built. Documented as untested: there is no card to test on (Product, 11.3)
+  - [x] Check Wayland, Vulkan and video decoding on a machine with Intel graphics (Product, 11.3)
+- [x] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
+  - [x] List and choose, tested on recorded machines (Product, 11.4)
+  - [x] Check the list on the physical machine (Product, 11.4). The chosen Intel card draws both screens and
+        `nvidia-offload` uses the NVIDIA card. Not tested: that card going to sleep with no external screen
+
+On the physical machine:
+
+- [x] 9.10 Try SkeinOS on a laptop that can be wiped, beside its present NixOS, whose boot entry must still start
+      (Roadmap, 8) **(ask)**. SkeinOS starts there, both users can use it, and `skein-ai on` refuses and changes nothing.
+      The earlier NixOS still starts from the boot menu and can be used
+- [ ] 9.11 Skein's own shell draws the wallpaper on every screen, and Hyprpaper is not used (Product, 7.2 and 7.4).
+      On the laptop, both screens show it, the four fits and theme changes work, it returns after a screen is unplugged
+      and reconnected, and Hyprpaper is not installed. Missing: the check in the VM
+- [x] 9.12 Screens use scale 1 by default (Product, 7.2; owner request). Both screens of the laptop run at scale 1
+- [x] 9.13 A 4K screen can have its own, larger scale (Product, 7.2; owner request). At scale 1 its text is far too
+      small, and the owner chose 1.5 for it on the laptop. The scale returned after a restart and a new sign-in; it is
+      set by a small file in the user's Skein state folder on the laptop. Skein's Settings can save only one scale for
+      all screens, and not on SkeinOS, where its Hyprland settings are read-only
 - [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
-- [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud
-- [ ] 9.8 Controllers, sound, microphone, suspend and resume
-- [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
+- [x] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them. A 64-bit Windows
+      game (Direct3D 11) from Steam ran on the NVIDIA card of the laptop with Proton GE, GameMode and MangoHud, and
+      also through Gamescope, with `nvidia-offload` after the `--`. A 32-bit native Linux game (OpenGL) ran there too,
+      on the NVIDIA card; until 9.14 that needed `SDL_VIDEODRIVER=x11` in front of `nvidia-offload`
+- [ ] 9.8 Controllers, sound, microphone, suspend and resume. Speaker sound works. HDMI sound works: a test tone was
+      heard in headphones plugged into the 4K monitor, on the correct sides and without noise. The microphone records
+      and plays back. At 100% it was distorted, and 40% is right on this laptop. After a pause, the first second was
+      overload noise, because the built-in sound chip had gone to sleep. With that sleep off, the noise was gone. The
+      setting (`power_save=0` for `snd_hda_intel`) is in the laptop's own configuration; it and the microphone level
+      survived a restart. Suspend and resume without HDMI works, including unlocking. With HDMI, that output stayed
+      black after a suspend until the NVIDIA sleep setting was added. The NVIDIA sleep service switches the console,
+      which removes and returns every keyboard, and a Qt bug then left Skein's lock screen without one until its
+      `Lock.qml` was fixed. A 4K monitor stayed black after some boots; with another cable it shows a picture at
+      3840x2160 and 60 Hz with scale 1.5, so the first cable or its connection was most likely the cause. With the
+      published versions, both screens return after a suspend with that monitor and the lock screen takes the
+      password. With HDMI unplugged during a suspend, the laptop screen unlocks, and the monitor returns with its
+      picture, scale and wallpaper when plugged in again. Swapping a 4K HDR monitor for a 1080p one without HDR while
+      the desktop ran used to leave the second one black. The cause was the empty HDR setting that aquamarine left on
+      the output, which the NVIDIA driver refuses on a monitor without HDR. SkeinOS carries aquamarine's own later fix
+      as a patch; with it, the swap works in both directions. A swap while HDR is turned on is not tested. Missing:
+      controllers (none at hand)
+- [x] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting. Only a frame
+      limit was tried. It is [documented](docs/skeinos-measuring.md#result-with-a-frame-limit) as an option per game,
+      and no system tuning was needed or kept
+- [x] 9.14 Remove `SDL_VIDEODRIVER` from Skein's session settings, pin that version here, and check on the laptop that
+      the same 32-bit game uses the NVIDIA card with only `nvidia-offload` (Product, 7.2; owner request). After a
+      restart into the published versions, it did, with GameMode and MangoHud, and no service failed
 
 **Finished when** real games run on the physical machine, and every tuning has a before and an after.
 
@@ -479,6 +543,8 @@ machine.
 - [ ] 13.9 Tests on real machines **(ask)** **(Linux)**: live session, installed system, graphics
 - [ ] 13.10 Recovery and rollback on an installed system
 - [ ] 13.11 Install size and image size measured; no unused drivers installed
+- [ ] 13.12 Switch the profile and AI from Skein on a physical machine, with a review before it is applied
+      (Product, 6.7.1 and 10.5)
 
 **Finished when** Product, 15 "Universal ISO and installer" is true and someone can answer the questions in 09, 10 with yes.
 
@@ -505,6 +571,7 @@ Not decided yet. Ask the owner before the step that needs the answer.
 | Product 11.2 and Roadmap P10 ask about AI after installing, though the choice belongs in the generated configuration | Ask before the review, so it is shown and installed once | 13.4 |
 | Roadmap P5 wants the AI foundation in the first virtual machine, though P8 builds it | Only the switch and what Skein already has in phase 7, the rest in phase 10 | 7.6 |
 | The spec wants tests on a physical AMD system, and there is no card | Release with AMD marked untested, or find someone to test it | 14.4 |
+| Where does the physical machine's hardware report live? The flake only sees files in Git, this repository is public, and a raw report can hold serial numbers and network addresses | Commit a trimmed report without them | 9.6 |
 
 ## Changes from the spec
 

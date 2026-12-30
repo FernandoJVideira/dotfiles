@@ -25,7 +25,8 @@ cat > "$tmp/sudo" <<'STUB'
 #!/usr/bin/env bash
 echo "$@" > "$HOME/applied"
 STUB
-chmod +x "$tmp/nix" "$tmp/sudo"
+printf '#!/bin/sh\nexit 0\n' > "$tmp/systemd-detect-virt"
+chmod +x "$tmp/nix" "$tmp/sudo" "$tmp/systemd-detect-virt"
 export output
 for pair in minimal:vm work-development:vm-work gaming:vm-gaming hybrid:vm-hybrid; do
   profile=${pair%:*}
@@ -50,3 +51,21 @@ echo "minimal off" > "$tmp/system/etc/skein/selection"
 if skein-profile hybrid <<< y >/dev/null 2>&1; then exit 1; fi
 [[ ! -e $tmp/applied && ! -e $tmp/reviewed ]]
 echo "ok    profile and AI selection, decline, confirmation and mismatched builds"
+
+# A physical machine: the state still shows, and nothing is built or applied.
+printf '#!/bin/sh\nexit 1\n' > "$tmp/systemd-detect-virt"
+echo "minimal off" > "$tmp/selection"
+# Would pass the stand-in's build, so only the refusal keeps it from being applied.
+echo "minimal on" > "$tmp/system/etc/skein/selection"
+output=vm-ai
+for command in "skein-ai on" "skein-profile hybrid"; do
+  # shellcheck disable=SC2086 # the command and its argument
+  if $command <<< y >/dev/null 2>"$tmp/err"; then exit 1; fi
+  grep -q "skein.profile or skein.ai.enable" "$tmp/err"
+  [[ ! -e $tmp/applied && ! -e $tmp/reviewed ]]
+done
+[[ $(skein-ai) == off && $(skein-profile) == minimal ]]
+if skein-ai is-on; then exit 1; fi
+skein-ai off
+skein-profile minimal
+echo "ok    on a physical machine nothing is built or applied"

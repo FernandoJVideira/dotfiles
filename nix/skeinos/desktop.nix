@@ -4,6 +4,9 @@
 let
   virtualBox = config.skein.virtualBox;
   ai = config.skein.ai.enable;
+  keyboard = config.services.xserver.xkb;
+  # Skein's Hyprland settings and the login screen use "us" unless told otherwise.
+  customKeyboard = keyboard.layout != "us" || keyboard.variant != "";
   runtime = (pkgs.callPackage "${skein}/distro/nixos/package.nix" {
     src = skein;
     version = skein.shortRev or "local";
@@ -15,15 +18,6 @@ let
         # Skein uses this Chromium-compatible browser for web apps.
         substituteInPlace distro/nixos/adapter.sh \
           --replace-fail 'DISTRO_CHROMIUM=chromium' 'DISTRO_CHROMIUM=brave-origin'
-        ${lib.optionalString virtualBox ''
-          # The VM shell owns the background, including themes without an image.
-          substituteInPlace lib/theme.sh --replace-fail \
-            'hyprctl hyprpaper wallpaper ,"$SKEIN_CURRENT_BACKGROUND_LINK","$(theme_background_fit)"' \
-            'qs -c skein ipc call vmWallpaper refresh "$(theme_background_fit)"'
-          substituteInPlace libexec/skein-theme-bg-next \
-            --replace-fail 'systemctl --user restart hyprpaper.service' 'qs -c skein ipc call vmWallpaper clear' \
-            --replace-fail 'failed to restart hyprpaper' 'failed to clear wallpaper'
-        ''}
         install -m755 ${../vm-ai/skein-ai} libexec/skein-ai
         ln libexec/skein-ai libexec/skein-profile
         cp ${../vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
@@ -82,12 +76,27 @@ in
   programs.hyprland = {
     enable = true;
     withUWSM = true;
+    # aquamarine 0.16.0 leaves an empty HDR setting on the output, and NVIDIA then shows nothing on a
+    # monitor without HDR. Drop this once Nixpkgs has a later release; the patch then fails to apply.
+    package = pkgs.hyprland.override {
+      aquamarine = pkgs.aquamarine.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          (pkgs.fetchpatch {
+            url = "https://github.com/hyprwm/aquamarine/commit/801f25ffc581ef6796e9b0721264d50ebfdb23b1.patch";
+            hash = "sha256-ydROmqR17L7w+Y8vtuARid5coJPASYTT7hQ/eUjZ88o=";
+          })
+        ];
+      });
+    };
   };
   services.greetd = {
     enable = true;
     settings.default_session.command =
       let
-        renderer = lib.optionalString virtualBox "env WLR_RENDERER=pixman QT_QUICK_BACKEND=software ";
+        cageEnv = lib.optional virtualBox "WLR_RENDERER=pixman QT_QUICK_BACKEND=software"
+          ++ lib.optional customKeyboard "XKB_DEFAULT_LAYOUT=${lib.escapeShellArg keyboard.layout}"
+          ++ lib.optional (keyboard.variant != "") "XKB_DEFAULT_VARIANT=${lib.escapeShellArg keyboard.variant}";
+        renderer = lib.optionalString (cageEnv != [ ]) "env ${toString cageEnv} ";
       in
       "${renderer}${pkgs.cage}/bin/cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 ${pkgs.quickshell}/bin/qs -p ${greeter}";
   };
@@ -161,14 +170,20 @@ in
     home.file.".config/fastfetch/ascii.txt".source = lib.mkForce "${root}/icon.txt";
     xdg.configFile = {
       # VMSVGA reports 1280x800 as preferred even on a widescreen host.
-      "hypr".source = if !virtualBox then "${root}/config/hypr" else pkgs.runCommand "skein-vm-hypr" { } ''
-        cp -R ${root}/config/hypr "$out"
-        chmod u+w "$out"
-        substituteInPlace "$out/monitors.lua" \
-          --replace-fail 'mode = "preferred"' 'mode = "1920x1080@60"' \
-          --replace-fail 'local skein_gdk_scale = 2' 'local skein_gdk_scale = 1' \
-          --replace-fail 'local skein_monitor_scale = "auto"' 'local skein_monitor_scale = 1'
-      '';
+      "hypr".source = if !virtualBox && !customKeyboard then "${root}/config/hypr" else
+        pkgs.runCommand (if virtualBox then "skein-vm-hypr" else "skein-hypr") { } (''
+          cp -R ${root}/config/hypr "$out"
+          chmod u+w "$out"
+        '' + lib.optionalString virtualBox ''
+          substituteInPlace "$out/monitors.lua" \
+            --replace-fail 'mode = "preferred"' 'mode = "1920x1080@60"'
+        '' + lib.optionalString customKeyboard (''
+          substituteInPlace "$out/input.lua" \
+            --replace-fail ${lib.escapeShellArg ''-- kb_layout = "us,dk,eu",''} ${lib.escapeShellArg "kb_layout = ${builtins.toJSON keyboard.layout},"}
+        '' + lib.optionalString (keyboard.variant != "") ''
+          substituteInPlace "$out/input.lua" \
+            --replace-fail ${lib.escapeShellArg ''-- kb_variant = "intl",''} ${lib.escapeShellArg "kb_variant = ${builtins.toJSON keyboard.variant},"}
+        ''));
       "uwsm/default".source = "${root}/config/uwsm/default";
       "uwsm/env".text = builtins.readFile "${skein}/config/uwsm/env" + ''
         # Hyprland starts the first-run and clipboard helpers by name.
@@ -181,33 +196,22 @@ in
         Type=Application
         Hidden=true
       '';
-      "systemd/user/skein-bar.service.d/virtualbox.conf" = lib.mkIf virtualBox {
-        text = ''
-          [Service]
-          Environment=QT_QUICK_BACKEND=software
-          Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
-        '';
-      };
+      # Most wallpapers are WebP, which Qt reads only with this plugin.
+      "systemd/user/skein-bar.service.d/skeinos.conf".text = ''
+        [Service]
+        Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
+      '' + lib.optionalString virtualBox ''
+        Environment=QT_QUICK_BACKEND=software
+      '';
       "systemd/user" = {
-        source = if !virtualBox then "${root}/config/systemd/user" else pkgs.runCommand "skein-vm-units" { } ''
-          cp -R ${root}/config/systemd/user "$out"
-          chmod u+w "$out"
-          sed -i '/^Wants=hyprpaper.service$/d' "$out/skein-session.target"
-        '';
+        source = "${root}/config/systemd/user";
         recursive = true;
       };
       "systemd/user/graphical-session.target.wants/skein-session.target".source =
         "${root}/config/systemd/user/skein-session.target";
       "quickshell/skein".source = pkgs.runCommand "skein-shell" { } ''
         cp -R ${root}/config/quickshell/skein "$out"
-        # Hyprpaper requires DMA buffers too. Draw the VM wallpaper in
-        # the existing Quickshell process using the same user-selected file.
-        chmod u+w "$out" "$out/pam"
-        ${lib.optionalString virtualBox ''
-          substituteInPlace "$out/shell.qml" --replace-fail '  Picker {}' '  VmWallpaper {}
-            Picker {}'
-          cp ${../VmWallpaper.qml} "$out/VmWallpaper.qml"
-        ''}
+        chmod u+w "$out/pam"
         rm "$out/pam/skein-lock"
         ln -s /etc/pam.d/skein-lock "$out/pam/skein-lock"
       '';

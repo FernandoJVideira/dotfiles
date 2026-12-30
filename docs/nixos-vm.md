@@ -225,7 +225,7 @@ before=$(readlink -f /run/current-system)
 profile=/nix/var/nix/profiles/system
 test "$before" = "$(readlink -f "$profile")" && git --version
 trial=$(mktemp -d)
-git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skeinos nix/VmWallpaper.qml \
+git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skeinos \
   nix/ai-option.nix nix/skein-core.nix nix/vm-ai \
   common/.zshenv common/.config/{zsh,tmux,nvim,fastfetch} |
   tar --null -T - -cf - | tar -xf - -C "$trial"
@@ -282,14 +282,15 @@ in the boot menu or use SSH for the rollback described above.
 Hyprland uses the virtual GPU. On VMSVGA, sharing graphics buffers between
 clients and the compositor failed at login and in the desktop. Cage uses
 Pixman and the two Quickshell processes use Qt Quick software rendering.
-In this VM the shell also draws the wallpaper because Hyprpaper failed
-to attach its Wayland surface. Quickshell reads the selected image and fit
-on startup. The packaged wallpaper commands tell it to reload the image
-or clear it when a theme has no background. Kitty also uses software
-rendering so the rebuild review works on this controller.
+Kitty also uses software rendering so the rebuild review works on this
+controller.
+
+Skein's shell draws the wallpaper, here as on every system. It reads the
+selected image and fit on startup, and the packaged wallpaper commands tell
+it to reload them. A theme without a background shows its background colour.
 
 Run `tests/vm-wallpaper.sh` from the guest checkout after activation.
-It uses a temporary home and headless Cage session to check the packaged
+It uses a temporary home and headless Sway session to check the packaged
 commands and Quickshell image loader. It checks GTK preferences with the
 GSettings keyfile backend so it leaves the session's dconf database alone.
 The VM supplies the desktop schemas, adw-gtk3 and Yaru. White and Vantablack

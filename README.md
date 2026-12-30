@@ -17,7 +17,7 @@ If you found this by browsing GitHub: feel free to steal whatever's useful, but 
 bootstrap.sh         entry point, dispatches by OS (and by distro, on Linux)
 common/               dotfiles shared by all machines (zsh, nvim, tmux, git)
 macos/                the Mac's own dotfiles (Hyprspace, sketchybar, Hammerspoon, the `theme` command)
-flake.nix, nix/       what Nix installs and links on the Mac (nix-darwin, Home Manager)
+flake.nix, nix/       what Nix installs and links on the Mac (nix-darwin, Home Manager), and SkeinOS
 linux/
   arch/                Arch + Skein install flow, Hyprland config
   fedora/              Fedora + Skein install flow
@@ -61,7 +61,9 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 | `nix/homebrew.nix` | Homebrew itself, through [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), and the apps and command-line tools it installs |
 | `nix/desktop.nix` | sketchybar and the window borders, both as background services, and the fonts |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
-| `nix/skeinos/` | The NixOS side (SkeinOS): the base system, the desktop, the four profiles (`profile.nix`, `development.nix`, `gaming.nix`) and the test VM's hardware. See [docs/skeinos-profiles.md](docs/skeinos-profiles.md) |
+| `nix/skeinos/` | The NixOS side (SkeinOS): the base system, the desktop, the four profiles (`profile.nix`, `development.nix`, `gaming.nix`), the test VM's hardware and the physical hardware part (microcode, and Intel, AMD and NVIDIA graphics, chosen from a hardware report). See [docs/skeinos-profiles.md](docs/skeinos-profiles.md), [docs/skeinos-hardware.md](docs/skeinos-hardware.md) and [docs/skeinos-measuring.md](docs/skeinos-measuring.md) |
+
+SkeinOS runs in the test VM and on a physical laptop with Intel graphics and an NVIDIA card. AMD is untested on hardware, and there is no installer or ISO yet.
 
 There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, Claude Code's instructions, hooks and skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. It also installs two commands: `brain`, for the notes, and [`skein-core`](https://github.com/FernandoJVideira/skein/tree/master/core), built from the Skein repository, which starts Claude Code with the notes that match a task. Plain `claude` works as before.
 
