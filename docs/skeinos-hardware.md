@@ -124,8 +124,8 @@ With Gamescope, `nvidia-offload` goes after the `--`; in front of `gamescope` it
 gamescope -W 1920 -H 1080 -f -- nvidia-offload gamemoderun mangohud %command%
 ```
 
-A native game that uses OpenGL can stay on the Intel or AMD card because it opens a Wayland window. Then put
-`SDL_VIDEODRIVER=x11` in front of `nvidia-offload` to move it to the NVIDIA card.
+If a native OpenGL game still stays on the Intel or AMD card, `SDL_VIDEODRIVER=x11` in front of `nvidia-offload` can
+move it.
 
 Limits:
 
