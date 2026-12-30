@@ -1,5 +1,5 @@
 { ai, root }:
-{ config, lib, pkgs, checkout, ... }:
+{ config, lib, pkgs, checkout, osConfig, ... }:
 let
   systemctl = "${pkgs.systemd}/bin/systemctl";
   inherit (import ../links.nix { inherit config lib checkout; }) link;
@@ -49,7 +49,7 @@ in
       if [[ $(${pkgs.quickshell}/bin/qs -c skein ipc call lock isLocked) == false ]]; then
         run ${systemctl} --user restart skein-bar.service
       fi
-      run ${pkgs.hyprland}/bin/hyprctl -i 0 reload || true
+      run ${osConfig.programs.hyprland.package}/bin/hyprctl -i 0 reload || true
     fi
   '';
 }

@@ -76,6 +76,18 @@ in
   programs.hyprland = {
     enable = true;
     withUWSM = true;
+    # aquamarine 0.16.0 leaves an empty HDR setting on the output, and NVIDIA then shows nothing on a
+    # monitor without HDR. Drop this once Nixpkgs has a later release; the patch then fails to apply.
+    package = pkgs.hyprland.override {
+      aquamarine = pkgs.aquamarine.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          (pkgs.fetchpatch {
+            url = "https://github.com/hyprwm/aquamarine/commit/801f25ffc581ef6796e9b0721264d50ebfdb23b1.patch";
+            hash = "sha256-ydROmqR17L7w+Y8vtuARid5coJPASYTT7hQ/eUjZ88o=";
+          })
+        ];
+      });
+    };
   };
   services.greetd = {
     enable = true;
