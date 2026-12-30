@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the open parts of 9.8: HDMI sound with headphones, then controllers.** The open parts of 9.1 and 9.2 wait
+**Next step: 9.7, real games on the laptop.** The rest of 9.8 waits for a controller. The open parts of 9.1 and 9.2 wait
 for 9.6. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest
 of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
@@ -451,23 +451,23 @@ On the physical machine:
       all screens, and not on SkeinOS, where its Hyprland settings are read-only
 - [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
 - [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them; real games are missing
-- [ ] 9.8 Controllers, sound, microphone, suspend and resume. Speaker sound works. HDMI sound plays to the monitor
-      without errors, but nobody has heard it, because the monitor seems to have no speakers; it needs headphones or
-      another screen. The microphone records and plays back. At 100% it was distorted, and 40% is right on this
-      laptop. After a pause, the first second was overload noise, because the built-in sound chip had gone to sleep.
-      With that sleep off, the noise was gone. The setting (`power_save=0` for `snd_hda_intel`) is in the laptop's own
-      configuration; it and the microphone level survived a restart. Suspend and resume without HDMI works, including
-      unlocking. With HDMI, that output stayed black after a suspend until the NVIDIA sleep setting was added. The
-      NVIDIA sleep service switches the console, which removes and returns every keyboard, and a Qt bug then left
-      Skein's lock screen without one until its `Lock.qml` was fixed. A 4K monitor stayed black after some boots; with
-      another cable it shows a picture at 3840x2160 and 60 Hz with scale 1.5, so the first cable or its connection was
-      most likely the cause. With the published versions, both screens return after a suspend with that monitor and
-      the lock screen takes the password. With HDMI unplugged during a suspend, the laptop screen unlocks, and the
-      monitor returns with its picture, scale and wallpaper when plugged in again. Swapping a 4K HDR monitor for a
-      1080p one without HDR while the desktop ran used to leave the second one black. The cause was the empty HDR
-      setting that aquamarine left on the output, which the NVIDIA driver refuses on a monitor without HDR. SkeinOS
-      carries aquamarine's own later fix as a patch; with it, the swap works in both directions. A swap while HDR is
-      turned on is not tested. Missing: hearing HDMI sound; and controllers (none at hand)
+- [ ] 9.8 Controllers, sound, microphone, suspend and resume. Speaker sound works. HDMI sound works: a test tone was
+      heard in headphones plugged into the 4K monitor, on the correct sides and without noise. The microphone records
+      and plays back. At 100% it was distorted, and 40% is right on this laptop. After a pause, the first second was
+      overload noise, because the built-in sound chip had gone to sleep. With that sleep off, the noise was gone. The
+      setting (`power_save=0` for `snd_hda_intel`) is in the laptop's own configuration; it and the microphone level
+      survived a restart. Suspend and resume without HDMI works, including unlocking. With HDMI, that output stayed
+      black after a suspend until the NVIDIA sleep setting was added. The NVIDIA sleep service switches the console,
+      which removes and returns every keyboard, and a Qt bug then left Skein's lock screen without one until its
+      `Lock.qml` was fixed. A 4K monitor stayed black after some boots; with another cable it shows a picture at
+      3840x2160 and 60 Hz with scale 1.5, so the first cable or its connection was most likely the cause. With the
+      published versions, both screens return after a suspend with that monitor and the lock screen takes the
+      password. With HDMI unplugged during a suspend, the laptop screen unlocks, and the monitor returns with its
+      picture, scale and wallpaper when plugged in again. Swapping a 4K HDR monitor for a 1080p one without HDR while
+      the desktop ran used to leave the second one black. The cause was the empty HDR setting that aquamarine left on
+      the output, which the NVIDIA driver refuses on a monitor without HDR. SkeinOS carries aquamarine's own later fix
+      as a patch; with it, the swap works in both directions. A swap while HDR is turned on is not tested. Missing:
+      controllers (none at hand)
 - [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
 
 **Finished when** real games run on the physical machine, and every tuning has a before and an after.
