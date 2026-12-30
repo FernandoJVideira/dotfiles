@@ -3,10 +3,10 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.9, starting with a measurement of a game on the laptop before any tuning.** The rest of 9.8 waits for a
-controller. The open parts of 9.1 and 9.2 wait for 9.6. The last check of 9.11 needs the VM. 4.5 and the last checks of
-5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that
-brings newer Nix versions.
+**Next step: 10.2, moving the shared skills to `~/.agents/skills`.** The full list in 10.1 is still to be made. The rest
+of 9.8 waits for a controller. The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from a physical AMD
+machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest
+of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -472,7 +472,9 @@ On the physical machine:
       the output, which the NVIDIA driver refuses on a monitor without HDR. SkeinOS carries aquamarine's own later fix
       as a patch; with it, the swap works in both directions. A swap while HDR is turned on is not tested. Missing:
       controllers (none at hand)
-- [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
+- [x] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting. Only a frame
+      limit was tried. It is [documented](docs/skeinos-measuring.md#result-with-a-frame-limit) as an option per game,
+      and no system tuning was needed or kept
 - [x] 9.14 Remove `SDL_VIDEODRIVER` from Skein's session settings, pin that version here, and check on the laptop that
       the same 32-bit game uses the NVIDIA card with only `nvidia-offload` (Product, 7.2; owner request). After a
       restart into the published versions, it did, with GameMode and MangoHud, and no service failed

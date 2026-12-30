@@ -133,7 +133,6 @@ Limits:
 - A card's address changes if it moves to another slot. Make the report again then, or Hyprland may not start until the
   old address is corrected from a text console or an earlier generation.
 - The login screen does not follow the choice.
-- The recorded laptop's Gaming system is evaluated and built. No desktop has run on real cards yet.
 
 ## Do not publish a raw report
 
@@ -156,7 +155,5 @@ jq '{version, system, virtualisation, hardware: {
 `laptop-intel-nvidia.json` is a trimmed recording of a physical laptop. `amd.json`, `intel.json` and `nvidia-*.json`
 are handwritten.
 
-Untested: no microcode has been loaded on a physical machine yet.
-
-No graphics driver has run on a physical card: the systems are only evaluated and built. There is no AMD card to test
-on.
+On hardware, a laptop with Intel graphics and an NVIDIA card has run the desktop, both graphics drivers and Intel
+microcode. AMD graphics and AMD microcode are untested on hardware: there is no AMD card to test on.

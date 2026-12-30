@@ -61,3 +61,22 @@ MangoHud writes a `_summary.csv` next to each log, which the script skips. It re
 hold fewer than 1000. A frame limit or vertical sync hides differences in `fps`; compare the frame times then.
 
 `tests/skeinos-measure-frames.sh` checks these calculations on made-up logs, on any system.
+
+## Result with a frame limit
+
+A Windows game at 1920x1080 on a laptop's 60 Hz screen, three 60-second logs each; maps and enemies varied
+between runs.
+
+| | No limit | `fps_limit=60` |
+|---|---|---|
+| Average fps | 219.5 to 228.4 | 59.8 to 60.0 |
+| 99% of frames within | 7.1 to 7.3 ms | 16.9 ms |
+| Graphics card load (median) | 91 to 96% | 35 to 36% |
+| Graphics card temperature (median) | 63 to 69 °C | 49 to 50 °C |
+| Processor load (average) | 43 to 50% | 19 to 21% |
+| Processor temperature (median) | 81 to 87 °C | 81 to 83 °C |
+
+Without a limit the graphics card was the limit and nothing pointed to a system setting worth tuning, and with
+the limit the game looked as smooth. A frame limit is therefore an option for each game, set with
+`fps_limit=60` in `MANGOHUD_CONFIG` at the screen's refresh rate, and not a system default, because screens
+differ.
