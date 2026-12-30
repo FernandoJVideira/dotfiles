@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.1.** 4.5 and the last checks of 5.10, 6.5 and 6.8 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 9.1.** 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -321,14 +321,14 @@ A library with an on-demand command, never a background process. **D0** means on
   - [x] `brain find` and `brain resume` hide credentials in notes, so that none reaches a prompt
 - [x] 6.7 Measure usage on the five kinds of task, as the baseline for phase 11 (01, 14; 03, 12). The numbers are in
   Skein's `tests/usage/README.md`: one run each, of Claude alone and through the Core
-- [ ] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6)
+- [x] 6.8 Move Skein's own agent scripts onto the Core (Product, 7.6)
   - [x] Start an agent with the desktop shortcut. Checked with Codex in the NixOS VM (Product, 7.6)
-  - [ ] Start an agent from a crash notification and check that it receives the diagnosis prompt (Product, 7.6)
+  - [x] Start an agent from a crash notification and check that it receives the diagnosis prompt (Product, 7.6)
   - [x] Decide what `partial` means to a script: a run whose work is right ends so when one command was refused. It
     exits with 3, and the script looks at the work itself or shows the answer. No Skein script uses `run` yet
-  - [ ] A script that runs in the background keeps the task, the answer and the agent's messages out of the journal (01, 15).
-    Built for the task, which goes to the window in a private file. No script runs an agent in the background yet.
-    Missing: a look at the journal of the Linux machine
+  - [x] Keep the task and agent output out of the journal (01, 15). In the NixOS VM the journal showed only the
+    temporary file path. The crash prompt and test messages on stdout and stderr were absent. Skein starts agents
+    interactively. No script runs an agent in the background yet.
 - [x] 6.9 Run the scenarios that apply: 1 to 5, 9, 10 and 12 (00, 8). Skein's `tests/scenarios/run.sh` repeats them with the
   real Claude, except 10, which `tests/mac-profiles.sh`, `tests/claude-settings.sh` and Skein's `tests/check.sh ai` cover.
   The part of 12 about agents that start other agents waits for phase 11
