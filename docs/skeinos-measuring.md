@@ -18,6 +18,23 @@ Start time is what `systemd-analyze time` reports, up to the end of system start
 type the password and to load the desktop after it. Memory is the total minus what the kernel calls available.
 Each service is listed with its description, so one without a purpose stands out.
 
+## Result in the virtual machine
+
+The `minimal` profile with AI off, built from nixpkgs 26.11.20261222:
+
+- installed size: 6.33 GiB in 1434 store paths
+- running services: 17 system and 18 user
+
+Times and memory are left out: a virtual machine's say nothing about hardware. About 11 seconds of its start went to
+Linux probing 29 empty ports, one after another, on VirtualBox's 30-port SATA controller. SkeinOS does not cause that.
+
+One thing is worth a look on the physical machine: `systemd-ask-password-plymouth.service` was still running after
+sign-in.
+
+The frame time steps below were tried with MangoHud 0.8.4 and `vkcube`, drawn by the processor on a virtual display.
+The options and the key press gave a 60-second log of 21951 frames, and the script's 367.4 fps matches MangoHud's own
+367.3. The same demo on the VM's desktop made Xwayland crash, and the VM then hung. Launching from Steam is untested.
+
 ## Frame times
 
 Use the Gaming or Hybrid profile. MangoHud logs every frame when `log_interval` is 0. Start a game from Steam with

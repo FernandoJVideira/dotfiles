@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "system": "x86_64-linux",
+  "virtualisation": "none",
+  "hardware": {
+    "cpu": [
+      {
+        "architecture": "x86_64",
+        "vendor_name": "GenuineIntel",
+        "model_name": "12th Gen Intel(R) Core(TM) i7-12700K",
+        "family": 6,
+        "model": 151,
+        "stepping": 2,
+        "features": [
+          "fpu",
+          "lm",
+          "sse4_2",
+          "avx2",
+          "vmx"
+        ],
+        "physical_id": 0,
+        "siblings": 20,
+        "cores": 12
+      }
+    ]
+  }
+}

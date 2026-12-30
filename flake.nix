@@ -42,11 +42,20 @@
       ];
       # Builds the same output once per system, handing it that system's packages.
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      # SkeinOS without a host, which adds its hardware module, disks and boot loader.
+      skeinos = {
+        imports = [
+          ./nix/skeinos/base.nix
+          ./nix/skeinos/user.nix
+          ./nix/skeinos/profile.nix
+          home-manager.nixosModules.home-manager
+          (import ./nix/skeinos/desktop.nix { inherit skein; })
+        ];
+      };
       vm = nixpkgs.lib.nixosSystem {
         modules = [
           ./nix/hosts/vm.nix
-          home-manager.nixosModules.home-manager
-          (import ./nix/skeinos/desktop.nix { inherit skein; })
+          skeinos
         ];
       };
 
@@ -57,6 +66,8 @@
       hybrid = withProfile "hybrid";
     in
     {
+      nixosModules.default = skeinos;
+
       nixosConfigurations = {
         inherit vm;
         vm-ai = withAI vm;

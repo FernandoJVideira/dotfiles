@@ -1,9 +1,6 @@
 { lib, ... }:
 {
   imports = [
-    ../skeinos/base.nix
-    ../skeinos/user.nix
-    ../skeinos/profile.nix
     ../skeinos/hardware-vm.nix
   ];
 

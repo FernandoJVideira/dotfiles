@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.1.** 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 9.3.** The open parts of 9.1 and 9.2 wait for 9.6. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -412,12 +412,13 @@ In the virtual machine:
 
 - [ ] 9.1 Measure first: start time, idle memory and processor use, services, installed size, frame times (Product, 9.2)
   - [x] Calculate frame times from MangoHud logs and refuse logs that skip frames (Product, 9.2)
-  - [ ] Run the [measuring script](docs/skeinos-measuring.md) in the VM and record installed size and services (Product, 9.1 and 9.2).
-        Missing: `system` has not run on NixOS yet
+  - [x] Run the [measuring script](docs/skeinos-measuring.md) in the VM and record installed size and services (Product, 9.1 and 9.2)
+  - [x] Record a real MangoHud log in the VM with the documented options and read it with the script (Product, 9.2)
   - [ ] Record the baseline on the physical machine, after 9.6 and before any tuning (Roadmap, P7)
 - [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
-  - [ ] Detect vendor, model, features and core layout, tested on recorded machines (Product, 9.3 and 11.5)
-  - [ ] A hardware module for physical machines that selects the microcode, next to the VM's (Product, 11.5)
+  - [ ] Vendor, model, features and core layout detected by nixos-facter, tested on recorded machines (Product, 9.3 and 11.5).
+        Missing: a recording from a physical AMD and Intel machine; the test reports are handwritten
+  - [x] A [hardware module](docs/skeinos-hardware.md) for physical machines that selects the microcode, next to the VM's (Product, 11.5)
   - [ ] Check on the physical machine that the microcode loads (Roadmap, P7)
 - [ ] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
   - [ ] Pick the driver branch, and open modules only where supported, from the card and the pinned release (Product, 11.3)
@@ -525,6 +526,7 @@ Not decided yet. Ask the owner before the step that needs the answer.
 | Product 11.2 and Roadmap P10 ask about AI after installing, though the choice belongs in the generated configuration | Ask before the review, so it is shown and installed once | 13.4 |
 | Roadmap P5 wants the AI foundation in the first virtual machine, though P8 builds it | Only the switch and what Skein already has in phase 7, the rest in phase 10 | 7.6 |
 | The spec wants tests on a physical AMD system, and there is no card | Release with AMD marked untested, or find someone to test it | 14.4 |
+| Where does the physical machine's hardware report live? The flake only sees files in Git, this repository is public, and a raw report can hold serial numbers and network addresses | Commit a trimmed report without them | 9.6 |
 
 ## Changes from the spec
 
