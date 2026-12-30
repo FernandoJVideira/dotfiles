@@ -3,10 +3,11 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.2, moving the shared skills to `~/.agents/skills`.** The full list in 10.1 is still to be made. The rest
-of 9.8 waits for a controller. The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from a physical AMD
-machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest
-of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: the switch on the Mac for the new skill links of 10.2 and 10.3 (ask), then 10.4.** The links still
+need a bootstrap on Linux too. 10.12 still needs a real task run from Codex. The rest of 9.8 waits for a controller.
+The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from a physical AMD machine. The last check of
+9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac
+without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -486,11 +487,16 @@ On the physical machine:
 - [ ] 10.1 List every skill with its origin, license and old and new name. None is dropped without a decision **(ask)**.
   Decided: next to Anthropic's own, only this repository's skills stay. `vue-ui-design` is now `vanta`, after
   the kit. `apple-design`, `brand-guide` and `design-taste-frontend` are gone; what `vanta` needed from the
-  first is in its `references/gestures.md`. Missing: the full list, and Linux
+  first is in its `references/gestures.md`. The list is in [docs/skills.md](docs/skills.md#where-the-skills-come-from).
+  Missing: a look on the Linux machine for skills that are in no repository
 - [ ] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
-- [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins
-  - [ ] Codex on the Mac: each skill folder is linked into `~/.agents/skills`. Missing: checked after a switch, the move in 10.2,
-        and the shared instructions, which `~/.codex/AGENTS.md` only names with an `@` line that Codex does not follow
+      (Product, 6.8). They are in `common/.agents/skills`, and `common/.claude/skills` links there for the links made
+      before. Missing: a switch on the Mac and a bootstrap on Linux
+- [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins (Product, 6.8)
+  - [ ] Claude Code and `~/.agents/skills` on both systems. Tested on throwaway homes. Missing: a switch on the Mac
+        and a run on Linux
+  - [ ] Codex: `~/.codex/AGENTS.md` links to the shared instructions. Missing: the same two runs, after moving a
+        Mac's own `~/.codex/AGENTS.md` aside, and a check of what Codex loads
 - [ ] 10.4 The Agents page on Linux uses the Core
 - [ ] 10.5 The Mac's own place for it, chosen in 3.5, uses the same Core
 - [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
@@ -500,6 +506,12 @@ On the physical machine:
 - [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
 - [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
 - [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
+      Done: the skill speaks of roles, one file holds the models and tools for each provider, and the coordinator
+      writes no code only while the user has the mode on. Missing: a real task run from Codex
+- [ ] 10.13 The personal skills in the SkeinOS VM, which has only Skein's two, and the shared
+      instructions for Codex, which has no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Needs the VM
+- [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
+      (Product, 6.8)
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 

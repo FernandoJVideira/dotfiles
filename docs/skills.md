@@ -1,6 +1,6 @@
 # Using the Claude Code skills
 
-What each skill is and where it comes from is in the README. This page is how to drive them.
+What each skill is for is in the README. This page is how to drive them, and [lists where each comes from](#where-the-skills-come-from).
 
 A skill runs in two ways. Claude Code picks one on its own when the request matches the
 skill's description ("build a settings page" brings in `vanta`), or you call it by name:
@@ -28,9 +28,15 @@ token saving.
 |---|---|
 | `/coordinator`, `/coordinator <task>` | Turns it on for the session |
 | `/coordinator status` | Says whether it's on, and shows the project layout it found |
-| "stop coordinator" | Turns it off; Claude edits code itself again |
+| "stop coordinator" | Turns it off; the agent edits code itself again |
 
 "normal mode" and "stop caveman" only affect caveman, so they leave the coordinator on.
+
+It works the same way with each provider. In Codex, call a skill as `$coordinator` or name it in plain
+text, instead of `/coordinator`. The coordinator (which also plans and reviews) is meant to run
+on the provider's most powerful model at medium effort, workers run on its latest mid-size model and
+helpers on its latest small one. A skill can't change your session's model, so it tells you when to.
+Name other models for a task if you want them; it mixes providers only when you ask.
 
 It's also your architecture partner. Describe an idea or a problem ("how should I model
 invites?", "I'm thinking of caching this in Pinia") and it discusses first, without starting
@@ -114,7 +120,7 @@ or as knobs on one line, which is exact:
 
 It answers with the brief it resolved ("Brief: teal on stone, lg radius, airy, Geist..."), so a
 misread shows up before any code. What each value changes, down to the CSS token, is in
-`common/.claude/skills/vanta/references/style-brief.md`.
+`common/.agents/skills/vanta/references/style-brief.md`.
 
 A brief applies to that task only. To make it the project's look, add "make it the default": the
 skill writes a `/* style brief: ... */` line at the top of the app's main CSS, and every later
@@ -191,8 +197,48 @@ holds the rules. From Matt Pocock's [skills](https://github.com/mattpocock/skill
 ## When a skill doesn't show up
 
 1. Start a new session. Skills load at session start.
-2. `ls -l ~/.claude/skills`: each one should be a link into this repo's
-   `common/.claude/skills`. If one is missing, run
-   `./bootstrap.sh` on Linux, or `sudo darwin-rebuild switch --flake .#mac` on the Mac.
+2. `ls -l ~/.claude/skills ~/.agents/skills`: each shared skill should lead into this repo's
+   `common/.agents/skills`, as one link per folder (on the Mac, `~/.claude/skills` has real folders
+   with a link per file). If one is missing, run `./bootstrap.sh` on Linux, or
+   `sudo darwin-rebuild switch --flake .#mac` on the Mac. A skill of your own with the same name wins:
+   the Linux installer leaves it and says so, and a switch stops and names the file.
 3. Check that its `SKILL.md` starts with a `---` block holding `name` and `description`; a skill
    without them isn't listed.
+
+## Where the skills come from
+
+"Unknown" means that the skill's files and Git history do not say. This repository has no license file of its own.
+The names are folder names; "same" means the skill was never renamed.
+
+| Skill | Lives in | Origin | License | Old name |
+|---|---|---|---|---|
+| `brain` | here | written here | unknown | same |
+| `sync` | here | written here | unknown | same |
+| `coordinator` | here | written here | unknown | same |
+| `teacher` | here | written here | unknown | same |
+| `caveman` | here | [Julius Brussee](https://github.com/JuliusBrussee/caveman), v4.0.1, one rule changed | Apache-2.0, MIT for parts before 3.0 | same |
+| `ultracave` | here | the same release, one rule changed | as `caveman` | same |
+| `megacave` | here | the same release, one rule changed | as `caveman` | same |
+| `grill-me` | here | [Matt Pocock](https://github.com/mattpocock/skills), unchanged | MIT | same |
+| `grilling` | here | the same, unchanged | MIT | same |
+| `humanizer` | here | [Siqi Chen](https://github.com/blader/humanizer), modified in a [fork](https://github.com/FernandoJVideira/humanizer) | MIT | same |
+| `ponytail` | here | [Dietrich Gebert](https://github.com/DietrichGebert/ponytail), unchanged | MIT | same |
+| `ponytail-review` | here | the same, unchanged | MIT | same |
+| `ponytail-audit` | here | the same, unchanged | MIT | same |
+| `vanta` | here | written for the Vanta kit, partly adapted from Anthropic's `frontend-design` and s1gmamale1's `apple-design-skills` | unknown for the skill; adapted sources Apache-2.0 and MIT | `vue-ui-design` |
+| `skein` | Skein, `default/agents/skills` | unknown | unknown for the skill; Skein's license is MIT | `omadora` |
+| `diagnose-crash` | Skein, `default/agents/skills` | adapted from Omarchy's `diagnose-crash` skill (David Heinemeier Hansson) | MIT, by Skein's license file, which names him | same |
+| `diagnose-crash` | here, `linux/fedora/.claude/skills` | adapted from Omarchy's `diagnose-crash` skill (David Heinemeier Hansson) | unknown for this copy; Omarchy's is MIT, by Skein's license file | same |
+
+Removed, with no new name unless said:
+
+| Skill | What happened | Origin and license |
+|---|---|---|
+| `diagnose-crash` (Nobara) | removed when Nobara support was dropped | unknown |
+| `nobara-desktop` | removed because it described an older desktop; `skein` covers it | unknown |
+| `apple-design` | removed; what `vanta` needed is in its `references/gestures.md` | unknown |
+| `brand-guide` | removed | unknown |
+| `design-taste-frontend` | removed | unknown |
+
+The last three are not in this repository's Git history. Anthropic's own skills come with the account and are not
+listed.

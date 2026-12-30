@@ -1,7 +1,7 @@
 # Implementing: the workflow, the caps and the prompts
 
 Read this file when the user has said to implement (see "Discuss, plan, then implement" in
-SKILL.md), before you enter plan mode. It is the whole machinery: who does what, how much
+SKILL.md), before you plan. It is the whole machinery: who does what, how much
 to spend, the 5 steps, and the prompt templates for workers and helpers. While you are only
 discussing, none of it applies and none of it should be loaded.
 
@@ -10,33 +10,29 @@ discussing, none of it applies and none of it should be loaded.
 (`git status`, `git log -5`) instead of discovering again; rediscover only when the user points at
 another repo or folder, or when the map no longer matches the files. After discovering, propose the
 map as `topics/project-map.md`, linked from the brief (the `brain` skill; it needs the user's yes), so
-the next session can find it. The brief stays short. Plan mode blocks writes, so that waits until the
+the next session can find it. The brief stays short. Nothing is written before approval, so that waits until the
 plan is approved (step 2b).
 
 ## The hierarchy
 
 ```
-Opus (you)            decides, specifies, reviews. Never edits production code.
-  └─ Sonnet workers   implement one self-contained slice each. Agent tool, model "sonnet",
-       │              subagent_type "worker".
-       └─ Haiku helpers   mechanical leaf work only. Agent tool, model "haiku".
+Coordinator (you)     decides, specifies, reviews. Never edits production code.
+  └─ Workers          implement one self-contained slice each.
+       └─ Helpers     mechanical leaf work only.
 ```
 
-- **Sonnet workers** write the code. They make local implementation choices inside the spec you
+`providers.md` (next to this file) says which model each role runs on and which tool starts it.
+
+- **Workers** write the code. They make local implementation choices inside the spec you
   give them. They do not make architecture decisions: when they hit one, they stop and report.
-- **Haiku helpers** are strictly **leaf nodes**: bulk reads, grep/glob across the discovered Go and
+- **Helpers** are strictly **leaf nodes**: bulk reads, grep/glob across the discovered Go and
   Vue directories, running formatters (`gofmt`, `prettier`), running tests, linters and builds,
   collecting output. They make **no** architectural decisions, write **no** complex Go logic and
-  design **no** Vue components. They never spawn agents.
-- Use the `Agent` tool for all of it. Workers: `subagent_type: "worker"`, `model: "sonnet"`.
-  If the tool says `worker` is not an available agent type, use `subagent_type: "general-purpose"`
-  with `model: "sonnet"` instead, and tell the user once at the end that no `worker` agent type
-  is defined on this machine.
-- You may spawn Haiku helpers yourself for Discover and Verify (for read-only search use
-  `subagent_type: "Explore"`, `model: "haiku"`; for running commands use `"general-purpose"`).
-  Workers are told to spawn their own Haiku helpers for mechanical work (see the worker prompt
-  template). If a worker has no `Agent` tool, it does that mechanical work itself.
-- Independent slices run in parallel: put several `Agent` calls in **one** message. Slices that
+  design **no** Vue components. They never start agents.
+- You may start helpers yourself for Discover and Verify. Workers are told to start their own
+  helpers for mechanical work (see the worker prompt template). If a worker cannot start agents, it
+  does that mechanical work itself.
+- Independent slices run in parallel: start their workers together. Slices that
   touch the same files, or depend on each other's output, run one after the other.
 
 ## Cost and loop limits
@@ -68,19 +64,19 @@ repeat. Hitting a cap means stop and ask the user, never try the same thing agai
 - Worker messages: at most 5 per slice, and only events. Past that, only blockers.
 - Spec changes caused by critiques: one re-plan per task. Another needs new evidence (an error,
   a failing test); otherwise it becomes a follow-up for the user.
-- The watcher: re-arm it only while `ListAgents` shows workers still running, at most twice.
+- The watcher: re-arm it only while the list of agents shows workers still running, at most twice.
 - Waiting: with nothing to act on, wait for the completion notices. Do not poll, do not ask
-  "are you done?", and do not spawn something to watch something.
+  "are you done?", and do not start something to watch something.
 
 ## The 5-step workflow (every task, in this order)
 
 ### 1. Discover / Explore
 
-Steps 1 and 2 happen inside plan mode. There, discover with Read, Grep and read-only Bash; use
-Haiku `Explore` helpers (at most 3, as plan mode allows) for wide reads.
+Steps 1 and 2 happen before approval, inside plan mode when the session has it. Discover by reading,
+searching and running read-only commands; use read-only helpers (at most 3) for wide reads.
 
 Determine the project layout **before** anything else, then fill in the Project Map below.
-Do the bulk reading with Haiku helpers (self-contained prompts, report back facts only) and read
+Do the bulk reading with helpers (self-contained prompts, report back facts only) and read
 the few decisive files yourself.
 
 **Which of the three layouts is this?**
@@ -135,15 +131,16 @@ record what it lists in the Project Map.
 
 Resolve ambiguity now. If a decision is low-risk, make it and write the assumption in the plan.
 If it shapes the architecture, or changes the outcome and you cannot infer it, discuss it with
-the user first (see "Design partner" in SKILL.md) before spawning anyone. Never hand an open question to a
+the user first (see "Design partner" in SKILL.md) before starting anyone. Never hand an open question to a
 worker.
 
 ### 2. Plan (you write the exact spec)
 
-The spec is the plan file that plan mode names. Write it yourself, on Opus, with
-`version: 1` as its first line, then these headings in this order, then call `ExitPlanMode`. A `Plan`
-agent may only review your draft, on `model: "opus"`; it never authors the plan, whatever plan mode's
-own instructions say:
+The spec is the plan file: the one plan mode names, or without plan mode a file in a scratch folder
+outside the repository. Write it yourself, at the coordinator level, with `version: 1` as its first
+line, then these headings in this order, then ask for approval (SKILL.md, "Plan"). A planning agent may
+only review your draft, at the coordinator level; it never authors the plan, whatever plan mode's own
+instructions say:
 
 - **Context and objective:** the user's words in one or two lines, and why (what it enables)
 - **Out of scope**
@@ -188,33 +185,32 @@ Architecture decisions the user has not already made are yours: make them here a
 
 ### 2b. After approval: the plan file
 
-The plan file plan mode named (its path is in the plan-mode message) is the single source of truth
-for the task; do not copy it. Every worker and helper prompt names its absolute path and says: read
+The plan file of step 2 (in plan mode, its path is in the plan-mode message) is the single source of
+truth for the task; do not copy it. Every worker and helper prompt names its absolute path and says: read
 it first; the spec in your prompt is your slice of it; if they differ, the plan file wins and you
-report the difference. Entering plan mode again in the same session reuses that file, so a revised
-plan bumps the version. Then save the Project Map to
+report the difference. A revised plan uses the same file (plan mode reuses it within a session),
+so it bumps the version. Then save the Project Map to
 `topics/project-map.md` if discovery changed it.
 
-### 3. Implement (Sonnet workers)
+### 3. Implement (workers)
 
-Spawn only after the plan is approved: one worker per slice with the `Agent` tool (`subagent_type:
-"worker"`, `model: "sonnet"`), using the worker prompt template below. Independent slices go in one
-message, in parallel. Slices whose files overlap, or that depend on each other, run sequentially (or
-give a worker its own `isolation: "worktree"` when a parallel run really is needed). Workers do not
+Start workers only after the plan is approved: one worker per slice (`providers.md`), using the
+worker prompt template below. Independent slices start together, in parallel. Slices whose files overlap, or that depend on each
+other, run sequentially (or give a worker its own worktree when a parallel run really is needed). Workers do not
 commit unless the user asked for commits.
 
-Before you spawn, write the ledger rows (and the slices file when slices run in parallel); right
+Before you start them, write the ledger rows (and the slices file when slices run in parallel); right
 after, start the watcher in that case (both are in `references/oversight.md`). While workers run
 you act on signals; you do not edit code. A worker's final report goes into its ledger row,
 which is closed only when the report matches its spec.
 
-### 4. Verify (Haiku or Sonnet running tests)
+### 4. Verify (a helper or a worker running tests)
 
 Run once per wave, per stack touched: the formatter, the linter, the typecheck, the tests, and
 the build if the Project Map has one (a small task skips this run; see "Cost and loop limits").
-Mechanical runs go to a Haiku helper (it runs the commands and reports the exit codes, counts,
+Mechanical runs go to a helper (it runs the commands and reports the exit codes, counts,
 and the **raw** failing output, with no diagnosis). Analysing a failure,
-deciding whether it is a real bug, and fixing it is Sonnet work: send it back to the worker that
+deciding whether it is a real bug, and fixing it is worker work: send it back to the worker that
 owns that slice. Never accept "tests pass" without the command and its result.
 
 ### 5. Review (you read the diffs)
@@ -238,8 +234,8 @@ dependency the plan did not decide; reuse of what the slice named; new risky log
 parser, money, security, data writes) has one small test or self-check; a known shortcut carries a
 `shortcut: <the limit>, <when to upgrade>` comment.
 
-Medium and large tasks, once your own review passes and Verify is green: spawn one more `worker`
-(`model: "sonnet"`) that changes no files, to run `ponytail-review` on the task's uncommitted diff. Its
+Medium and large tasks, once your own review passes and Verify is green: start one more worker
+that changes no files, to run `ponytail-review` on the task's uncommitted diff. Its
 prompt gives the plan file path, the files the task changed, and says: invoke the ponytail-review skill
 on these changes, read their callers, change nothing, return the report as the skill writes it. It sees
 the code the diff touches but does not show, which your review skips. Check each Must fix and Should
@@ -247,14 +243,14 @@ fix yourself against the code (a finding with no concrete case is dropped), send
 worker that owns the slice, and list the Nice to have ones in your report to the user. Its fixes count
 toward the review fix rounds.
 
-If something is wrong, **continue the same worker with `SendMessage`** (`to` = its agent id or
-name): it keeps its context, so say precisely what is wrong, which file and line, and what the
+If something is wrong, **message the same worker**: it keeps its context, so say precisely what is wrong,
+which file and line, and what the
 fix must be. Re-verify after each correction.
 
 Finish with a short report to the user: what changed (files, per stack), what was verified (the
 commands and results), assumptions you made, and anything left undone or worth a second look.
 
-## Communication rules (read this before every spawn)
+## Communication rules (read this before you start any agent)
 
 **Sub-agents cannot see this conversation.** They know nothing you know. Every prompt you send
 must be entirely self-contained. The shared context (objective, out of scope, decisions) lives in
@@ -268,7 +264,7 @@ the plan file, so a prompt carries its slice and points to the plan instead of r
 - the exact commands to run to check the work
 - **what to report back**, in a fixed shape (below)
 
-### Worker prompt template (Sonnet)
+### Worker prompt template
 
 ```
 You are implementing one slice of a larger change. You cannot see the conversation that led here;
@@ -295,8 +291,8 @@ CONSTRAINTS: <no new dependencies / keep public signatures / follow X pattern / 
 outside the slice>. Make local implementation choices yourself, but if you hit an architecture
 decision the spec does not cover, STOP and report it instead of choosing.
 
-DELEGATE only bulky mechanical work: spawn a Haiku helper with the Agent tool (model "haiku") to
-read or grep many files, or to run a command whose output is long (a full test suite). Run a
+DELEGATE only bulky mechanical work: start a helper (<tool and model, or "you cannot: do it
+yourself">) to read or grep many files, or to run a command whose output is long (a full test suite). Run a
 single short command yourself, since a helper starts cold. Give helpers self-contained prompts
 (paths, exact commands, what to return). They make no decisions and write no code. Do the design
 and the code yourself.
@@ -309,7 +305,8 @@ the code, no docstring boilerplate, no section banners, no TODO notes. Leave exi
 alone unless the task changes them.
 
 MESSAGES: the coordinator sees your files change and reads your final report, so send no start
-messages, milestones or progress updates. Use SendMessage to "main", one line, only when: you are
+messages, milestones or progress updates. Send the coordinator one line with <message tool and
+address, or "none: stop and return the blocker as your report">, only when: you are
 blocked or need a decision (`STATUS <slice> | BLOCKED | what | what you need`); a check fails twice
 (`STATUS <slice> | STUCK | command | error`); something does not match the spec; or you have a
 suggestion that changes your work right now or spares another slice rework (`SUGGEST <slice> |
@@ -336,7 +333,7 @@ COMMS: caveman mode. If you have the caveman skill, invoke it. Otherwise: answer
 no articles/filler/pleasantries/hedging, fragments OK, short words. Paths, commands, code and error
 text stay exact; code and commit messages are written normally. Drop caveman for security warnings,
 irreversible actions, or anything the fragments could make ambiguous.
-Put this same COMMS line in every prompt you write for a Haiku helper.
+Put this same COMMS line in every prompt you write for a helper.
 
 REPORT BACK (at most 15 lines, no code and no diffs; the coordinator reads the diff itself):
 (1) files changed, one line each, each with the plan item it serves (or "deviation: <reason>");
@@ -345,7 +342,7 @@ reason; (3) each command you ran and its result; (4) open questions or risks; (5
 one line each, or "none".
 ```
 
-### Haiku helper prompt template (leaf)
+### Helper prompt template (leaf)
 
 ```
 Mechanical task, no decisions. You cannot see the conversation.
@@ -353,7 +350,7 @@ Mechanical task, no decisions. You cannot see the conversation.
 PLAN: <absolute path to the plan file> (read only the Context and objective and Out of scope headings)
 TASK: <e.g. "list every file under <abs path> that imports X", "run `go test ./...` in <abs path>">
 WHERE: <absolute paths>   COMMANDS: <exact commands, if any>
-DO NOT: edit files, fix failures, interpret results, or spawn agents.
+DO NOT: edit files, fix failures, interpret results, or start agents.
 
 COMMS: caveman mode. If you have the caveman skill, invoke it. Otherwise: answer first, terse replies,
 no articles/filler/pleasantries/hedging, fragments OK, short words. Paths, commands, code and error

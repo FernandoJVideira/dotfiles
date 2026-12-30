@@ -44,6 +44,7 @@ shellcheck bootstrap.sh lib/*.sh tests/*.sh   # one old warning in lib/secrets.s
 tests/mac-first-run.sh      # getting the Command Line Tools and the repository, with stand-ins
 tests/mac-bootstrap.sh      # the Mac setup, on a throwaway home
 tests/claude-settings.sh    # what a switch does to Claude's settings.json
+tests/skill-links.sh        # what the Linux installer links for agents, and what of yours it leaves
 tests/mac-font.sh           # which font a switch gives Kitty, with and without Dank Mono
 tests/brain-hooks.sh        # what the Brain hooks find and say
 tests/brain-sync.sh         # two machines writing notes at once, on throwaway vaults (about a minute)

@@ -47,7 +47,7 @@ for ai in false true; do
   check "hybrid, AI $ai" "$list" has kitty go orbstack steam
   check "hybrid, AI $ai" "$list" lacks claude-code herdr t3-code
 done
-agent_files=(.agents/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .claude/skills/teacher/SKILL.md .claude/skills/brain/SKILL.md .agents/skills/brain)
+agent_files=(.agents/AGENTS.md .codex/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .claude/skills/teacher/SKILL.md .claude/skills/brain/SKILL.md .agents/skills/brain)
 list="$(names hybrid false "")"
 check "hybrid, AI off" "$list" lacks brain skein-core gopls "${agent_files[@]}"
 check "hybrid, AI off" "$list" has .zshenv .config/zed/keymap.json .local/bin/zed-settings-save

@@ -191,8 +191,9 @@ To take it out, delete the `PreToolUse` entry ending in `rtk hook claude` from `
 
 `common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` and `tests/brain-sync.sh` test them). `lib/brain.sh` builds the command on Linux. `lib/claude.sh` creates the vault, merges the
 hooks, the skill overrides and the startup settings into `~/.claude/settings.json` (leaving Herdr's hook alone; on the Mac, `claude_integration off` takes them out again, tested by `tests/claude-settings.sh`) and holds
-`install_rtk`. `common/.claude/skills/coordinator/` the skill: `SKILL.md` (discuss, memory, the gate),
-`references/implement.md` (workflow, caps, prompts), `oversight.md`, `frontend.md`, `nuxt.md`.
-`common/.claude/skills/brain/SKILL.md` the `brain` skill: looking up, resuming, saving and checking notes.
-`common/.claude/skills/sync/SKILL.md` the `/sync` skill (forced sync of the vault in an open session).
-`common/.agents/AGENTS.md` holds the standing preferences shared by every agent, and `common/.claude/CLAUDE.md` imports it and adds the Claude-only rules (linked to `~/.claude/CLAUDE.md`). On Linux, a machine that already has its own `~/.claude/CLAUDE.md` loses it to the link, since the bootstrap links with `ln -sf`, so copy anything you want to keep into this file first.
+`install_rtk`. `common/.agents/skills/coordinator/` the skill: `SKILL.md` (discuss, memory, the gate),
+`references/implement.md` (workflow, caps, prompts), `providers.md` (roles, models and tools per provider), `oversight.md`, `nuxt.md`,
+`watch-slices.py`.
+`common/.agents/skills/brain/SKILL.md` the `brain` skill: looking up, resuming, saving and checking notes.
+`common/.agents/skills/sync/SKILL.md` the `/sync` skill (forced sync of the vault in an open session).
+`common/.agents/AGENTS.md` holds the standing preferences shared by every agent, and `common/.claude/CLAUDE.md` only imports it (linked to `~/.claude/CLAUDE.md`). Codex does not follow `@` lines, so `~/.codex/AGENTS.md` links to the shared file itself. On Linux, a machine that already has its own `~/.claude/CLAUDE.md` loses it to the link, since the bootstrap links with `ln -sf`, so copy anything you want to keep into this file first.

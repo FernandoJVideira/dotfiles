@@ -17,6 +17,8 @@ git clone -q "$ROOT" "$TMP/repo"
 cp "$ROOT/lib/"*.sh "$TMP/repo/lib/"
 cp -R "$ROOT/nix/" "$TMP/repo/nix/"
 cp "$ROOT/flake.nix" "$ROOT/flake.lock" "$TMP/repo/"
+# The working tree's common/ too. Replaced, not copied over: the clone can have a folder where the tree has a link.
+rm -rf "$TMP/repo/common" && cp -R "$ROOT/common" "$TMP/repo/common"
 # shellcheck disable=SC1091 # the same file as below
 expect "another checkout path is refused" "change skein.checkout" "$(source "$TMP/repo/lib/mac-bootstrap.sh"; git -C "$TMP/repo" add -A; mac_find_nix && mac_check_host)"
 sed -i '' "s|checkout = .*|checkout = \"$TMP/repo\";|" "$TMP/repo/nix/hosts/mac.nix"

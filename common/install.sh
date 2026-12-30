@@ -26,8 +26,10 @@ source "$SCRIPT_DIR/../lib/git-filters.sh"
 register_git_filters || log "WARNING: the zed-ssh git filter wasn't registered (see above)."
 
 log "Symlinking shared dotfiles..."
-# skill test cases (evals/) stay in the repo: they are for `claude plugin eval`, not for ~/.claude/skills
-symlink_dotfiles "$SCRIPT_DIR" ".claude/skills/*/evals"
+# The skills get one link per folder instead, in both places agents look.
+symlink_dotfiles "$SCRIPT_DIR" ".agents/skills"
+link_skills "$SCRIPT_DIR/.agents/skills" "$(dirname "$SCRIPT_DIR")"
+link_codex_instructions "$SCRIPT_DIR/.agents/AGENTS.md" "$(dirname "$SCRIPT_DIR")"
 
 # Dank Mono (gitignored fonts/, licensed) for the terminals, Zed and, on Linux, the monospace default.
 install_fonts

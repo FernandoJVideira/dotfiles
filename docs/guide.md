@@ -210,7 +210,7 @@ The skills are slash commands. The first two are opt-in modes that stay on for t
 
 | Command | What it does |
 |---|---|
-| `/coordinator` | an Opus coordinator splits the task, sends Sonnet workers to implement it, checks their work and talks design with you before anything is built. `stop coordinator` ends it |
+| `/coordinator` | a coordinator on the provider's strongest model splits the task, sends workers on its mid-size model to implement it, checks their work and talks design with you before anything is built. `stop coordinator` ends it |
 | `/caveman` | terse replies with every technical fact kept. `stop caveman` ends it |
 | `/vanta` | builds Vue and Nuxt screens with the UI kit, in a minimal style. The look is set per prompt, for example `style: accent=teal radius=sm density=compact` |
 | `/humanizer` | rewrites AI-sounding prose, and cuts repeats. Give it a file name to edit that file |
@@ -359,7 +359,7 @@ For a switch that failed, or going back on the Mac, see [mac.md](mac.md#when-som
 | `common/.config/herdr`, `common/.local/bin/hdev` | Herdr's base config and the project launcher |
 | `common/.config/mise/conf.d` | the tracked dev tool list |
 | `common/.config/skein` | theme templates and the hooks that run on every theme change |
-| `common/.claude/skills` | Claude Code skills (coordinator, caveman, humanizer, ponytail, grill-me, vanta) |
+| `common/.agents` | the instructions and skills every agent shares (coordinator, caveman, humanizer, ponytail, grill-me, vanta) |
 | `flake.nix`, `nix/` | what Nix installs and links on the Mac |
 | `macos/` | Hyprspace, sketchybar, the `theme` command |
 | `linux/arch`, `linux/fedora` | distro installers, Hyprland files, systemd units |
