@@ -18,15 +18,6 @@ let
         # Skein uses this Chromium-compatible browser for web apps.
         substituteInPlace distro/nixos/adapter.sh \
           --replace-fail 'DISTRO_CHROMIUM=chromium' 'DISTRO_CHROMIUM=brave-origin'
-        ${lib.optionalString virtualBox ''
-          # The VM shell owns the background, including themes without an image.
-          substituteInPlace lib/theme.sh --replace-fail \
-            'hyprctl hyprpaper wallpaper ,"$SKEIN_CURRENT_BACKGROUND_LINK","$(theme_background_fit)"' \
-            'qs -c skein ipc call vmWallpaper refresh "$(theme_background_fit)"'
-          substituteInPlace libexec/skein-theme-bg-next \
-            --replace-fail 'systemctl --user restart hyprpaper.service' 'qs -c skein ipc call vmWallpaper clear' \
-            --replace-fail 'failed to restart hyprpaper' 'failed to clear wallpaper'
-        ''}
         install -m755 ${../vm-ai/skein-ai} libexec/skein-ai
         ln libexec/skein-ai libexec/skein-profile
         cp ${../vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
@@ -173,9 +164,7 @@ in
           chmod u+w "$out"
         '' + lib.optionalString virtualBox ''
           substituteInPlace "$out/monitors.lua" \
-            --replace-fail 'mode = "preferred"' 'mode = "1920x1080@60"' \
-            --replace-fail 'local skein_gdk_scale = 2' 'local skein_gdk_scale = 1' \
-            --replace-fail 'local skein_monitor_scale = "auto"' 'local skein_monitor_scale = 1'
+            --replace-fail 'mode = "preferred"' 'mode = "1920x1080@60"'
         '' + lib.optionalString customKeyboard (''
           substituteInPlace "$out/input.lua" \
             --replace-fail ${lib.escapeShellArg ''-- kb_layout = "us,dk,eu",''} ${lib.escapeShellArg "kb_layout = ${builtins.toJSON keyboard.layout},"}
@@ -195,33 +184,22 @@ in
         Type=Application
         Hidden=true
       '';
-      "systemd/user/skein-bar.service.d/virtualbox.conf" = lib.mkIf virtualBox {
-        text = ''
-          [Service]
-          Environment=QT_QUICK_BACKEND=software
-          Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
-        '';
-      };
+      # Most wallpapers are WebP, which Qt reads only with this plugin.
+      "systemd/user/skein-bar.service.d/skeinos.conf".text = ''
+        [Service]
+        Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
+      '' + lib.optionalString virtualBox ''
+        Environment=QT_QUICK_BACKEND=software
+      '';
       "systemd/user" = {
-        source = if !virtualBox then "${root}/config/systemd/user" else pkgs.runCommand "skein-vm-units" { } ''
-          cp -R ${root}/config/systemd/user "$out"
-          chmod u+w "$out"
-          sed -i '/^Wants=hyprpaper.service$/d' "$out/skein-session.target"
-        '';
+        source = "${root}/config/systemd/user";
         recursive = true;
       };
       "systemd/user/graphical-session.target.wants/skein-session.target".source =
         "${root}/config/systemd/user/skein-session.target";
       "quickshell/skein".source = pkgs.runCommand "skein-shell" { } ''
         cp -R ${root}/config/quickshell/skein "$out"
-        # Hyprpaper requires DMA buffers too. Draw the VM wallpaper in
-        # the existing Quickshell process using the same user-selected file.
-        chmod u+w "$out" "$out/pam"
-        ${lib.optionalString virtualBox ''
-          substituteInPlace "$out/shell.qml" --replace-fail '  Picker {}' '  VmWallpaper {}
-            Picker {}'
-          cp ${../VmWallpaper.qml} "$out/VmWallpaper.qml"
-        ''}
+        chmod u+w "$out/pam"
         rm "$out/pam/skein-lock"
         ln -s /etc/pam.d/skein-lock "$out/pam/skein-lock"
       '';

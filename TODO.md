@@ -3,7 +3,10 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.5's check on a physical machine.** The open parts of 9.1 to 9.4 wait for 9.6. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: check on the laptop that the 4K screen keeps its scale after signing in again (9.13), then do the open
+parts of 9.8 there (HDMI sound, microphone, controllers, suspend and resume).** The open parts of 9.1 and 9.2 wait for
+9.6. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of
+3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -365,7 +368,7 @@ machine.
   - [x] Show the change in Settings and require confirmation before switching generations (Product, 6.7.1)
   - [x] Exercise both states in the VM without a client or credentials, including returning to off without losing user data (Roadmap, P5)
 - [x] 7.7 Themes, settings and updates work although Skein's files are read-only
-  - [x] Refresh the VM's Quickshell wallpaper when the background changes. Hyprpaper failed to attach a Wayland surface on VMSVGA (Product, 7.2 and 7.4)
+  - [x] Refresh the VM's wallpaper when the background changes (Product, 7.2 and 7.4)
   - [x] Supply gsettings and verify GTK theme changes in the VM (Product, 7.2 and 7.4)
   - [x] Check wallpaper fit, theme changes and persistence across a rebuild, and verify that updates defer to Nix (Product, 7.4; Roadmap, P5)
 
@@ -419,26 +422,38 @@ In the virtual machine:
   - [ ] Vendor, model, features and core layout detected by nixos-facter, tested on recorded machines (Product, 9.3 and 11.5).
         Missing: a recording from a physical AMD machine; its test report is handwritten
   - [x] A [hardware module](docs/skeinos-hardware.md) for physical machines that selects the microcode, next to the VM's (Product, 11.5)
-  - [ ] Check on the physical machine that the microcode loads (Roadmap, P7)
-- [ ] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
+  - [x] Check on the physical machine that the microcode loads (Roadmap, P7). Checked with Intel: it loads early at boot
+        and raises the revision. AMD microcode is not tested on hardware
+- [x] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
   - [x] Pick the driver branch, and open modules only where supported, from the card and the pinned release (Product, 11.3)
   - [x] Build it for Gaming and Hybrid with 32-bit graphics. Without an NVIDIA card nothing of it is installed (Product, 11.3)
-  - [ ] Check Wayland and Vulkan on the physical card (Product, 11.3)
-- [ ] 9.4 AMD and Intel graphics: a supported setup from the pinned Nixpkgs
+  - [x] Check Wayland and Vulkan on the physical card (Product, 11.3)
+- [x] 9.4 AMD and Intel graphics: a supported setup from the pinned Nixpkgs
   - [x] Intel: Mesa and hardware video decoding, evaluated and built (Product, 11.3)
   - [x] AMD: Mesa with RADV, evaluated and built. Documented as untested: there is no card to test on (Product, 11.3)
-  - [ ] Check Wayland, Vulkan and video decoding on a machine with Intel graphics (Product, 11.3)
-- [ ] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
+  - [x] Check Wayland, Vulkan and video decoding on a machine with Intel graphics (Product, 11.3)
+- [x] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
   - [x] List and choose, tested on recorded machines (Product, 11.4)
-  - [ ] Check the list on the physical machine (Product, 11.4)
+  - [x] Check the list on the physical machine (Product, 11.4). The chosen Intel card draws both screens and
+        `nvidia-offload` uses the NVIDIA card. Not tested: that card going to sleep with no external screen
 
 On the physical machine:
 
-- [ ] 9.10 Try SkeinOS on a laptop that can be wiped, beside its present NixOS, whose boot entry must still start
-      (Roadmap, 8) **(ask)**
+- [x] 9.10 Try SkeinOS on a laptop that can be wiped, beside its present NixOS, whose boot entry must still start
+      (Roadmap, 8) **(ask)**. SkeinOS starts there, both users can use it, and `skein-ai on` refuses and changes nothing.
+      The earlier NixOS still starts from the boot menu and can be used
+- [ ] 9.11 Skein's own shell draws the wallpaper on every screen, and Hyprpaper is not used (Product, 7.2 and 7.4).
+      On the laptop, both screens show it, the four fits and theme changes work, it returns after a screen is unplugged
+      and reconnected, and Hyprpaper is not installed. Missing: the check in the VM
+- [x] 9.12 Screens use scale 1 by default (Product, 7.2; owner request). Both screens of the laptop run at scale 1
+- [ ] 9.13 A 4K screen can have its own, larger scale (Product, 7.2; owner request). At scale 1 its text is far too
+      small, and the owner chose 1.5 for it on the laptop. Missing: checking that this scale returns after signing in
+      again. Skein's Settings can save only one scale for all screens, and not on SkeinOS, where its Hyprland settings
+      are read-only
 - [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
 - [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them; real games are missing
-- [ ] 9.8 Controllers, sound, microphone, suspend and resume
+- [ ] 9.8 Controllers, sound, microphone, suspend and resume. Speaker sound works. Missing: HDMI sound, microphone,
+      controllers, suspend and resume
 - [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
 
 **Finished when** real games run on the physical machine, and every tuning has a before and an after.
