@@ -14,6 +14,46 @@ sudo nix run nixpkgs#nixos-facter -- -o facter.json
 A host imports `nixosModules.default` and `nix/skeinos/hardware.nix`, and sets `hardware.facter.reportPath` to the
 report. Without a report the build fails. The VirtualBox guest uses `nix/skeinos/hardware-vm.nix` instead.
 
+## A physical host
+
+The host keeps its own flake outside this repository, for example in `/etc/nixos`, with its disks and boot loader.
+Replace the `<...>` parts:
+
+```nix
+{
+  inputs.dotfiles.url = "github:<owner>/dotfiles";
+  outputs = { dotfiles, ... }: {
+    nixosConfigurations.<host> = dotfiles.inputs.nixpkgs.lib.nixosSystem {
+      modules = [
+        dotfiles.nixosModules.default
+        "${dotfiles}/nix/skeinos/hardware.nix"
+        ./hardware-configuration.nix # the disks, from nixos-generate-config
+        {
+          hardware.facter.reportPath = ./facter.json;
+          boot.loader.systemd-boot.enable = true; # or the loader the machine has
+          skein.profile = "<minimal|work-development|gaming|hybrid>";
+          services.xserver.xkb.layout = "<layout, for example pt>";
+          system.stateVersion = "<the release first installed>";
+        }
+      ];
+    };
+  };
+}
+```
+
+`services.xserver.xkb.layout`, with `services.xserver.xkb.variant` if needed, sets the keyboard of the login screen and
+of Hyprland. Without it both use `us`.
+
+Everything in the flake's folder is copied to the Nix store, which every user can read. Keep password hashes and other
+secrets out of it.
+
+The desktop user is `dev`. Give it a password before the first start: `users.users.dev.hashedPasswordFile`, pointing to
+a file outside the flake's folder that only root can read. NixOS uses it only when it creates the account. The shell and
+editor settings are links into `~/Projects/dotfiles`, so `dev` also needs a clone of this repository there.
+
+Skein's AI and profile switches do not work on physical machines yet. Change `skein.ai.enable` or `skein.profile` in the
+host's configuration and rebuild.
+
 ## What NixOS sets from it
 
 On a physical machine:

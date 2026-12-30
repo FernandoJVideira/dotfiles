@@ -434,6 +434,8 @@ In the virtual machine:
 
 On the physical machine:
 
+- [ ] 9.10 Try SkeinOS on a laptop that can be wiped, beside its present NixOS, whose boot entry must still start
+      (Roadmap, 8) **(ask)**
 - [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
 - [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them; real games are missing
 - [ ] 9.8 Controllers, sound, microphone, suspend and resume
@@ -503,6 +505,8 @@ On the physical machine:
 - [ ] 13.9 Tests on real machines **(ask)** **(Linux)**: live session, installed system, graphics
 - [ ] 13.10 Recovery and rollback on an installed system
 - [ ] 13.11 Install size and image size measured; no unused drivers installed
+- [ ] 13.12 Switch the profile and AI from Skein on a physical machine, with a review before it is applied
+      (Product, 6.7.1 and 10.5)
 
 **Finished when** Product, 15 "Universal ISO and installer" is true and someone can answer the questions in 09, 10 with yes.
 

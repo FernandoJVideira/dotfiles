@@ -100,6 +100,13 @@ nix eval --impure --raw --expr '
         && builtins.all (a: lib.hasInfix a (builtins.head messages)) addresses;
     pairAddresses = [ "0000:00:02.0" "0000:02:00.0" ];
 
+    greeter = cfg: cfg.services.greetd.settings.default_session.command;
+    hypr = cfg: cfg.home-manager.users.dev.xdg.configFile.hypr.source;
+    keys = xkb: hostWith { hardware.facter.reportPath = path "intel"; services.xserver.xkb = xkb; };
+    portuguese = keys { layout = "pt"; };
+    variantKeys = keys { layout = "pt"; variant = "nodeadkeys"; };
+    has = text: lib.hasInfix text;
+
     check = name: ok: if ok then "ok    ${name}\n" else throw "FAIL  ${name}";
     ucode = cfg: image: builtins.any (p: lib.hasSuffix image "${p}") cfg.boot.initrd.prepend;
     microcode = cfg: amdOn: intelOn:
@@ -183,6 +190,17 @@ nix eval --impure --raw --expr '
         && failed twoAmdChosen == [ ] && noNvidia twoAmdChosen && noOffload twoAmdChosen
         && devices twoAmdChosen == "/dev/dri/skein-0000-04-00.0:/dev/dri/skein-0000-03-00.0"))
     (check "A bus above 9 is converted to decimal" (highBus.hardware.nvidia.prime.nvidiaBusId == "PCI:10@0:0:0"))
+    (check "Keyboard pt: the login screen and Hyprland have it, no variant"
+      (has "XKB_DEFAULT_LAYOUT=pt " (greeter portuguese) && !(has "XKB_DEFAULT_VARIANT" (greeter portuguese))
+        && has "kb_layout = \"pt\"," (hypr portuguese).buildCommand
+        && !(has "kb_variant" (hypr portuguese).buildCommand)))
+    (check "Keyboard variant: both carry it"
+      (has "XKB_DEFAULT_LAYOUT=pt XKB_DEFAULT_VARIANT=nodeadkeys " (greeter variantKeys)
+        && has "kb_layout = \"pt\"," (hypr variantKeys).buildCommand
+        && has "kb_variant = \"nodeadkeys\"," (hypr variantKeys).buildCommand))
+    (check "Default keyboard: nothing passed, the Hyprland folder is left alone"
+      (!(has "XKB_DEFAULT" (greeter intel)) && builtins.isString (hypr intel)
+        && lib.hasSuffix "/share/skein/config/hypr" (hypr intel)))
     (check "One card: no card order, udev name or offload"
       (builtins.all (cfg: devices cfg == null && !(lib.hasInfix "skein-" cfg.services.udev.extraRules) && noOffload cfg)
         [ intel amd turing ]))

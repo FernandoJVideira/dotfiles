@@ -4,6 +4,9 @@
 let
   virtualBox = config.skein.virtualBox;
   ai = config.skein.ai.enable;
+  keyboard = config.services.xserver.xkb;
+  # Skein's Hyprland settings and the login screen use "us" unless told otherwise.
+  customKeyboard = keyboard.layout != "us" || keyboard.variant != "";
   runtime = (pkgs.callPackage "${skein}/distro/nixos/package.nix" {
     src = skein;
     version = skein.shortRev or "local";
@@ -87,7 +90,10 @@ in
     enable = true;
     settings.default_session.command =
       let
-        renderer = lib.optionalString virtualBox "env WLR_RENDERER=pixman QT_QUICK_BACKEND=software ";
+        cageEnv = lib.optional virtualBox "WLR_RENDERER=pixman QT_QUICK_BACKEND=software"
+          ++ lib.optional customKeyboard "XKB_DEFAULT_LAYOUT=${lib.escapeShellArg keyboard.layout}"
+          ++ lib.optional (keyboard.variant != "") "XKB_DEFAULT_VARIANT=${lib.escapeShellArg keyboard.variant}";
+        renderer = lib.optionalString (cageEnv != [ ]) "env ${toString cageEnv} ";
       in
       "${renderer}${pkgs.cage}/bin/cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 ${pkgs.quickshell}/bin/qs -p ${greeter}";
   };
@@ -161,14 +167,22 @@ in
     home.file.".config/fastfetch/ascii.txt".source = lib.mkForce "${root}/icon.txt";
     xdg.configFile = {
       # VMSVGA reports 1280x800 as preferred even on a widescreen host.
-      "hypr".source = if !virtualBox then "${root}/config/hypr" else pkgs.runCommand "skein-vm-hypr" { } ''
-        cp -R ${root}/config/hypr "$out"
-        chmod u+w "$out"
-        substituteInPlace "$out/monitors.lua" \
-          --replace-fail 'mode = "preferred"' 'mode = "1920x1080@60"' \
-          --replace-fail 'local skein_gdk_scale = 2' 'local skein_gdk_scale = 1' \
-          --replace-fail 'local skein_monitor_scale = "auto"' 'local skein_monitor_scale = 1'
-      '';
+      "hypr".source = if !virtualBox && !customKeyboard then "${root}/config/hypr" else
+        pkgs.runCommand (if virtualBox then "skein-vm-hypr" else "skein-hypr") { } (''
+          cp -R ${root}/config/hypr "$out"
+          chmod u+w "$out"
+        '' + lib.optionalString virtualBox ''
+          substituteInPlace "$out/monitors.lua" \
+            --replace-fail 'mode = "preferred"' 'mode = "1920x1080@60"' \
+            --replace-fail 'local skein_gdk_scale = 2' 'local skein_gdk_scale = 1' \
+            --replace-fail 'local skein_monitor_scale = "auto"' 'local skein_monitor_scale = 1'
+        '' + lib.optionalString customKeyboard (''
+          substituteInPlace "$out/input.lua" \
+            --replace-fail ${lib.escapeShellArg ''-- kb_layout = "us,dk,eu",''} ${lib.escapeShellArg "kb_layout = ${builtins.toJSON keyboard.layout},"}
+        '' + lib.optionalString (keyboard.variant != "") ''
+          substituteInPlace "$out/input.lua" \
+            --replace-fail ${lib.escapeShellArg ''-- kb_variant = "intl",''} ${lib.escapeShellArg "kb_variant = ${builtins.toJSON keyboard.variant},"}
+        ''));
       "uwsm/default".source = "${root}/config/uwsm/default";
       "uwsm/env".text = builtins.readFile "${skein}/config/uwsm/env" + ''
         # Hyprland starts the first-run and clipboard helpers by name.

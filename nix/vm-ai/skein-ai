@@ -11,7 +11,6 @@ case ${0##*/} in
       on|off) [[ $ai != "$1" ]] || exit 0; ai=$1 ;;
       *) echo "Usage: skein-ai [on|off|is-on]" >&2; exit 2 ;;
     esac
-    echo "This changes the Core, Agents panel, shortcut, crash watcher and managed instructions and skills."
     ;;
   skein-profile)
     [[ $# -gt 0 ]] || { echo "$profile"; exit; }
@@ -19,6 +18,13 @@ case ${0##*/} in
     profile=$1
     ;;
 esac
+# Only the VirtualBox system is built below; a physical machine could not start it.
+if ! systemd-detect-virt --quiet --vm; then
+  echo "This only works in the virtual machine. Change skein.profile or skein.ai.enable in this machine's NixOS configuration and rebuild." >&2
+  exit 1
+fi
+[[ ${0##*/} != skein-ai ]] ||
+  echo "This changes the Core, Agents panel, shortcut, crash watcher and managed instructions and skills."
 case $profile in
   minimal) target=vm ;;
   work-development) target=vm-work ;;
