@@ -52,6 +52,27 @@ grep hw_ptr /proc/asound/card0/pcm0p/sub0/status
 wait "$player"
 ```
 
+## Verify all eight boots
+
+Run `tests/skeinos-modules.sh` to check the flake outputs before deployment.
+For each output below, boot the matching generation in the guest, sign in
+graphically and run `tests/vm-matrix.sh OUTPUT` as the normal user. For
+example, run `tests/vm-matrix.sh vm-work-ai` after booting Work/Development
+with AI enabled.
+
+| Profile | AI off | AI on |
+|---|---|---|
+| Minimal | `vm` | `vm-ai` |
+| Work/Development | `vm-work` | `vm-work-ai` |
+| Gaming | `vm-gaming` | `vm-gaming-ai` |
+| Hybrid | `vm-hybrid` | `vm-hybrid-ai` |
+
+The runner checks the booted generation, profile and AI selection before
+running the home, desktop, AI and profile checks. Use a test account without
+agent clients or local model runtimes. In the off state, Settings retains the
+rebuild switch. The panel, agent helpers, bundled skills, crash watcher and
+Skein Core must be absent. User data and earlier generations can remain.
+
 ## Minimal desktop
 
 Both `vm` and `vm-ai` select Minimal. NetworkManager handles DHCP for the
