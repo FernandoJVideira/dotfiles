@@ -26,13 +26,28 @@ On a physical machine:
 NetworkManager keeps DHCP, so the report's DHCP setup is switched off. Hybrid cores are left to Linux's scheduler.
 Nothing is overclocked or undervolted.
 
+## NVIDIA
+
+The PCI device ID of the card in the report decides the driver:
+
+| Device ID | Cards | Driver (`hardware.nvidia.branch`) | Kernel module |
+|---|---|---|---|
+| `1E00` and up | Turing and newer | `stable` | open |
+| `1340` to `1DFF` | Maxwell to Volta | `legacy_580` | closed |
+| below `1340` | Kepler and older | none, nouveau | |
+
+With several NVIDIA cards, one Maxwell to Volta card selects `legacy_580` for all. A Kepler or older card beside a
+supported one is not used. A host overrides the choice by setting `hardware.nvidia.branch` and `hardware.nvidia.open`.
+Gaming and Hybrid bring 32-bit graphics. Laptops and machines with a second graphics card come in step 9.5.
+
 ## Do not publish a raw report
 
 It can contain serial numbers and network addresses, and this repository is public. Never commit one. For a test
-report, keep only the processor fields:
+report, keep only the processor fields and what identifies each graphics card:
 
 ```sh
-jq '{version, system, virtualisation, hardware: {cpu: .hardware.cpu}}' facter.json
+jq '{version, system, virtualisation, hardware: {cpu: .hardware.cpu,
+  graphics_card: [.hardware.graphics_card[]? | {vendor, device, driver_modules}]}}' facter.json
 ```
 
 ## Tests
@@ -41,3 +56,5 @@ jq '{version, system, virtualisation, hardware: {cpu: .hardware.cpu}}' facter.js
 
 Untested: both physical reports there (`amd.json` and `intel.json`) are handwritten, and no microcode has been loaded
 on a physical machine yet.
+
+The NVIDIA reports (`nvidia-*.json`) are handwritten too, and no NVIDIA driver has run on a card.

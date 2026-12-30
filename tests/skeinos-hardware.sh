@@ -9,7 +9,7 @@ nix eval --impure --raw --expr '
     flake = builtins.getFlake ("git+file://" + toString ./.);
     nixpkgs = flake.inputs.nixpkgs;
     inherit (nixpkgs) lib;
-    host = report: (lib.nixosSystem {
+    hostWith = extra: (lib.nixosSystem {
       modules = [
         flake.nixosModules.default
         "${flake}/nix/skeinos/hardware.nix"
@@ -19,15 +19,37 @@ nix eval --impure --raw --expr '
           fileSystems."/" = { device = "/dev/disk/by-label/nixos"; fsType = "ext4"; };
           system.stateVersion = "26.11";
         }
-        (lib.optionalAttrs (report != null) {
-          hardware.facter.reportPath = "${flake}/tests/hardware/${report}.json";
-        })
+        extra
       ];
     }).config;
+    path = report: "${flake}/tests/hardware/${report}.json";
+    host = report: hostWith (lib.optionalAttrs (report != null) { hardware.facter.reportPath = path report; });
     amd = host "amd";
     intel = host "intel";
     vm = host "vm";
     bare = host null;
+    turing = host "nvidia-turing";
+    pascal = host "nvidia-pascal";
+    kepler = host "nvidia-kepler";
+    read = report: builtins.fromJSON (builtins.readFile (path report));
+    both = hostWith {
+      hardware.facter.reportPath = builtins.toFile "both.json" (builtins.toJSON (lib.recursiveUpdate
+        (read "nvidia-turing")
+        { hardware.graphics_card = lib.concatMap (r: (read r).hardware.graphics_card) [ "nvidia-turing" "nvidia-pascal" ]; }));
+    };
+    driver = cfg: branch: open:
+      cfg.hardware.nvidia.enabled && cfg.hardware.nvidia.branch == branch && cfg.hardware.nvidia.open == open;
+    nvidiaName = lib.hasInfix "nvidia";
+    oldCard = cfg: builtins.any (lib.hasInfix "too old for the packaged drivers") cfg.warnings;
+    noNvidia = cfg:
+      !cfg.hardware.nvidia.enabled
+      && !(builtins.any (p: nvidiaName (lib.getName p)) cfg.boot.extraModulePackages)
+      && !(builtins.any nvidiaName (cfg.nixpkgs.config.allowUnfreePackages or [ ]))
+      && !(oldCard cfg);
+    graphics32 = profile: (hostWith {
+      hardware.facter.reportPath = path "nvidia-turing";
+      skein.profile = profile;
+    }).hardware.graphics.enable32Bit;
     check = name: ok: if ok then "ok    ${name}\n" else throw "FAIL  ${name}";
     ucode = cfg: image: builtins.any (p: lib.hasSuffix image "${p}") cfg.boot.initrd.prepend;
     microcode = cfg: amdOn: intelOn:
@@ -48,6 +70,21 @@ nix eval --impure --raw --expr '
     (check "NetworkManager, no dhcpcd" (builtins.all network [ amd intel vm bare ]))
     (check "AMD system evaluates" (builtins.isString amd.system.build.toplevel.drvPath))
     (check "Intel system evaluates" (builtins.isString intel.system.build.toplevel.drvPath))
+    (check "Turing card: stable driver, open modules, modesetting"
+      (driver turing "stable" true && turing.hardware.nvidia.modesetting.enable))
+    (check "Turing card: nvidia_drm loaded, nothing NVIDIA in the initrd"
+      (builtins.elem "nvidia_drm" turing.boot.kernelModules
+        && !(builtins.any nvidiaName turing.boot.initrd.kernelModules)))
+    (check "Pascal card: 580 driver, closed modules" (driver pascal "legacy_580" false))
+    (check "Turing and Pascal cards: 580 driver" (driver both "legacy_580" false))
+    (check "Kepler card: no NVIDIA driver, with a warning" (!kepler.hardware.nvidia.enabled && oldCard kepler))
+    (check "AMD, Intel and VM reports: nothing from NVIDIA" (builtins.all noNvidia [ amd intel vm ]))
+    (check "32-bit graphics in Gaming and Hybrid only"
+      (map graphics32 [ "gaming" "hybrid" "minimal" "work-development" ] == [ true true false false ]))
+    (check "stable is still driver 620; if not, check NVIDIA supported chips list again and adjust nix/skeinos/nvidia.nix"
+      (lib.versions.major turing.boot.kernelPackages.nvidiaPackages.stable.version == "620"))
+    (check "Turing system evaluates" (builtins.isString turing.system.build.toplevel.drvPath))
+    (check "Pascal system evaluates" (builtins.isString pascal.system.build.toplevel.drvPath))
     (check "the VM output keeps facter off" (!flake.nixosConfigurations.vm.config.hardware.facter.enable))
   ]
 '
