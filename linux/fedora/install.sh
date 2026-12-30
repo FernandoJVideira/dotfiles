@@ -96,15 +96,17 @@ done
 
 log "Symlinking Fedora-specific dotfiles..."
 # the apps profile leaves out the Hyprland and Skein parts
-distro_excl=()
+distro_excl=(.claude/skills) # linked per folder below
 common_excl=()
 if is_apps_profile; then
-  distro_excl=(.config/hypr .config/skein .config/systemd/user/hyprland-session.target .config/xdg-terminals.list)
+  distro_excl+=(.config/hypr .config/skein .config/systemd/user/hyprland-session.target .config/xdg-terminals.list)
   common_excl=(.config/hypr .config/skein .local/bin/capslock-mode .config/fontconfig)
 fi
 symlink_dotfiles "$SCRIPT_DIR" "${distro_excl[@]}"
 # what both Linux distros share (Caps Lock as Super, see linux/common/.config/hypr/capslock.lua)
 symlink_dotfiles "$SCRIPT_DIR/../common" "${common_excl[@]}"
+# Skein links its own diagnose-crash as a folder, and `ln -sf` would write through it into Skein. Its link stays.
+link_skills "$SCRIPT_DIR/.claude/skills" "$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # Monitor layout: the fastest monitor becomes the primary at 0x0, the rest chain
 # to its right. Written into the (symlinked) monitors.lua. Needs a running Hyprland to read the mode lists, so on a first

@@ -57,17 +57,24 @@ in
     # the files. A file of the user's own in the same place stops the switch instead of being replaced.
     (lib.mkIf skein.ai.enable (
       lib.mkMerge [
-        (linkFolder "common" ".agents")
+        # Codex reads only its own AGENTS.md and does not follow `@` lines.
+        {
+          ".agents/AGENTS.md".source = link "common/.agents/AGENTS.md";
+          ".codex/AGENTS.md".source = link "common/.agents/AGENTS.md";
+        }
         { ".claude/CLAUDE.md".source = link "common/.claude/CLAUDE.md"; }
         (linkFolder "common" ".claude/agents")
         (linkFolder "common" ".claude/hooks")
-        # evals/ holds a skill's test cases, which only this repository uses.
-        (lib.filterAttrs (file: _: !lib.hasInfix "/evals/" file) (linkFolder "common" ".claude/skills"))
+        # The shared skills, per file for Claude: its folders hold real files after earlier switches, so a folder
+        # link would collide. evals/ holds a skill's test cases, which only this repository uses.
+        (lib.mapAttrs' (file: value: lib.nameValuePair (".claude" + lib.removePrefix ".agents" file) value) (
+          lib.filterAttrs (file: _: !lib.hasInfix "/evals/" file) (linkFolder "common" ".agents/skills")
+        ))
         # The same skills for other agents. One link per folder: Codex skips a linked SKILL.md.
         (lib.mapAttrs' (
           name: _:
-          lib.nameValuePair ".agents/skills/${name}" { source = link "common/.claude/skills/${name}"; }
-        ) (builtins.readDir ../common/.claude/skills))
+          lib.nameValuePair ".agents/skills/${name}" { source = link "common/.agents/skills/${name}"; }
+        ) (builtins.readDir ../common/.agents/skills))
       ]
     ))
   ];
