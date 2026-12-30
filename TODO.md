@@ -405,13 +405,33 @@ machine.
 
 ## Phase 9: hardware and gaming (Roadmap, P7; Product, 9 and 11.3 to 11.5) (Linux)
 
+Two parts. The first is built and tested in the virtual machine, the second needs the physical one. A step of the
+first part stays open until its hardware check in the second is done.
+
+In the virtual machine:
+
 - [ ] 9.1 Measure first: start time, idle memory and processor use, services, installed size, frame times (Product, 9.2)
+  - [x] Calculate frame times from MangoHud logs and refuse logs that skip frames (Product, 9.2)
+  - [ ] Run the [measuring script](docs/skeinos-measuring.md) in the VM and record installed size and services (Product, 9.1 and 9.2).
+        Missing: `system` has not run on NixOS yet
+  - [ ] Record the baseline on the physical machine, after 9.6 and before any tuning (Roadmap, P7)
 - [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
+  - [ ] Detect vendor, model, features and core layout, tested on recorded machines (Product, 9.3 and 11.5)
+  - [ ] A hardware module for physical machines that selects the microcode, next to the VM's (Product, 11.5)
+  - [ ] Check on the physical machine that the microcode loads (Roadmap, P7)
 - [ ] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
+  - [ ] Pick the driver branch, and open modules only where supported, from the card and the pinned release (Product, 11.3)
+  - [ ] Build it for Gaming and Hybrid with 32-bit graphics. Without an NVIDIA card nothing of it is installed (Product, 11.3)
+  - [ ] Check Wayland and Vulkan on the physical card (Product, 11.3)
 - [ ] 9.4 AMD and Intel graphics: built and evaluated, documented as untested without the hardware
 - [ ] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
+  - [ ] List and choose, tested on recorded machines (Product, 11.4)
+  - [ ] Check the list on the physical machine (Product, 11.4)
+
+On the physical machine:
+
 - [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
-- [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud
+- [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them; real games are missing
 - [ ] 9.8 Controllers, sound, microphone, suspend and resume
 - [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
 

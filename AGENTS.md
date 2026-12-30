@@ -48,5 +48,6 @@ tests/mac-font.sh           # which font a switch gives Kitty, with and without 
 tests/brain-hooks.sh        # what the Brain hooks find and say
 tests/brain-sync.sh         # two machines writing notes at once, on throwaway vaults (about a minute)
 tests/mac-profiles.sh       # every profile, AI on and off (takes a minute or two)
+tests/skeinos-measure-frames.sh  # frame-time numbers from made-up MangoHud logs
 ./bootstrap.sh --dry-run    # what a switch would change
 ```
