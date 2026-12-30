@@ -3,9 +3,10 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.7, real games on the laptop.** The rest of 9.8 waits for a controller. The open parts of 9.1 and 9.2 wait
-for 9.6. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest
-of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 9.14, removing `SDL_VIDEODRIVER` from Skein's session settings.** The rest of 9.8 waits for a controller.
+The open parts of 9.1 and 9.2 wait for 9.6. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5
+need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer
+Nix versions.
 
 ## How to use this list
 
@@ -450,7 +451,10 @@ On the physical machine:
       set by a small file in the user's Skein state folder on the laptop. Skein's Settings can save only one scale for
       all screens, and not on SkeinOS, where its Hyprland settings are read-only
 - [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
-- [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them; real games are missing
+- [x] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them. A 64-bit Windows
+      game (Direct3D 11) from Steam ran on the NVIDIA card of the laptop with Proton GE, GameMode and MangoHud, and
+      also through Gamescope, with `nvidia-offload` after the `--`. A 32-bit native Linux game (OpenGL) ran there too,
+      on the NVIDIA card with `SDL_VIDEODRIVER=x11` in front of `nvidia-offload`
 - [ ] 9.8 Controllers, sound, microphone, suspend and resume. Speaker sound works. HDMI sound works: a test tone was
       heard in headphones plugged into the 4K monitor, on the correct sides and without noise. The microphone records
       and plays back. At 100% it was distorted, and 40% is right on this laptop. After a pause, the first second was
@@ -469,6 +473,8 @@ On the physical machine:
       as a patch; with it, the swap works in both directions. A swap while HDR is turned on is not tested. Missing:
       controllers (none at hand)
 - [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
+- [ ] 9.14 Remove `SDL_VIDEODRIVER` from Skein's session settings, pin that version here, and check on the laptop that
+      the same 32-bit game uses the NVIDIA card with only `nvidia-offload` (Product, 7.2; owner request)
 
 **Finished when** real games run on the physical machine, and every tuning has a before and an after.
 
