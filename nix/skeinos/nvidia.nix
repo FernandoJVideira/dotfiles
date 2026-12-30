@@ -36,6 +36,8 @@ in
       services.xserver.videoDrivers = [ "nvidia" ];
       hardware.nvidia.branch = lib.mkDefault (if modern then "stable" else "legacy_580");
       hardware.nvidia.open = lib.mkDefault modern;
+      # Without it the card loses its video memory in a suspend, and its outputs stay black afterwards.
+      hardware.nvidia.powerManagement.enable = lib.mkDefault true;
       # facter would load the report's modules early, and those can include nvidiafb, which conflicts.
       hardware.facter.detected.boot.graphics.kernelModules = [ ];
       # NixOS only lists the modules itself with an X server. nvidia_drm pulls in the others.

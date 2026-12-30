@@ -79,6 +79,8 @@ The PCI device ID of the card in the report decides the driver:
 With several NVIDIA cards, one Maxwell to Volta card selects `legacy_580` for all. A Kepler or older card beside a
 supported one is not used. A host overrides the choice by setting `hardware.nvidia.branch` and `hardware.nvidia.open`.
 Gaming and Hybrid bring 32-bit graphics. With a second card, see [Several graphics cards](#several-graphics-cards).
+SkeinOS turns on `hardware.nvidia.powerManagement.enable` for supported cards so that their outputs return after a
+suspend.
 
 ## Intel and AMD
 
@@ -86,9 +88,9 @@ NixOS sets up the kernel driver, firmware and Mesa for both. Gaming and Hybrid b
 
 | Cards in the report | Driver | Added by SkeinOS | Tested |
 |---|---|---|---|
-| Intel graphics | `i915` or `xe`, Mesa | `intel-media-driver` for hardware video decoding | built, not run on a physical card |
+| Intel graphics | `i915` or `xe`, Mesa | `intel-media-driver` for hardware video decoding | run on a physical laptop: Wayland, Vulkan and video decoding |
 | AMD graphics | `amdgpu`, Mesa with RADV | nothing | built, there is no card to test on |
-| NVIDIA graphics | see [NVIDIA](#nvidia) | see [NVIDIA](#nvidia) | built, not run on a physical card |
+| NVIDIA graphics | see [NVIDIA](#nvidia) | see [NVIDIA](#nvidia) | `legacy_580` run on a physical laptop; `stable` built only |
 
 `intel-media-driver` covers Intel graphics from Broadwell (2014) on. Older Intel graphics work without hardware video
 decoding.

@@ -3,10 +3,11 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: check on the laptop that the 4K screen keeps its scale after signing in again (9.13), then do the open
-parts of 9.8 there (HDMI sound, microphone, controllers, suspend and resume).** The open parts of 9.1 and 9.2 wait for
-9.6. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of
-3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: the open parts of 9.8, starting with a rebuild of the laptop from the published versions, then a suspend
+with the 4K monitor, HDMI unplugged during a suspend and plugged in again, a monitor swapped while the desktop runs,
+HDMI sound with headphones, and controllers.** The open parts of 9.1 and 9.2 wait for 9.6. The last check of 9.11 needs
+the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank
+Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -446,14 +447,28 @@ On the physical machine:
       On the laptop, both screens show it, the four fits and theme changes work, it returns after a screen is unplugged
       and reconnected, and Hyprpaper is not installed. Missing: the check in the VM
 - [x] 9.12 Screens use scale 1 by default (Product, 7.2; owner request). Both screens of the laptop run at scale 1
-- [ ] 9.13 A 4K screen can have its own, larger scale (Product, 7.2; owner request). At scale 1 its text is far too
-      small, and the owner chose 1.5 for it on the laptop. Missing: checking that this scale returns after signing in
-      again. Skein's Settings can save only one scale for all screens, and not on SkeinOS, where its Hyprland settings
-      are read-only
+- [x] 9.13 A 4K screen can have its own, larger scale (Product, 7.2; owner request). At scale 1 its text is far too
+      small, and the owner chose 1.5 for it on the laptop. The scale returned after a restart and a new sign-in; it is
+      set by a small file in the user's Skein state folder on the laptop. Skein's Settings can save only one scale for
+      all screens, and not on SkeinOS, where its Hyprland settings are read-only
 - [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
 - [ ] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them; real games are missing
-- [ ] 9.8 Controllers, sound, microphone, suspend and resume. Speaker sound works. Missing: HDMI sound, microphone,
-      controllers, suspend and resume
+- [ ] 9.8 Controllers, sound, microphone, suspend and resume. Speaker sound works. HDMI sound plays to the monitor
+      without errors, but nobody has heard it, because the monitor seems to have no speakers; it needs headphones or
+      another screen. The microphone records and plays back. At 100% it was distorted, and 40% is right on this
+      laptop. After a pause, the first second was overload noise, because the built-in sound chip had gone to sleep.
+      With that sleep off, the noise was gone. The setting (`power_save=0` for `snd_hda_intel`) is in the laptop's own
+      configuration; it and the microphone level survived a restart. Suspend and resume without HDMI works, including
+      unlocking. With HDMI, that output stayed black after a suspend until the NVIDIA sleep setting was added; with
+      it, both screens returned in three suspends on a 1080p monitor. The NVIDIA sleep service switches the console,
+      which removes and returns every keyboard, and a Qt bug then left Skein's lock screen without one. The fix in
+      Skein's `Lock.qml` was tested on the laptop with a temporary copy, by a console switch and by a real suspend; it
+      is merged in Skein and pinned here. A 4K monitor stayed black after some boots; with another cable it shows a
+      picture after a full start, at 3840x2160 and 60 Hz with scale 1.5 and no driver errors, so the first cable or
+      its connection was most likely the cause. Missing: a suspend with the published version on the laptop, with the
+      4K monitor; hearing HDMI sound; controllers (none at hand yet); unplugging HDMI, suspending and plugging it in
+      again; and a monitor swapped while the desktop ran, which stayed black until a restart without the new setting
+      and was not retested with it
 - [ ] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting
 
 **Finished when** real games run on the physical machine, and every tuning has a before and an after.

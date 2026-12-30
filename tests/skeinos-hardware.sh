@@ -132,6 +132,9 @@ nix eval --impure --raw --expr '
     (check "Turing card: nvidia_drm loaded, nothing NVIDIA in the initrd"
       (builtins.elem "nvidia_drm" turing.boot.kernelModules
         && !(builtins.any nvidiaName turing.boot.initrd.kernelModules)))
+    (check "video memory is kept over a suspend with a supported NVIDIA card only"
+      (builtins.all (cfg: cfg.hardware.nvidia.powerManagement.enable) [ turing pascal ]
+        && !(builtins.any (cfg: cfg.hardware.nvidia.powerManagement.enable) [ intel amd kepler ])))
     (check "Pascal card: 580 driver, closed modules" (driver pascal "legacy_580" false))
     (check "Turing and Pascal cards: 580 driver" (driver both "legacy_580" false))
     (check "Kepler card: no NVIDIA driver, with a warning" (!kepler.hardware.nvidia.enabled && oldCard kepler))
