@@ -32,11 +32,11 @@ nix eval --impure --raw --expr '
     pascal = host "nvidia-pascal";
     kepler = host "nvidia-kepler";
     read = report: builtins.fromJSON (builtins.readFile (path report));
-    together = reports: hostWith {
-      hardware.facter.reportPath = builtins.toFile "together.json" (builtins.toJSON (lib.recursiveUpdate
-        (read (builtins.head reports))
-        { hardware.graphics_card = lib.concatMap (r: (read r).hardware.graphics_card) reports; }));
-    };
+    written = report: { hardware.facter.reportPath = builtins.toFile "report.json" (builtins.toJSON report); };
+    variant = report: hostWith (written report);
+    combined = reports: lib.recursiveUpdate (read (builtins.head reports))
+      { hardware.graphics_card = lib.concatMap (r: (read r).hardware.graphics_card) reports; };
+    together = reports: variant (combined reports);
     both = together [ "nvidia-turing" "nvidia-pascal" ];
     hybrid = together [ "intel" "nvidia-pascal" ];
     mesa = cfg: cfg.hardware.graphics.enable && lib.getName cfg.hardware.graphics.package == "mesa";
@@ -54,6 +54,52 @@ nix eval --impure --raw --expr '
       hardware.facter.reportPath = path report;
       skein.profile = profile;
     }).hardware.graphics.enable32Bit;
+    cardsOf = report: report.hardware.graphics_card;
+    screens = cards: report: lib.recursiveUpdate report
+      { hardware.monitor = map (card: { attached_to = card.index; }) cards; };
+    laptop = report: lib.recursiveUpdate report { hardware.system.form_factor = "laptop"; };
+
+    # The recorded laptop: NVIDIA listed first, its one screen on the Intel card.
+    recorded = read "laptop-intel-nvidia";
+    recordedNvidia = builtins.head (cardsOf recorded);
+    recordedIntel = builtins.elemAt (cardsOf recorded) 1;
+    notebook = host "laptop-intel-nvidia";
+    external = variant (screens [ recordedIntel recordedNvidia ] recorded);
+
+    pair = combined [ "intel" "nvidia-pascal" ];
+    pairIntel = builtins.head (cardsOf pair);
+    pairNvidia = builtins.elemAt (cardsOf pair) 1;
+    onNvidia = variant (screens [ pairNvidia pairNvidia ] pair);
+    noScreens = variant pair;
+    onBoth = variant (screens (cardsOf pair) pair);
+    chosen = address: hostWith (written pair // { skein.graphics.primary = address; });
+
+    amdLaptop = variant (laptop (combined [ "nvidia-pascal" "amd" ]));
+    amdCard = builtins.head (cardsOf (read "amd"));
+    twoAmd = lib.recursiveUpdate (read "amd")
+      { hardware.graphics_card = [ amdCard (amdCard // { index = 20; sysfs_bus_id = "0000:04:00.0"; }) ]; };
+    twoAmdChosen = hostWith (written twoAmd // { skein.graphics.primary = "0000:04:00.0"; });
+
+    highBus = variant (laptop (lib.recursiveUpdate pair
+      { hardware.graphics_card = [ pairIntel (pairNvidia // { sysfs_bus_id = "0000:0a:00.0"; }) ]; }));
+
+    devices = cfg: cfg.environment.sessionVariables.AQ_DRM_DEVICES or null;
+    offload = cfg:
+      cfg.hardware.nvidia.prime.offload.enable
+      && cfg.hardware.nvidia.prime.offload.enableOffloadCmd
+      && builtins.any (p: lib.getName p == "nvidia-offload") cfg.environment.systemPackages;
+    noOffload = cfg:
+      !cfg.hardware.nvidia.prime.offload.enable
+      && !(builtins.any (p: lib.getName p == "nvidia-offload") cfg.environment.systemPackages);
+    busIds = cfg: nvidia: intel: amdgpu:
+      let prime = cfg.hardware.nvidia.prime;
+      in prime.nvidiaBusId == nvidia && prime.intelBusId == intel && prime.amdgpuBusId == amdgpu;
+    refused = cfg: addresses:
+      let messages = builtins.filter (lib.hasInfix "skein.graphics.primary") (failed cfg);
+      in builtins.length messages == 1
+        && builtins.all (a: lib.hasInfix a (builtins.head messages)) addresses;
+    pairAddresses = [ "0000:00:02.0" "0000:02:00.0" ];
+
     check = name: ok: if ok then "ok    ${name}\n" else throw "FAIL  ${name}";
     ucode = cfg: image: builtins.any (p: lib.hasSuffix image "${p}") cfg.boot.initrd.prepend;
     microcode = cfg: amdOn: intelOn:
@@ -99,5 +145,46 @@ nix eval --impure --raw --expr '
     (check "Turing system evaluates" (builtins.isString turing.system.build.toplevel.drvPath))
     (check "Pascal system evaluates" (builtins.isString pascal.system.build.toplevel.drvPath))
     (check "the VM output keeps facter off" (!flake.nixosConfigurations.vm.config.hardware.facter.enable))
+    (check "Recorded laptop: Intel draws the desktop, NVIDIA stays listed"
+      (notebook.skein.graphics.primary == "0000:00:02.0"
+        && devices notebook == "/dev/dri/skein-0000-00-02.0:/dev/dri/skein-0000-01-00.0"))
+    (check "Recorded laptop: nvidia-offload with both bus IDs"
+      (offload notebook && busIds notebook "PCI:1@0:0:0" "PCI:0@0:2:0" ""))
+    (check "Recorded laptop: nothing refused, system evaluates"
+      (failed notebook == [ ] && builtins.isString notebook.system.build.toplevel.drvPath))
+    (check "Recorded laptop: one udev name per card"
+      (lib.hasInfix (lib.concatMapStrings (card:
+          "SUBSYSTEM==\"drm\", ENV{DEVTYPE}==\"drm_minor\", KERNEL==\"card[0-9]*\", "
+          + "KERNELS==\"0000:${card}\", SYMLINK+=\"dri/skein-0000-${builtins.replaceStrings [ ":" ] [ "-" ] card}\"\n")
+          [ "01:00.0" "00:02.0" ])
+        notebook.services.udev.extraRules))
+    (check "Recorded laptop: the cards are listed, the desktop one marked"
+      (notebook.environment.etc."skein/graphics".text
+        == "0000:01:00.0 nVidia Corporation 10de:1c8c\n0000:00:02.0 Intel Corporation 8086:3e9b (desktop)\n"))
+    (check "Laptop with a monitor on NVIDIA too: the same choice"
+      (devices external == devices notebook && offload external && failed external == [ ]))
+    (check "Desktop with all screens on NVIDIA: NVIDIA chosen, no offload"
+      (onNvidia.skein.graphics.primary == "0000:02:00.0"
+        && devices onNvidia == "/dev/dri/skein-0000-02-00.0:/dev/dri/skein-0000-00-02.0"
+        && noOffload onNvidia && failed onNvidia == [ ]))
+    (check "Desktop without screens, or with screens on both: refused, both cards named"
+      (builtins.all (cfg: cfg.skein.graphics.primary == null && refused cfg pairAddresses) [ noScreens onBoth ]))
+    (check "The host names the card: accepted"
+      (failed (chosen "0000:00:02.0") == [ ] && offload (chosen "0000:00:02.0")))
+    (check "The host names an unknown card: refused" (refused (chosen "0000:09:00.0") pairAddresses))
+    (check "One card, the host names an unknown one: refused"
+      (refused (hostWith { hardware.facter.reportPath = path "intel"; skein.graphics.primary = "0000:09:00.0"; })
+        [ "0000:00:02.0" ]))
+    (check "AMD and NVIDIA laptop: AMD chosen, offload from it"
+      (amdLaptop.skein.graphics.primary == "0000:03:00.0"
+        && offload amdLaptop && busIds amdLaptop "PCI:2@0:0:0" "" "PCI:3@0:0:0" && failed amdLaptop == [ ]))
+    (check "Two AMD cards: refused until one is chosen, nothing from NVIDIA"
+      (refused (variant twoAmd) [ "0000:03:00.0" "0000:04:00.0" ]
+        && failed twoAmdChosen == [ ] && noNvidia twoAmdChosen && noOffload twoAmdChosen
+        && devices twoAmdChosen == "/dev/dri/skein-0000-04-00.0:/dev/dri/skein-0000-03-00.0"))
+    (check "A bus above 9 is converted to decimal" (highBus.hardware.nvidia.prime.nvidiaBusId == "PCI:10@0:0:0"))
+    (check "One card: no card order, udev name or offload"
+      (builtins.all (cfg: devices cfg == null && !(lib.hasInfix "skein-" cfg.services.udev.extraRules) && noOffload cfg)
+        [ intel amd turing ]))
   ]
 '

@@ -6,7 +6,10 @@
   ...
 }:
 {
-  imports = [ ./nvidia.nix ];
+  imports = [
+    ./graphics.nix
+    ./nvidia.nix
+  ];
 
   # NetworkManager owns DHCP; facter would start dhcpcd beside it.
   hardware.facter.detected.dhcp.enable = false;

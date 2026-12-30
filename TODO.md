@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.5.** The open parts of 9.1 to 9.4 wait for 9.6. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 9.5's check on a physical machine.** The open parts of 9.1 to 9.4 wait for 9.6. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -417,7 +417,7 @@ In the virtual machine:
   - [ ] Record the baseline on the physical machine, after 9.6 and before any tuning (Roadmap, P7)
 - [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
   - [ ] Vendor, model, features and core layout detected by nixos-facter, tested on recorded machines (Product, 9.3 and 11.5).
-        Missing: a recording from a physical AMD and Intel machine; the test reports are handwritten
+        Missing: a recording from a physical AMD machine; its test report is handwritten
   - [x] A [hardware module](docs/skeinos-hardware.md) for physical machines that selects the microcode, next to the VM's (Product, 11.5)
   - [ ] Check on the physical machine that the microcode loads (Roadmap, P7)
 - [ ] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
@@ -429,7 +429,7 @@ In the virtual machine:
   - [x] AMD: Mesa with RADV, evaluated and built. Documented as untested: there is no card to test on (Product, 11.3)
   - [ ] Check Wayland, Vulkan and video decoding on a machine with Intel graphics (Product, 11.3)
 - [ ] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
-  - [ ] List and choose, tested on recorded machines (Product, 11.4)
+  - [x] List and choose, tested on recorded machines (Product, 11.4)
   - [ ] Check the list on the physical machine (Product, 11.4)
 
 On the physical machine:

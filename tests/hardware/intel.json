@@ -25,6 +25,8 @@
     ],
     "graphics_card": [
       {
+        "index": 10,
+        "sysfs_bus_id": "0000:00:02.0",
         "class_list": [
           "graphics_card",
           "pci"

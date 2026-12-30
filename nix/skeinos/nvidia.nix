@@ -10,6 +10,25 @@ let
   # 1E00 and up (Turing) use the stable driver, 1340 to 1DFF (Maxwell to Volta) the 580 series.
   supported = builtins.filter (id: id >= 4928) ids; # 0x1340
   modern = builtins.all (id: id >= 7680) supported; # 0x1E00
+
+  # On-demand rendering, when an Intel or AMD card draws the desktop.
+  offloadCards = builtins.filter (
+    card: card ? sysfs_bus_id && (card.device.value or 0) >= 4928
+  ) cards;
+  primary = lib.findFirst (card: (card.sysfs_bus_id or null) == config.skein.graphics.primary) { } (
+    config.hardware.facter.report.hardware.graphics_card or [ ]
+  );
+  primaryVendor = primary.vendor.value or null;
+  # The report writes addresses in hexadecimal, NixOS wants decimal.
+  busId =
+    card:
+    let
+      part = map (hex: toString (lib.fromHexString hex)) (
+        builtins.match "(.+):(.+):(.+)[.](.+)" card.sysfs_bus_id
+      );
+      at = builtins.elemAt part;
+    in
+    "PCI:${at 1}@${at 0}:${at 2}:${at 3}";
 in
 {
   config = lib.mkMerge [
@@ -27,6 +46,25 @@ in
         "nvidia-settings"
       ];
     })
+    (lib.mkIf
+      (
+        offloadCards != [ ]
+        && builtins.elem primaryVendor [
+          32902 # 0x8086, Intel
+          4098 # 0x1002, AMD
+        ]
+      )
+      {
+        hardware.nvidia.prime = {
+          # NixOS has its own default for this; 900 beats it and a host's plain value still wins.
+          offload.enable = lib.mkOverride 900 true;
+          offload.enableOffloadCmd = lib.mkDefault config.hardware.nvidia.prime.offload.enable;
+          nvidiaBusId = busId (builtins.head offloadCards);
+          intelBusId = lib.mkIf (primaryVendor == 32902) (busId primary);
+          amdgpuBusId = lib.mkIf (primaryVendor == 4098) (busId primary);
+        };
+      }
+    )
     {
       warnings = lib.optional (builtins.any (id: id < 4928) ids) ''
         An NVIDIA card in the hardware report is too old for the packaged drivers SkeinOS selects. It uses nouveau

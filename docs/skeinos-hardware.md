@@ -38,7 +38,7 @@ The PCI device ID of the card in the report decides the driver:
 
 With several NVIDIA cards, one Maxwell to Volta card selects `legacy_580` for all. A Kepler or older card beside a
 supported one is not used. A host overrides the choice by setting `hardware.nvidia.branch` and `hardware.nvidia.open`.
-Gaming and Hybrid bring 32-bit graphics. Laptops and machines with a second graphics card come in step 9.5.
+Gaming and Hybrid bring 32-bit graphics. With a second card, see [Several graphics cards](#several-graphics-cards).
 
 ## Intel and AMD
 
@@ -53,22 +53,59 @@ NixOS sets up the kernel driver, firmware and Mesa for both. Gaming and Hybrid b
 `intel-media-driver` covers Intel graphics from Broadwell (2014) on. Older Intel graphics work without hardware video
 decoding.
 
+## Several graphics cards
+
+One card draws the desktop. The first rule that applies chooses it:
+
+1. The host names it in `skein.graphics.primary`.
+2. There is only one card.
+3. Every screen in the report is attached to the same card: that card.
+4. The machine is a laptop with exactly one card that is not NVIDIA: that card.
+5. Otherwise the build stops, lists the cards and asks for `skein.graphics.primary`.
+
+The host names a card by its PCI address, as printed in that list:
+
+```nix
+skein.graphics.primary = "0000:00:02.0";
+```
+
+`/etc/skein/graphics` lists every card and marks the desktop's one. With two or more cards Hyprland gets all of them,
+the chosen one first. This is about graphics cards only, not the Hybrid software profile.
+
+When an Intel or AMD card draws the desktop and a supported NVIDIA card is present, `nvidia-offload <program>` runs a
+program on the NVIDIA card. For a Steam game, put `nvidia-offload %command%` in its launch options. With two Intel or
+AMD cards, Mesa's `DRI_PRIME=1 <program>` does the same.
+
+Limits:
+
+- The NVIDIA card is not powered down when idle. On some laptops the external ports belong to it.
+- A card's address changes if it moves to another slot. Make the report again then, or Hyprland may not start until the
+  old address is corrected from a text console or an earlier generation.
+- The login screen does not follow the choice.
+- The recorded laptop's Gaming system is evaluated and built. No desktop has run on real cards yet.
+
 ## Do not publish a raw report
 
 It can contain serial numbers and network addresses, and this repository is public. Never commit one. For a test
-report, keep only the processor fields and what identifies each graphics card:
+report, keep only what the filter below keeps: the processor, each graphics card and its PCI address, which card each
+screen is on, and whether the machine is a laptop:
 
 ```sh
-jq '{version, system, virtualisation, hardware: {cpu: .hardware.cpu,
-  graphics_card: [.hardware.graphics_card[]? | {vendor, device, driver_modules}]}}' facter.json
+jq '{version, system, virtualisation, hardware: {
+  system: {form_factor: .hardware.system.form_factor},
+  cpu: .hardware.cpu,
+  graphics_card: [.hardware.graphics_card[]? | {index, sysfs_bus_id, vendor, device, driver_modules}],
+  monitor: [.hardware.monitor[]? | {attached_to}]}}' facter.json
 ```
 
 ## Tests
 
 `tests/skeinos-hardware.sh` checks the module on the reports in `tests/hardware/`.
 
-Untested: both physical reports there (`amd.json` and `intel.json`) are handwritten, and no microcode has been loaded
-on a physical machine yet.
+`laptop-intel-nvidia.json` is a trimmed recording of a physical laptop. `amd.json`, `intel.json` and `nvidia-*.json`
+are handwritten.
+
+Untested: no microcode has been loaded on a physical machine yet.
 
 No graphics driver has run on a physical card: the systems are only evaluated and built. There is no AMD card to test
-on. The NVIDIA reports (`nvidia-*.json`) are handwritten too.
+on.
