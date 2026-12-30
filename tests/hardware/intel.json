@@ -22,6 +22,32 @@
         "siblings": 20,
         "cores": 12
       }
+    ],
+    "graphics_card": [
+      {
+        "class_list": [
+          "graphics_card",
+          "pci"
+        ],
+        "base_class": {
+          "hex": "0003",
+          "name": "Display controller",
+          "value": 3
+        },
+        "vendor": {
+          "hex": "8086",
+          "name": "Intel Corporation",
+          "value": 32902
+        },
+        "device": {
+          "hex": "4680",
+          "name": "AlderLake-S GT1 [UHD Graphics 770]",
+          "value": 18048
+        },
+        "driver_modules": [
+          "i915"
+        ]
+      }
     ]
   }
 }

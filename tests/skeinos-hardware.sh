@@ -32,11 +32,15 @@ nix eval --impure --raw --expr '
     pascal = host "nvidia-pascal";
     kepler = host "nvidia-kepler";
     read = report: builtins.fromJSON (builtins.readFile (path report));
-    both = hostWith {
-      hardware.facter.reportPath = builtins.toFile "both.json" (builtins.toJSON (lib.recursiveUpdate
-        (read "nvidia-turing")
-        { hardware.graphics_card = lib.concatMap (r: (read r).hardware.graphics_card) [ "nvidia-turing" "nvidia-pascal" ]; }));
+    together = reports: hostWith {
+      hardware.facter.reportPath = builtins.toFile "together.json" (builtins.toJSON (lib.recursiveUpdate
+        (read (builtins.head reports))
+        { hardware.graphics_card = lib.concatMap (r: (read r).hardware.graphics_card) reports; }));
     };
+    both = together [ "nvidia-turing" "nvidia-pascal" ];
+    hybrid = together [ "intel" "nvidia-pascal" ];
+    mesa = cfg: cfg.hardware.graphics.enable && lib.getName cfg.hardware.graphics.package == "mesa";
+    intelVideo = cfg: builtins.any (p: lib.getName p == "intel-media-driver") cfg.hardware.graphics.extraPackages;
     driver = cfg: branch: open:
       cfg.hardware.nvidia.enabled && cfg.hardware.nvidia.branch == branch && cfg.hardware.nvidia.open == open;
     nvidiaName = lib.hasInfix "nvidia";
@@ -46,8 +50,8 @@ nix eval --impure --raw --expr '
       && !(builtins.any (p: nvidiaName (lib.getName p)) cfg.boot.extraModulePackages)
       && !(builtins.any nvidiaName (cfg.nixpkgs.config.allowUnfreePackages or [ ]))
       && !(oldCard cfg);
-    graphics32 = profile: (hostWith {
-      hardware.facter.reportPath = path "nvidia-turing";
+    graphics32 = report: profile: (hostWith {
+      hardware.facter.reportPath = path report;
       skein.profile = profile;
     }).hardware.graphics.enable32Bit;
     check = name: ok: if ok then "ok    ${name}\n" else throw "FAIL  ${name}";
@@ -79,8 +83,17 @@ nix eval --impure --raw --expr '
     (check "Turing and Pascal cards: 580 driver" (driver both "legacy_580" false))
     (check "Kepler card: no NVIDIA driver, with a warning" (!kepler.hardware.nvidia.enabled && oldCard kepler))
     (check "AMD, Intel and VM reports: nothing from NVIDIA" (builtins.all noNvidia [ amd intel vm ]))
+    (check "Intel report: Mesa and Intel video decoding" (mesa intel && intelVideo intel))
+    (check "AMD report: Mesa and firmware, no extra graphics package"
+      (mesa amd && amd.hardware.enableRedistributableFirmware && amd.hardware.graphics.extraPackages == [ ]))
+    (check "NVIDIA, AMD and VM reports: no Intel video decoding"
+      (!(builtins.any intelVideo [ turing pascal amd vm ])))
+    (check "Intel and Pascal cards: Intel video decoding and the 580 driver"
+      (intelVideo hybrid && driver hybrid "legacy_580" false))
     (check "32-bit graphics in Gaming and Hybrid only"
-      (map graphics32 [ "gaming" "hybrid" "minimal" "work-development" ] == [ true true false false ]))
+      (builtins.all
+        (report: map (graphics32 report) [ "gaming" "hybrid" "minimal" "work-development" ] == [ true true false false ])
+        [ "nvidia-turing" "intel" "amd" ]))
     (check "stable is still driver 620; if not, check NVIDIA supported chips list again and adjust nix/skeinos/nvidia.nix"
       (lib.versions.major turing.boot.kernelPackages.nvidiaPackages.stable.version == "620"))
     (check "Turing system evaluates" (builtins.isString turing.system.build.toplevel.drvPath))

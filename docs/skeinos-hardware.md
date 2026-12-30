@@ -40,6 +40,19 @@ With several NVIDIA cards, one Maxwell to Volta card selects `legacy_580` for al
 supported one is not used. A host overrides the choice by setting `hardware.nvidia.branch` and `hardware.nvidia.open`.
 Gaming and Hybrid bring 32-bit graphics. Laptops and machines with a second graphics card come in step 9.5.
 
+## Intel and AMD
+
+NixOS sets up the kernel driver, firmware and Mesa for both. Gaming and Hybrid bring 32-bit graphics.
+
+| Cards in the report | Driver | Added by SkeinOS | Tested |
+|---|---|---|---|
+| Intel graphics | `i915` or `xe`, Mesa | `intel-media-driver` for hardware video decoding | built, not run on a physical card |
+| AMD graphics | `amdgpu`, Mesa with RADV | nothing | built, there is no card to test on |
+| NVIDIA graphics | see [NVIDIA](#nvidia) | see [NVIDIA](#nvidia) | built, not run on a physical card |
+
+`intel-media-driver` covers Intel graphics from Broadwell (2014) on. Older Intel graphics work without hardware video
+decoding.
+
 ## Do not publish a raw report
 
 It can contain serial numbers and network addresses, and this repository is public. Never commit one. For a test
@@ -57,4 +70,5 @@ jq '{version, system, virtualisation, hardware: {cpu: .hardware.cpu,
 Untested: both physical reports there (`amd.json` and `intel.json`) are handwritten, and no microcode has been loaded
 on a physical machine yet.
 
-The NVIDIA reports (`nvidia-*.json`) are handwritten too, and no NVIDIA driver has run on a card.
+No graphics driver has run on a physical card: the systems are only evaluated and built. There is no AMD card to test
+on. The NVIDIA reports (`nvidia-*.json`) are handwritten too.

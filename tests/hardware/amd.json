@@ -23,6 +23,32 @@
         "cores": 12
       }
     ],
+    "graphics_card": [
+      {
+        "class_list": [
+          "graphics_card",
+          "pci"
+        ],
+        "base_class": {
+          "hex": "0003",
+          "name": "Display controller",
+          "value": 3
+        },
+        "vendor": {
+          "hex": "1002",
+          "name": "Advanced Micro Devices, Inc. [AMD/ATI]",
+          "value": 4098
+        },
+        "device": {
+          "hex": "73df",
+          "name": "Navi 22 [Radeon RX 6700 XT]",
+          "value": 29663
+        },
+        "driver_modules": [
+          "amdgpu"
+        ]
+      }
+    ],
     "network_interface": [
       {
         "sub_class": {

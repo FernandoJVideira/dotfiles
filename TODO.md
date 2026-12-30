@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 9.4.** The open parts of 9.1, 9.2 and 9.3 wait for 9.6. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 9.5.** The open parts of 9.1 to 9.4 wait for 9.6. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -424,7 +424,10 @@ In the virtual machine:
   - [x] Pick the driver branch, and open modules only where supported, from the card and the pinned release (Product, 11.3)
   - [x] Build it for Gaming and Hybrid with 32-bit graphics. Without an NVIDIA card nothing of it is installed (Product, 11.3)
   - [ ] Check Wayland and Vulkan on the physical card (Product, 11.3)
-- [ ] 9.4 AMD and Intel graphics: built and evaluated, documented as untested without the hardware
+- [ ] 9.4 AMD and Intel graphics: a supported setup from the pinned Nixpkgs
+  - [x] Intel: Mesa and hardware video decoding, evaluated and built (Product, 11.3)
+  - [x] AMD: Mesa with RADV, evaluated and built. Documented as untested: there is no card to test on (Product, 11.3)
+  - [ ] Check Wayland, Vulkan and video decoding on a machine with Intel graphics (Product, 11.3)
 - [ ] 9.5 More than one graphics card: list them all, and ask when the choice is unclear (Product, 11.4)
   - [ ] List and choose, tested on recorded machines (Product, 11.4)
   - [ ] Check the list on the physical machine (Product, 11.4)
