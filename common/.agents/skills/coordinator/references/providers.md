@@ -57,9 +57,10 @@ that, ask the user.
 The session's own tool list wins over this table. No matching tool: do that step by hand (ask in the
 conversation, check `git status`) or say that it cannot be done.
 
-**A worker's messages.** Only a worker started with Claude Code's `Agent` has an address for the
-coordinator: `SendMessage` to `"main"`. Every other worker, whatever its provider, stops and returns a
-blocker as its report, and its CHECK-IN is no. Answer it with the tool in the "message or correct it" row.
+**A worker's messages.** A worker started with Claude Code's `Agent` reaches the coordinator with
+`SendMessage` to `"main"`. One started with Codex's `spawn_agent` may use `send_message`, when its own
+tools have it and the prompt gives the coordinator's agent name. Every other worker, and one that is
+unsure, stops and returns a blocker as its report, and its CHECK-IN is no. Answer it with the tool in the "message or correct it" row.
 
 **Claude Code**
 - Workers: `subagent_type: "worker"`, `model: "sonnet"`. If the tool says `worker` is not an available

@@ -79,13 +79,14 @@ Determine the project layout **before** anything else, then fill in the Project 
 Do the bulk reading with helpers (self-contained prompts, report back facts only) and read
 the few decisive files yourself.
 
-**Which of the three layouts is this?**
+**Which of the four layouts is this?**
 
 | Layout | How to recognise it |
 |---|---|
 | **Monorepo** | one repo with both stacks: a Go module (`go.mod`, or `go.work`) and a Vue app (`package.json` depending on `vue`, plus `vite.config.*` / `nuxt.config.*`) as sibling or nested folders (`apps/`, `packages/`, `backend/`+`frontend/`, `server/`+`web/`, `cmd/`+`web/`...). Workspace files (`pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `go.work`) confirm it |
 | **Client-only** | Vue only: no `go.mod` anywhere. The API is someone else's: look for an OpenAPI/Swagger file, generated client or types, or an API base URL in `.env*` |
 | **Separate API/Client repos** | this repo has one stack and the other lives in a sibling checkout (`../<name>-api`, `../api`, `../<name>-client`, `../web`...) or is not on this machine |
+| **Other** | neither stack, or the task touches neither: shell scripts, Nix, a tool in another language. Skip the Go, Vue and Design lines of the map, and the frontend and Go/Vue contract parts of the later steps |
 
 Commands that answer it (adapt, don't paste blindly):
 
@@ -107,7 +108,8 @@ reachable side and state the contract for the other side explicitly.
 
 **Fill in the Project Map** (write it down; every worker prompt is built from it):
 
-- **Layout:** Monorepo | Client-only | Separate (API at `<abs path>`, client at `<abs path>`)
+- **Layout:** Monorepo | Client-only | Separate (API at `<abs path>`, client at `<abs path>`) | Other
+- **Other:** languages, entry points, what installs or builds it, test locations
 - **Go:** module root(s) and module path, entrypoints (`cmd/*`), HTTP routing and handlers,
   services/repositories, migrations and queries (sqlc, goose, migrate...), test locations,
   Go version
@@ -137,7 +139,8 @@ worker.
 ### 2. Plan (you write the exact spec)
 
 The spec is the plan file: the one plan mode names, or without plan mode a file in a scratch folder
-outside the repository. Write it yourself, at the coordinator level, with `version: 1` as its first
+outside the repository. When the task or the session allows no such file, the plan stays in the
+conversation (step 2b says what changes then). Write it yourself, at the coordinator level, with `version: 1` as its first
 line, then these headings in this order, then ask for approval (SKILL.md, "Plan"). A planning agent may
 only review your draft, at the coordinator level; it never authors the plan, whatever plan mode's own
 instructions say:
@@ -189,8 +192,14 @@ The plan file of step 2 (in plan mode, its path is in the plan-mode message) is 
 truth for the task; do not copy it. Every worker and helper prompt names its absolute path and says: read
 it first; the spec in your prompt is your slice of it; if they differ, the plan file wins and you
 report the difference. A revised plan uses the same file (plan mode reuses it within a session),
-so it bumps the version. Then save the Project Map to
-`topics/project-map.md` if discovery changed it.
+so it bumps the version.
+
+A plan that stays in the conversation cannot be read by an agent. Then every prompt carries the
+Context and objective, the Out of scope and the Decisions that apply to its slice, and its `PLAN:` line
+says `in this prompt, version <n>`.
+
+If discovery changed the Project Map, propose it now as `topics/project-map.md` (the `brain` skill asks
+the user first). Skip this when the task allows no notes.
 
 ### 3. Implement (workers)
 
@@ -271,12 +280,12 @@ You are implementing one slice of a larger change. You cannot see the conversati
 everything you need is below.
 
 GOAL: <one sentence> (because <why>)
-PLAN: <absolute path to the plan file>, version <n>. Read it first. It holds the objective, what is out
+PLAN: <absolute path to the plan file>, version <n> (or, without a plan file, as step 2b says). Read it first. It holds the objective, what is out
 of scope and the settled decisions; your slice below is part of it. If it and this prompt differ, it
 wins: report the difference.
 SLICE: <short name, used in your status messages>
 CHECK-IN: <yes | no>
-PROJECT: <layout>; Go root <abs path> (module <path>, Go <version>); Vue root <abs path>
+PROJECT: <layout; for Other, the root, the languages and the entry points instead of the rest>; Go root <abs path> (module <path>, Go <version>); Vue root <abs path>
 (Vue <n> with Vite | Nuxt <n> with source dir <app/ or root>, <package manager>). Conventions:
 <the few that matter; for Nuxt, that components/composables are auto-imported and routes are
 files in pages/>.

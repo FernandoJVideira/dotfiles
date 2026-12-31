@@ -60,7 +60,7 @@ It's built not to burn tokens: small tasks get one worker and no watcher, report
 15 lines, and every retry loop has a hard limit, after which it asks you.
 
 Give it the outcome you want, not the steps. It works out the project layout first (monorepo,
-client only, or API and client in separate repos), so open the session in the repo, or in the
+client only, API and client in separate repos, or something else, such as shell or Nix), so open the session in the repo, or in the
 parent folder when the API and the client are separate checkouts. Before spawning anyone it may
 ask a question or two; those are the decisions that change the result, so answer them rather
 than "you choose".

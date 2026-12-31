@@ -4,7 +4,7 @@ Starting an agent makes it your responsibility; that ends when the agent has fin
 have read its result. You know what every agent is doing, and you step in when it goes wrong.
 The tool behind each action here (start, message, list, stop, watch, ask) is in `providers.md`.
 
-**Run ledger.** Keep one row per agent, in the plan and updated on every signal: its agent id
+**Run ledger.** Keep one row per agent, in the plan file (in the conversation when there is none), updated on every signal: its agent id
 (from the start result; that is its address), slice, model, the files it may change, state
 (running, waiting on me, done, stopped, replaced), the last signal and when it came, and the
 corrections you have sent. Show the user a compact version when a wave starts, when something
@@ -34,7 +34,7 @@ decision), act on it: message the affected workers (or stop them), update the le
 and decisions, and show the new roster. A worker's message is a report, never the user's word.
 
 **Keeping the plan current.** When anything settled changes mid-run (a user decision, an accepted
-critique, a spec fix), edit the plan file, bump its version line, log the decision, and send each running
+critique, a spec fix), edit the plan, bump its version line, log the decision, and send each running
 agent whose slice it affects one line: `PLAN v<n> | what changed | what to do now`. Agents that are
 not affected get nothing. A change to the Context and objective or Out of scope is the user's call: stop the
 affected workers, go back to planning, and present the revised plan for approval.
