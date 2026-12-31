@@ -3,12 +3,11 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: phase 11, the open parts of 11.7.** Then phase 12 with its results
-tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
-13.1. 13.12 still needs the profile switch tried on a physical machine.
-The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
-check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop, the only Linux machine here. The rest of 3.4
-waits for a Mac without Dank Mono.
+**Next step: phase 12, starting with 12.1.** Its results are tried on the laptop. Then comes the ISO, starting with
+the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs the profile switch tried on a
+physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD
+machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop, the only Linux machine
+here. The rest of 3.4 waits for a Mac without Dank Mono.
 
 ## How to use this list
 
@@ -605,14 +604,19 @@ On the physical machine:
   history, undo, forget. The report was compared by hand with this Mac's own data. On SkeinOS it was tried the same
   way, with a stand-in for `claude purge`, because Claude was not installed there. The first cleanup of a real project is
   the owner's
-- [ ] 11.7 Run the remaining scenarios: 6 to 8, 11, 13, and the part of 12 about child permissions (00, 8)
+- [x] 11.7 Run the remaining scenarios: 6 to 8, 11, 13, and the part of 12 about child permissions (00, 8)
   - [x] 6, a noisy investigation, when the task asks for the helper
   - [x] 8, an agent without subagents
   - [x] 12, the part about child permissions
   - 7, parallel investigation: belongs to D2, not built, see 11.3
-  - [ ] 11, the Nix-managed switch
-  - [ ] 13, usage of every agent. D1 covers the workers: the Core's usage counts the helper's tokens, checked against the
-    transcripts in one run. There is no planner. Retries are not checked
+  - [x] 11, the Nix-managed switch: `skein-ai` shows the change and applies it only after a yes. Tests cover a no, a
+    failed build or switch, and an interrupt, on both systems. A real `skein-ai off` answered with no changed nothing on
+    the Mac and on the laptop. Real switches after a yes are in 10.8 and 10.11
+  - [x] 13, usage of every agent. D1 covers the workers: the Core's usage counts the helper's tokens, checked against the
+    transcripts in one run. There is no planner. The Core itself never retries. The real Claude Code and Codex were run
+    against a stand-in server that was busy, cut an answer off, or failed. Claude Code counts repeated calls. Codex
+    leaves out an answer that was cut off, and the result now says that this may be so. When a Codex task fails, its
+    usage is unknown, and the result says that too
 
 **Finished when** 00, section 9 is true, or its D2 parts are recorded below as an approved change.
 
