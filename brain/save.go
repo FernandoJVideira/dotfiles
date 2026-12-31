@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -23,8 +24,9 @@ const keepProposals = 7 * 24 * time.Hour
 // proposal is a change that waits for the owner's yes. Its id is taken from its content, so a yes to an id is a yes to
 // exactly what was shown.
 type proposal struct {
-	Vault   string   `json:"vault"`
-	Changes []change `json:"changes"`
+	Vault     string     `json:"vault"`
+	Changes   []change   `json:"changes"`
+	Lifecycle *lifecycle `json:"lifecycle,omitempty"`
 }
 
 // change is one file as it will be, and the hash of what it was; the hash is empty for a new file.
@@ -110,6 +112,7 @@ type saveAnswer struct {
 	Files         []string `json:"files"`
 	Warnings      []string `json:"warnings"`
 	Reasons       []string `json:"reasons"`
+	Backup        string   `json:"backup,omitempty"` // only for a lifecycle change
 }
 
 func runSave(args []string, stdout, stderr io.Writer) int {
@@ -135,16 +138,28 @@ func runSave(args []string, stdout, stderr io.Writer) int {
 	code := exitFound
 	if _, statErr := os.ReadDir(filepath.Join(vault, "projects")); statErr != nil {
 		answer.Outcome, code = "unavailable", exitUnavailable
-	} else if saved, err := save(vault, rest[0]); err != nil {
+	} else if saved, backup, err := save(vault, rest[0]); err != nil {
 		answer.Outcome, code = "refused", exitRefused
 		answer.Reasons = append(answer.Reasons, err.Error())
 	} else {
-		answer.Outcome = "saved"
-		for _, c := range saved {
-			answer.Files = append(answer.Files, filepath.Join(vault, c.Path))
-			for _, l := range brokenLinks(vault, c.Path, c.After) {
-				answer.Warnings = append(answer.Warnings, fmt.Sprintf("%s:%d links to %s, which is not there", c.Path, l.line, l.target))
+		answer.Outcome, answer.Backup = "saved", backup
+		l := saved.Lifecycle
+		if l != nil {
+			answer.Warnings = append(answer.Warnings, l.Warnings...)
+		}
+		for _, c := range saved.Changes {
+			rel := c.Path
+			if l != nil {
+				rel = l.landed(rel)
 			}
+			answer.Files = append(answer.Files, filepath.Join(vault, rel))
+			for _, broken := range brokenLinks(vault, rel, c.After) {
+				answer.Warnings = append(answer.Warnings, fmt.Sprintf("%s:%d links to %s, which is not there", rel, broken.line, broken.target))
+			}
+		}
+		if l != nil && (l.To != "" || l.Change == "delete") {
+			// The folder that moved, or is gone.
+			answer.Files = append(answer.Files, filepath.Join(vault, cmp.Or(l.To, l.Folder)))
 		}
 	}
 
@@ -162,49 +177,69 @@ func runSave(args []string, stdout, stderr io.Writer) int {
 		for _, w := range answer.Warnings {
 			fmt.Fprintf(stdout, "  warning: %s\n", w)
 		}
+		if answer.Backup != "" {
+			fmt.Fprintf(stdout, "backup: %s\nundo: brain undo %s\n", answer.Backup, rest[0])
+		}
 	}
 	return code
 }
 
-// save makes the changes of a proposal: all of them, or none.
-func save(vault, id string) ([]change, error) {
-	dir, err := stateDir()
-	if err != nil {
-		return nil, err
+// lockState lets one save, undo or forget run at a time, so that nothing changes between looking at a file and
+// writing it.
+func lockState() (dir string, unlock func(), err error) {
+	if dir, err = stateDir(); err != nil {
+		return "", nil, err
 	}
-	// One save at a time, so that nothing changes between looking at a file and writing it.
 	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	defer lock.Close()
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
-		return nil, err
+		lock.Close()
+		return "", nil, err
 	}
+	return dir, func() { lock.Close() }, nil
+}
+
+// save makes the changes of a proposal: all of them, or none. The second result is the backup of a lifecycle change.
+func save(vault, id string) (proposal, string, error) {
+	none := proposal{}
+	dir, unlock, err := lockState()
+	if err != nil {
+		return none, "", err
+	}
+	defer unlock()
 
 	removeOldProposals(dir)
 	file := filepath.Join(dir, id+".json")
 	data, err := os.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("there is no proposal %s. It was saved already, or is older than 7 days", id)
+		return none, "", fmt.Errorf("there is no proposal %s. It was saved already, or is older than 7 days", id)
 	}
 	if err != nil {
-		return nil, err
+		return none, "", err
 	}
 	var p proposal
 	if err := json.Unmarshal(data, &p); err != nil || hash(string(data))[:8] != id {
-		return nil, fmt.Errorf("proposal %s was changed after it was shown; propose it again", id)
+		return none, "", fmt.Errorf("proposal %s was changed after it was shown; propose it again", id)
 	}
 	if p.Vault != vault {
-		return nil, fmt.Errorf("proposal %s is for the Brain at %s", id, p.Vault)
+		return none, "", fmt.Errorf("proposal %s is for the Brain at %s", id, p.Vault)
+	}
+	if p.Lifecycle != nil {
+		saved, backup, err := applyLifecycle(vault, dir, id, data, p)
+		if err == nil {
+			_ = os.Remove(file)
+		}
+		return saved, backup, err
 	}
 	for i, c := range p.Changes {
 		now, exists, err := readRecord(vault, c.Path)
 		if err != nil {
-			return nil, err
+			return none, "", err
 		}
 		if exists != (c.Was != "") || exists && hash(now) != c.Was {
-			return nil, fmt.Errorf("%s changed since the proposal; read it and propose again", c.Path)
+			return none, "", fmt.Errorf("%s changed since the proposal; read it and propose again", c.Path)
 		}
 		p.Changes[i].before = now
 	}
@@ -215,11 +250,11 @@ func save(vault, id string) ([]change, error) {
 			for _, done := range p.Changes[:i+1] {
 				err = errors.Join(err, undo(vault, done))
 			}
-			return nil, err
+			return none, "", err
 		}
 	}
 	_ = os.Remove(file)
-	return p.Changes, nil
+	return p, "", nil
 }
 
 // writeChange writes one file and reads it back.

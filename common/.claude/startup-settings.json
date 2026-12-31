@@ -12,7 +12,9 @@
       "ScheduleWakeup"
     ],
     "ask": [
-      "Bash(brain save *)"
+      "Bash(brain save *)",
+      "Bash(brain undo *)",
+      "Bash(brain forget *)"
     ]
   },
   "enabledPlugins": {
