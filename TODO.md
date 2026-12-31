@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.13, the personal skills on SkeinOS.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: 10.15, usage and limits through the Core.** 10.14 waits for the Linux machine. The rest of phase 10 follows, then phase 11, phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -558,11 +558,13 @@ On the physical machine:
       writes no code only while the user has the mode on. A real task run from Codex went from plan to review, and
       what it found is corrected in the skill. Each role can have another provider, for a task or as a standing team
       (owner request). Not tried: stopping a worker, and starting Grok or Gemini, which are not installed here
-- [ ] 10.13 The personal skills on SkeinOS, which has only Skein's two, and the shared instructions for Codex, which has
+- [x] 10.13 The personal skills on SkeinOS, which has only Skein's two, and the shared instructions for Codex, which has
       no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Tried on the laptop, which runs the VM's modules
   - [x] Links for the skills, the instructions and the coordinator's worker, with AI on only. `brain` and `sync` are left
         out, because SkeinOS has neither the `brain` command nor the notes vault
-  - [ ] On the laptop: every link leads into the checkout, and Codex lists the skills
+  - [x] On the laptop: every link leads into the checkout, and Codex lists the skills. No agent is signed in there, so a
+        signed-in Codex used a skill through the same set of links on the Mac. Claude finds the skills and the worker
+        through them too
 - [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
       (Product, 6.8)
 - [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
