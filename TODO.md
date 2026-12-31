@@ -3,15 +3,13 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.6, the buttons for its commands on the Agents page and the Mac's card.** The buttons are
-built and wait for a trial on both systems. Codex on the Mac comes from Nix and waits for its check in T3 Code. The
-rest of phase 10 follows, then phase 11,
-phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the
-`skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the switch's button
-pressed once more on a physical machine, and the profile switch tried there. The rest of 9.8 waits for a controller,
-and the open part of 9.2 for a report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the
-last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for
-an update that brings newer Nix versions.
+**Next step: 10.16, the bar's restart after an update.** Then 10.9, with Codex as the second agent. The rest of phase 10
+follows, then phase 11, phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's
+baseline in 9.1 and the `skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs
+the switch's button pressed once more on a physical machine, and the profile switch tried there. The rest of 9.8 waits
+for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last check of 9.11 needs the
+VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono.
+1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -508,21 +506,20 @@ On the physical machine:
   - [x] "Agents" in the Skein icon's menu opens a card with the Core's agents. It runs only while open and needs no new
         permission (Product, 6.7.2; Roadmap, Phase 8)
   - [x] With AI off, or without the Core, the card stays usable and keeps the switch (Product, 6.7 and 6.7.2)
-- [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
+- [x] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
   - [x] The Core says who installed each agent, and starts, chooses, installs, updates and removes one through that
         owner. It never makes a second copy, and "None" is a choice (Product, 6.7 and 7.6)
   - [x] On the Mac and SkeinOS the agents come from Nix, listed in `ai.clients`. `skein-ai` shows a change and asks, and
         updates them without the rest of the system (Product, 6.7.1 and 7.6; Roadmap, Phase 8)
   - [x] The Mac: switched to it, with Claude Code from `nixpkgs-unstable` (Product, 7.6)
-  - [ ] The Mac: Codex from Nix instead of its own installer, with its login kept **(ask)** (Product, 7.6).
-        Done: installed by a switch, found first in the terminal, still logged in, and it answers. Missing: a message to
-        it in T3 Code, then the removal of the old copy
+  - [x] The Mac: Codex from Nix instead of its own installer, with its login kept (Product, 7.6). It works in the
+        terminal and in T3 Code, and the old copy is gone
   - [x] SkeinOS: one agent installed, chosen, started, updated and removed on a physical machine. A "no" changed
         nothing, and its settings stayed after the removal (Product, 6.7)
-  - [ ] Buttons for it on the Agents page and the Mac's card, through the same commands (Product, 6.7 and 6.7.2;
+  - [x] Buttons for it on the Agents page and the Mac's card, through the same commands (Product, 6.7 and 6.7.2;
         Roadmap, Phase 8)
-    - [ ] The Agents page: built in Skein. Missing: tried on a physical machine, each button once **(ask)**
-    - [ ] The Mac's card: built, and it reads the default agent. Missing: each button pressed once
+    - [x] The Agents page: each button tried on a physical machine
+    - [x] The Mac's card: each button tried on the Mac
 - [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
 - [ ] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
   - [x] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
@@ -540,6 +537,8 @@ On the physical machine:
 - [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
       (Product, 6.8)
 - [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
+- [ ] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
+      for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 

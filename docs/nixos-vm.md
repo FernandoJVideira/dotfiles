@@ -315,7 +315,7 @@ are `skein-exec skein-ai on` and `skein-exec skein-ai off`. They build from
 `~/Projects/dotfiles`, show the package changes and ask before switching
 the running system and boot default to the reviewed store path. Declining
 leaves both unchanged. Run `skein-exec skein-ai` to print the installed state.
-A locked session picks up the new shell at the next login.
+A locked session picks up the new shell after you unlock it.
 
 Off removes the managed links and leaves user files, installed clients and
 credentials alone. A personal file at a managed path blocks activation

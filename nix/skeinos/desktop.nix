@@ -198,6 +198,10 @@ in
       '';
       # Most wallpapers are WebP, which Qt reads only with this plugin.
       "systemd/user/skein-bar.service.d/skeinos.conf".text = ''
+        # A switch restarts the bar when this file changes: ${root} ${pkgs.quickshell}
+        [Unit]
+        # Home Manager must not restart the bar itself, because the lock screen is part of it.
+        X-SwitchMethod=keep-old
         [Service]
         Environment=QT_PLUGIN_PATH=${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
       '' + lib.optionalString virtualBox ''

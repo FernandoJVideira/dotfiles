@@ -83,6 +83,9 @@ when the change is applied or already so. Ori is not in Nixpkgs.
 To go back, run `sudo nixos-rebuild switch --rollback --no-flake --no-reexec`, then set `skein.json` back by hand.
 Otherwise the next rebuild brings the choice back.
 
+A switch that brings a new Skein or Quickshell restarts the bar by itself, and on a locked session it waits until you
+unlock. A new Hyprland needs a new login.
+
 ## What NixOS sets from it
 
 On a physical machine:
