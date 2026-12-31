@@ -211,7 +211,8 @@ holds the rules. From Matt Pocock's [skills](https://github.com/mattpocock/skill
 2. `ls -l ~/.claude/skills ~/.agents/skills`: each shared skill should lead into this repo's
    `common/.agents/skills`, as one link per folder (on the Mac, `~/.claude/skills` has real folders
    with a link per file). If one is missing, run `./bootstrap.sh` on Linux, or
-   `sudo darwin-rebuild switch --flake .#mac` on the Mac. A skill of your own with the same name wins:
+   `sudo darwin-rebuild switch --flake .#mac` on the Mac. On SkeinOS a rebuild links them, except
+   `brain` and `sync`, which need the notes vault. A skill of your own with the same name wins:
    the Linux installer leaves it and says so, and a switch stops and names the file.
 3. Check that its `SKILL.md` starts with a `---` block holding `name` and `description`; a skill
    without them isn't listed.
