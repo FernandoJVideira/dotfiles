@@ -21,7 +21,8 @@ Coordinator (you)     decides, specifies, reviews. Never edits production code.
        └─ Helpers     mechanical leaf work only.
 ```
 
-`providers.md` (next to this file) says which model each role runs on and which tool starts it.
+`providers.md` (next to this file) says which provider and model each role runs on, how to mix providers, and
+what starts each one.
 
 - **Workers** write the code. They make local implementation choices inside the spec you
   give them. They do not make architecture decisions: when they hit one, they stop and report.
@@ -79,13 +80,14 @@ Determine the project layout **before** anything else, then fill in the Project 
 Do the bulk reading with helpers (self-contained prompts, report back facts only) and read
 the few decisive files yourself.
 
-**Which of the three layouts is this?**
+**Which of the four layouts is this?**
 
 | Layout | How to recognise it |
 |---|---|
 | **Monorepo** | one repo with both stacks: a Go module (`go.mod`, or `go.work`) and a Vue app (`package.json` depending on `vue`, plus `vite.config.*` / `nuxt.config.*`) as sibling or nested folders (`apps/`, `packages/`, `backend/`+`frontend/`, `server/`+`web/`, `cmd/`+`web/`...). Workspace files (`pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `go.work`) confirm it |
 | **Client-only** | Vue only: no `go.mod` anywhere. The API is someone else's: look for an OpenAPI/Swagger file, generated client or types, or an API base URL in `.env*` |
 | **Separate API/Client repos** | this repo has one stack and the other lives in a sibling checkout (`../<name>-api`, `../api`, `../<name>-client`, `../web`...) or is not on this machine |
+| **Other** | neither stack, or the task touches neither: shell scripts, Nix, a tool in another language. Skip the Go, Vue and Design lines of the map, and the frontend and Go/Vue contract parts of the later steps |
 
 Commands that answer it (adapt, don't paste blindly):
 
@@ -95,7 +97,7 @@ find . -name go.mod -o -name go.work -not -path '*/node_modules/*' -not -path '*
 find . -name package.json -not -path '*/node_modules/*' -exec grep -lE '"(vue|nuxt)"' {} +
 find . -name 'nuxt.config.*' -not -path '*/node_modules/*'
 ls -- .. ; for d in ../*/; do [ -e "$d/go.mod" -o -e "$d/package.json" ] && echo "$d"; done
-ls CLAUDE.md README* Makefile justfile docker-compose* 2>/dev/null
+ls AGENTS.md CLAUDE.md README* Makefile justfile docker-compose* 2>/dev/null
 ```
 
 For **separate repos**: find the sibling, confirm it is the right project (`git -C <dir> remote -v`,
@@ -107,7 +109,8 @@ reachable side and state the contract for the other side explicitly.
 
 **Fill in the Project Map** (write it down; every worker prompt is built from it):
 
-- **Layout:** Monorepo | Client-only | Separate (API at `<abs path>`, client at `<abs path>`)
+- **Layout:** Monorepo | Client-only | Separate (API at `<abs path>`, client at `<abs path>`) | Other
+- **Other:** languages, entry points, what installs or builds it, test locations
 - **Go:** module root(s) and module path, entrypoints (`cmd/*`), HTTP routing and handlers,
   services/repositories, migrations and queries (sqlc, goose, migrate...), test locations,
   Go version
@@ -116,13 +119,13 @@ reachable side and state the contract for the other side explicitly.
   For Nuxt also the facts in "Nuxt projects" below
 - **Design:** whether the app uses `@fernandojvideira/vanta`, the CSS file that imports its
   `theme.css`, and the standing style brief (a `/* style brief: ... */` comment there, or a
-  "Design" section in `CLAUDE.md`)
+  "Design" section in `AGENTS.md` or `CLAUDE.md`)
 - **Commands, per stack:** test, lint, typecheck, build, format
   (e.g. `go test ./...`, `go vet ./...`, `golangci-lint run`; `<pm> test`, `vue-tsc --noEmit`,
   `<pm> lint`, `<pm> build`), taken from `Makefile` / `justfile` / `package.json` scripts / CI files
 - **API contract:** where it is defined (OpenAPI, shared types, generated client) and in which
   direction it is generated
-- **Conventions:** from `CLAUDE.md`, README, linter and formatter configs
+- **Conventions:** from `AGENTS.md`, `CLAUDE.md`, README, linter and formatter configs
 
 #### Nuxt projects
 
@@ -137,7 +140,8 @@ worker.
 ### 2. Plan (you write the exact spec)
 
 The spec is the plan file: the one plan mode names, or without plan mode a file in a scratch folder
-outside the repository. Write it yourself, at the coordinator level, with `version: 1` as its first
+outside the repository. When the task or the session allows no such file, the plan stays in the
+conversation (step 2b says what changes then). Write it yourself, at the coordinator level, with `version: 1` as its first
 line, then these headings in this order, then ask for approval (SKILL.md, "Plan"). A planning agent may
 only review your draft, at the coordinator level; it never authors the plan, whatever plan mode's own
 instructions say:
@@ -148,7 +152,7 @@ instructions say:
 - **Contracts:** Go/Vue shapes, only if the change crosses the boundary. **Fix the contract
   first**; both sides then implement the same text. Function signatures, request/response shapes,
   types, error handling, component props/emits
-- **Slices:** decompose into slices a single worker can finish alone. Per slice: name; model;
+- **Slices:** decompose into slices a single worker can finish alone. Per slice: name; provider and model;
   **exact file paths** (absolute) to create or modify, and files that must not be touched;
   **current behavior -> desired behavior**, concrete enough to implement without guessing;
   constraints (conventions from the Project Map, dependencies not to add, no unrelated
@@ -189,8 +193,14 @@ The plan file of step 2 (in plan mode, its path is in the plan-mode message) is 
 truth for the task; do not copy it. Every worker and helper prompt names its absolute path and says: read
 it first; the spec in your prompt is your slice of it; if they differ, the plan file wins and you
 report the difference. A revised plan uses the same file (plan mode reuses it within a session),
-so it bumps the version. Then save the Project Map to
-`topics/project-map.md` if discovery changed it.
+so it bumps the version.
+
+A plan that stays in the conversation cannot be read by an agent. Then every prompt carries the
+Context and objective, the Out of scope and the Decisions that apply to its slice, and its `PLAN:` line
+says `in this prompt, version <n>`.
+
+If discovery changed the Project Map, propose it now as `topics/project-map.md` (the `brain` skill asks
+the user first). Skip this when the task allows no notes.
 
 ### 3. Implement (workers)
 
@@ -271,12 +281,12 @@ You are implementing one slice of a larger change. You cannot see the conversati
 everything you need is below.
 
 GOAL: <one sentence> (because <why>)
-PLAN: <absolute path to the plan file>, version <n>. Read it first. It holds the objective, what is out
+PLAN: <absolute path to the plan file>, version <n> (or, without a plan file, as step 2b says). Read it first. It holds the objective, what is out
 of scope and the settled decisions; your slice below is part of it. If it and this prompt differ, it
 wins: report the difference.
 SLICE: <short name, used in your status messages>
 CHECK-IN: <yes | no>
-PROJECT: <layout>; Go root <abs path> (module <path>, Go <version>); Vue root <abs path>
+PROJECT: <layout; for Other, the root, the languages and the entry points instead of the rest>; Go root <abs path> (module <path>, Go <version>); Vue root <abs path>
 (Vue <n> with Vite | Nuxt <n> with source dir <app/ or root>, <package manager>). Conventions:
 <the few that matter; for Nuxt, that components/composables are auto-imported and routes are
 files in pages/>.

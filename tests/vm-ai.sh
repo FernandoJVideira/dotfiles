@@ -42,6 +42,16 @@ check "$HOME/.config/quickshell/skein/AgentsModule.qml"
 check "$HOME/.config/quickshell/skein/AgentsPanel.qml"
 check "$HOME/.agents/AGENTS.md"
 check "$HOME/.claude/CLAUDE.md"
+check "$HOME/.codex/AGENTS.md"
+check "$HOME/.claude/agents/worker.md"
+checkout="$HOME/Projects/dotfiles/common/.agents"
+shared=$(find "$checkout/skills" -mindepth 1 -maxdepth 1 -type d ! -name brain ! -name sync -printf '%f\n')
+[[ -n $shared ]] || { echo "No shared skills in $checkout/skills" >&2; exit 1; }
+for dir in .agents .claude; do
+  for skill in $shared; do
+    check "$HOME/$dir/skills/$skill"
+  done
+done
 for dir in .agents .claude .codex .pi/agent .gemini/config; do
   for skill in skein diagnose-crash; do
     check "$HOME/$dir/skills/$skill"
@@ -52,7 +62,16 @@ if [[ $state == on ]]; then
   grep -q 'Wants=skein-crash-watch.service' "$root/config/systemd/user/skein-session.target"
   skein-exec skein-ai is-on
   [[ $binds == 1 ]]
-  [[ "$HOME/.agents/AGENTS.md" -ef "$HOME/Projects/dotfiles/common/.agents/AGENTS.md" ]]
+  [[ "$HOME/.agents/AGENTS.md" -ef "$checkout/AGENTS.md" ]]
+  [[ "$HOME/.codex/AGENTS.md" -ef "$checkout/AGENTS.md" ]]
+  for dir in .agents .claude; do
+    for skill in $shared; do
+      [[ "$HOME/$dir/skills/$skill" -ef "$checkout/skills/$skill" ]]
+    done
+    for skill in brain sync; do
+      [[ ! -e "$HOME/$dir/skills/$skill" && ! -L "$HOME/$dir/skills/$skill" ]]
+    done
+  done
   systemctl --user is-active --quiet skein-crash-watch.service
   [[ $(skein-core agents --json) == '[]' ]]
   [[ $(skein-exec agents/skein-agents-data) == '[]' ]]

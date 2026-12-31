@@ -3,12 +3,12 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.12, a real task run from Codex.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: 10.15, usage and limits through the Core.** 10.14 waits for the Linux machine. The rest of phase 10 follows, then phase 11, phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
-check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for
-a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the Linux machine. The rest of 3.4 waits for
+a Mac without Dank Mono.
 
 ## How to use this list
 
@@ -91,9 +91,9 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, run the checks in `A
 - [x] 1.13 Claude's hooks and settings follow `skein.ai.enable` too
 - [x] 1.14 Stop the Bash linking on the Mac. `macos/install.sh` and `macos/Brewfile` are gone, `common/install.sh`
   is for Linux only, and a switch adds the `Include` to `~/.ssh/config`. What else a new Mac needs is 2.31
-- [ ] 1.15 `upd` updates Homebrew's apps and the Flake, then shows the dry run and leaves the switch to the owner
-  (Roadmap, P1; 08, 3.2). Old comments and docs name Nix. In use; missing: an update that brings newer Nix versions,
-  and the switch to it
+- [x] 1.15 `upd` updates Homebrew's apps and the Flake, then shows the dry run and leaves the switch to the owner
+  (Roadmap, P1; 08, 3.2). Old comments and docs name Nix. In use, and an update with newer Nix versions was
+  switched to
 - [x] 1.16 **(ask)** Turn the AI integration off and on again on the Mac: links and hooks go and come back, nothing of the user's changes (Roadmap, P8)
 
 **Finished when** a switch sets up every dotfile, nothing on the Mac is linked by Bash, and themes, terminal, editor
@@ -295,10 +295,11 @@ A small command run when needed: no server, no background process, no vector dat
 - [x] 5.7 Hand work over between sessions, and resume it (02, 4.6)
 - [x] 5.8 A check for broken links, duplicates, stale pages and secrets (02, 12 and 15)
 - [x] 5.9 Two machines writing at once lose nothing (02, 10)
-- [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
+- [x] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
   `common/.agents/AGENTS.md` changes from "say what you saved" to asking first (02, 7.1).
   The Linux installers build the command, as Nix does on the Mac (02, 12).
-  Built, and checked on the Mac. Still to check: a whole run of the Linux installer, together with 4.5
+  Checked on the Mac, and in containers with the whole Fedora installer (`apps` profile) and the shared installer on
+  Arch. A whole install of each on a real machine is 4.5
 
 **Finished when** 02, section 12 passes on both machines, and work continues normally when the Brain is missing.
 
@@ -553,11 +554,18 @@ On the physical machine:
         the code
   - [x] 12: nothing of an agent or a model runs unless you start it
   - [x] 13: the Agents page and the Mac's card both call `skein-core` and `skein-ai`
-- [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
+- [x] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
       Done: the skill speaks of roles, one file holds the models and tools for each provider, and the coordinator
-      writes no code only while the user has the mode on. Missing: a real task run from Codex
-- [ ] 10.13 The personal skills in the SkeinOS VM, which has only Skein's two, and the shared
-      instructions for Codex, which has no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Needs the VM
+      writes no code only while the user has the mode on. A real task run from Codex went from plan to review, and
+      what it found is corrected in the skill. Each role can have another provider, for a task or as a standing team
+      (owner request). Not tried: stopping a worker, and starting Grok or Gemini, which are not installed here
+- [x] 10.13 The personal skills on SkeinOS, which has only Skein's two, and the shared instructions for Codex, which has
+      no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Tried on the laptop, which runs the VM's modules
+  - [x] Links for the skills, the instructions and the coordinator's worker, with AI on only. `brain` and `sync` are left
+        out, because SkeinOS has neither the `brain` command nor the notes vault
+  - [x] On the laptop: every link leads into the checkout, and Codex lists the skills. No agent is signed in there, so a
+        signed-in Codex used a skill through the same set of links on the Mac. Claude finds the skills and the worker
+        through them too
 - [ ] 10.14 Finish migrating links from `common/.claude/skills` (Product, 6.8)
       The compatibility link is gone and the Mac already uses the new path. Rerun the Linux installer, manually
       repair old links in folders containing personal files, and verify that no broken skill links remain

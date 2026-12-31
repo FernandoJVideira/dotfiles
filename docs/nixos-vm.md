@@ -307,8 +307,12 @@ and a fresh login.
 The `vm` configuration defaults to `skein.ai.enable = false`. The `vm-ai`
 configuration extends it with that option set to true. Both use the same
 desktop and user. The enabled configuration adds the Core, Agents panel,
-usage reader, shortcut, crash watcher, shared instructions and Skein's two
-skills. It installs no agent or model and needs no account.
+usage reader, shortcut, crash watcher, shared instructions (for Codex too),
+Skein's two skills, and the shared skills with the coordinator's worker for
+Claude. `brain` and `sync` are left out: they need the `brain` command and the
+notes vault. The shared files are links into `~/Projects/dotfiles`, so they
+lead nowhere without that clone. It installs no agent or model and needs no
+account.
 
 In Settings → Agents, review the change in Kitty. The equivalent commands
 are `skein-exec skein-ai on` and `skein-exec skein-ai off`. They build from

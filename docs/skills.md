@@ -36,7 +36,18 @@ It works the same way with each provider. In Codex, call a skill as `$coordinato
 text, instead of `/coordinator`. The coordinator (which also plans and reviews) is meant to run
 on the provider's most powerful model at medium effort, workers run on its latest mid-size model and
 helpers on its latest small one. A skill can't change your session's model, so it tells you when to.
-Name other models for a task if you want them; it mixes providers only when you ask.
+
+Any provider can take any role, and one run can mix them: "coordinate this, with Codex workers and a
+Claude reviewer". To keep a mix, put a line in the project's `AGENTS.md`, or in your own for every
+project:
+
+```
+Coordinator team: worker = OpenAI; helper = Grok; review = Claude
+```
+
+A role you leave out stays with the provider you are talking to, and no other provider ever gets your
+code. The coordinator starts the others through T3 Code when it runs there, and otherwise through their
+own programs (`claude`, `codex`, `grok`, `agy`), which must be installed and signed in.
 
 It's also your architecture partner. Describe an idea or a problem ("how should I model
 invites?", "I'm thinking of caching this in Pinia") and it discusses first, without starting
@@ -60,7 +71,7 @@ It's built not to burn tokens: small tasks get one worker and no watcher, report
 15 lines, and every retry loop has a hard limit, after which it asks you.
 
 Give it the outcome you want, not the steps. It works out the project layout first (monorepo,
-client only, or API and client in separate repos), so open the session in the repo, or in the
+client only, API and client in separate repos, or something else, such as shell or Nix), so open the session in the repo, or in the
 parent folder when the API and the client are separate checkouts. Before spawning anyone it may
 ask a question or two; those are the decisions that change the result, so answer them rather
 than "you choose".
@@ -200,7 +211,8 @@ holds the rules. From Matt Pocock's [skills](https://github.com/mattpocock/skill
 2. `ls -l ~/.claude/skills ~/.agents/skills`: each shared skill should lead into this repo's
    `common/.agents/skills`, as one link per folder (on the Mac, `~/.claude/skills` has real folders
    with a link per file). If one is missing, run `./bootstrap.sh` on Linux, or
-   `sudo darwin-rebuild switch --flake .#mac` on the Mac. A skill of your own with the same name wins:
+   `sudo darwin-rebuild switch --flake .#mac` on the Mac. On SkeinOS a rebuild links them, except
+   `brain` and `sync`, which need the notes vault. A skill of your own with the same name wins:
    the Linux installer leaves it and says so, and a switch stops and names the file.
 3. Check that its `SKILL.md` starts with a `---` block holding `name` and `description`; a skill
    without them isn't listed.
