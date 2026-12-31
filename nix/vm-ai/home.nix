@@ -26,12 +26,23 @@ let
   }) [ "skein" "diagnose-crash" ]) [
     ".agents/skills" ".claude/skills" ".codex/skills" ".pi/agent/skills" ".gemini/config/skills"
   ];
+  # brain and sync need the `brain` command and the notes vault, which SkeinOS does not have.
+  sharedSkills = removeAttrs (lib.filterAttrs (_: type: type == "directory")
+    (builtins.readDir ../../common/.agents/skills)) [ "brain" "sync" ];
+  # One link per folder: Codex skips a linked SKILL.md.
+  sharedLinks = lib.concatMap (dir: map (name: {
+    name = "${dir}/${name}";
+    value.source = link "common/.agents/skills/${name}";
+  }) (builtins.attrNames sharedSkills)) [ ".agents/skills" ".claude/skills" ];
 in
 {
   home.file = lib.mkIf ai ({
     ".agents/AGENTS.md".source = link "common/.agents/AGENTS.md";
+    # Codex reads only its own AGENTS.md.
+    ".codex/AGENTS.md".source = link "common/.agents/AGENTS.md";
     ".claude/CLAUDE.md".source = link "common/.claude/CLAUDE.md";
-  } // builtins.listToAttrs skillLinks);
+    ".claude/agents/worker.md".source = link "common/.claude/agents/worker.md";
+  } // builtins.listToAttrs (skillLinks ++ sharedLinks));
 
   # Capture the previous setting before Home Manager replaces the runtime.
   home.activation.skeinBeforeAI = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''

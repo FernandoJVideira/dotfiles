@@ -2,9 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# The skills SkeinOS should link, as a Nix list: every folder but the two that need the Brain.
+shared=
+for dir in common/.agents/skills/*/; do
+  case $(basename "$dir") in brain | sync) ;; *) shared+="\"$(basename "$dir")\" " ;; esac
+done
+
 nix eval --json .#nixosConfigurations --apply '
   systems:
   let
+    shared = [ '"$shared"' ];
     check = output: profile: development: gaming: ai:
       let
         name = output + (if ai then "-ai" else "");
@@ -23,6 +30,8 @@ nix eval --json .#nixosConfigurations --apply '
             "pi" "agy" "claude-code" "codex" "copilot" "crush" "cursor-agent" "grok" "muse" "omp" "opencode" "pi"
           ]; } ];
         }).config;
+        files = cfg.home-manager.users.dev.home.file;
+        inSkills = skills: builtins.concatMap (s: [ (".agents/skills/" + s) (".claude/skills/" + s) ]) skills;
         allHome = map (p: p.pname or "") all.home-manager.users.dev.home.packages;
         # local model runtimes: package names, which their modules also use as unit names
         runtimes = [ "ollama" "llama-cpp" "lmstudio" "vllm" "local-ai" "koboldcpp" ];
@@ -43,6 +52,12 @@ nix eval --json .#nixosConfigurations --apply '
       assert cfg.skein.development.enable == development;
       assert cfg.skein.gaming.enable == gaming;
       assert cfg.skein.ai.enable == ai;
+      assert !ai || builtins.all (f: builtins.hasAttr f files) ([
+        ".agents/AGENTS.md" ".codex/AGENTS.md" ".claude/CLAUDE.md" ".claude/agents/worker.md"
+      ] ++ inSkills ([ "skein" "coordinator" "teacher" "ponytail" ] ++ shared));
+      assert !ai || !(builtins.any (f: builtins.hasAttr f files) (inSkills [ "brain" "sync" ]));
+      assert ai || builtins.all (f: builtins.match "[.](agents|claude|codex|pi|gemini)/.*" f == null)
+        (builtins.attrNames files);
       assert cfg.skein.virtualBox && cfg.programs.hyprland.enable;
       assert cfg.networking.networkmanager.enable && !(cfg.systemd.services ? dhcpcd);
       assert cfg.hardware.bluetooth.enable && cfg.services.pipewire.enable;
@@ -108,7 +123,7 @@ nix eval --json .#nixosConfigurations --apply '
     (check "vm-hybrid" "hybrid" true true ai)
   ]) [ false true ]
 '
-echo "ok    every profile, AI on and off: no agent by default, every agent when asked, and no local model runtime"
+echo "ok    every profile, AI on and off: no agent by default, every agent when asked, skills and instructions only with AI, and no local model runtime"
 
 # Only unfree agents may be allowed, and every one of them; Herdr and T3 Code are the Mac's.
 allowed=$(nix eval --json --file nix/agents.nix unfree)
