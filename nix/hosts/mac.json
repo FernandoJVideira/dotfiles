@@ -1,1 +1,6 @@
-{ "profile": "hybrid", "ai": { "enable": true } }
+{
+  "profile": "hybrid",
+  "ai": {
+    "enable": true
+  }
+}
