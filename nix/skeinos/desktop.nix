@@ -160,7 +160,7 @@ in
     bluetui
     jq socat procps
   ] ++ lib.optionals ai [
-    (import ../skein-core.nix { inherit pkgs skein; })
+    (pkgs.callPackage "${skein}/core/package.nix" { })
   ] ++ lib.optional (ai || config.skein.development.enable) pkgs.python3;
   systemd.packages = with pkgs; [ hypridle hyprsunset ];
   home-manager.users.dev = { lib, ... }: {

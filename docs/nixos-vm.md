@@ -227,7 +227,7 @@ profile=/nix/var/nix/profiles/system
 test "$before" = "$(readlink -f "$profile")" && git --version
 trial=$(mktemp -d)
 git ls-files -z flake.nix flake.lock nix/hosts/vm.nix nix/home-common.nix nix/links.nix nix/skeinos \
-  nix/ai-option.nix nix/skein-core.nix nix/vm-ai \
+  nix/ai-option.nix nix/agents.nix nix/vm-ai \
   common/.zshenv common/.config/{zsh,tmux,nvim,fastfetch} |
   tar --null -T - -cf - | tar -xf - -C "$trial"
 sed 's/\[ pkgs.git \]/[ ]/' nix/skeinos/base.nix > "$trial/nix/skeinos/base.nix"
