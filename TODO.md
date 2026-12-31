@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.10, local models stay optional.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: 10.11, the exercises of the AI phase.** The rest of phase 10 follows, then phase 11, phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -536,7 +536,10 @@ On the physical machine:
   - [x] Codex: its version, notes with a task, a task without a conversation, and its tokens (01, 7.3, 7.4 and 14)
   - [x] Tried with the real Codex, without a conversation
   - [x] A conversation started on the Mac gets the notes
-- [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
+- [x] 10.10 Local models stay optional; nothing is downloaded or started unasked (Product, 4 and 7.6; Roadmap, Phase 8)
+  - [x] A test for both systems: no program for local models in any profile, AI on or off, and no service of one
+  - [x] A look at both machines: none is installed or running
+  - [x] The docs say that a runtime is yours to install, and how
 - [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
 - [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
       Done: the skill speaks of roles, one file holds the models and tools for each provider, and the coordinator
@@ -661,3 +664,4 @@ Differences the owner approved.
 | The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins after the laptop, before the owner's Linux machine has run SkeinOS. That machine is installed from the ISO (9.6) | The owner wants the ISO for it. Until then only the laptop has proven the hardware paths |
 | The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits follow in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
 | Logins are stored in the Keychain or Secret Service (Product, 6.7.2) | Each agent keeps its own login where it does by default: Claude Code in the Keychain on the Mac, otherwise in a file only the user can read | Skein must not own credentials (01, 4.2), and 01, 15 allows such a file. Changing where Codex keeps it would sign the owner out |
+| Report whether the hardware can run local models, where possible (Product, 7.6) | Not built | Nothing in Skein would use the answer yet |

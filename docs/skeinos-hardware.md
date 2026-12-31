@@ -80,6 +80,9 @@ skein-exec skein-ai update          # all agents from Nix together; nothing else
 They work like the switches above, except that `update` writes `flake.lock` instead of `skein.json`. They exit 0 only
 when the change is applied or already so. Ori is not in Nixpkgs.
 
+Local models are up to you. Skein installs no program for them, such as Ollama or LM Studio, downloads no model and starts no
+model server, whether AI is on or off. To use one, add it to your own configuration.
+
 To go back, run `sudo nixos-rebuild switch --rollback --no-flake --no-reexec`, then set `skein.json` back by hand.
 Otherwise the next rebuild brings the choice back.
 

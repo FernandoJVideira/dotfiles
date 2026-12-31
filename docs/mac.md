@@ -175,6 +175,10 @@ Ori is not in Nixpkgs. Herdr and T3 Code are apps in `mac.json` too, but these c
 `update` moves only `nixpkgs-unstable`, so every agent from Nix, `mole-cleaner` and `proton-pass-cli` move
 together. It leaves a changed `flake.lock` for you to commit.
 
+Local models are up to you. Skein installs no program for them, such as Ollama or LM Studio, downloads no model and starts no
+model server, whether AI is on or off. To use one, install it yourself. If it comes from Homebrew, add it to
+`nix/homebrew.nix` too: a switch refuses to run while Homebrew has something that is not listed there.
+
 ## Updating
 
 ```bash
