@@ -3,12 +3,11 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.5, the Mac's own place for agents uses the same Core.** The new skill links of 10.2 and 10.3 still
-need a run of the installer on Linux. 10.12 still needs a real task run from Codex. 13.12 still needs the review window
-seen on a physical machine, and the profile switch tried there. The rest of 9.8 waits for a controller.
-The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from a physical AMD machine. The last check of
-9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac
-without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 10.5, the Mac's own place for agents uses the same Core.** 10.12 still needs a real task run from
+Codex. 13.12 still needs the switch's button pressed once more on a physical machine, and the profile switch tried
+there. The rest of 9.8 waits for a controller. The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from
+a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux
+machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -490,14 +489,14 @@ On the physical machine:
   the kit. `apple-design`, `brand-guide` and `design-taste-frontend` are gone; what `vanta` needed from the
   first is in its `references/gestures.md`. The list is in [docs/skills.md](docs/skills.md#where-the-skills-come-from).
   The Linux machine holds no skills that are in no repository
-- [ ] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
+- [x] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
       (Product, 6.8). They are in `common/.agents/skills`, and `common/.claude/skills` links there for the links made
-      before. Missing: a bootstrap on Linux
-- [ ] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins (Product, 6.8)
-  - [ ] Claude Code and `~/.agents/skills` on both systems. Tested on throwaway homes and by a switch on the Mac.
-        Missing: a run on Linux
-  - [ ] Codex: `~/.codex/AGENTS.md` links to the shared instructions. Checked on the Mac, with what Codex loads.
-        Missing: a run on Linux, with a check of what Codex loads there
+      before. Checked with the shared installer on Fedora and Arch in containers
+- [x] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins (Product, 6.8)
+  - [x] Claude Code and `~/.agents/skills` on both systems. Checked by a switch on the Mac, and with the shared
+        installer on Fedora and Arch in containers
+  - [x] Codex: `~/.codex/AGENTS.md` links to the shared instructions. Checked on the Mac and in the same containers,
+        with what Codex loads
 - [x] 10.4 The Agents page on Linux uses the Core
   - [x] The page takes the list of agents, and whether each is installed, from the Core (Product, 6.7 and 6.7.2;
         Roadmap, Phase 8)
@@ -567,7 +566,7 @@ On the physical machine:
   - [x] Turn AI on and off from Settings on a physical machine, and check that a normal rebuild keeps the choice
         (Product, 6.7.1)
   - [ ] Keep the review window open while the switch restarts the bar, so its result can be read (Product, 6.7.1).
-        The window now starts outside the bar. Missing: a look on the machine
+        A window started that way survives a restart of the bar on the machine. Missing: the same with the button itself
   - [ ] Change the profile on a physical machine **(ask)** **(Linux)** (Product, 10.5)
 
 **Finished when** Product, 15 "Universal ISO and installer" is true and someone can answer the questions in 09, 10 with yes.
