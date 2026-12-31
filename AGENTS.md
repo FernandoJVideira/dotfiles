@@ -53,6 +53,7 @@ tests/brain-sync.sh         # two machines writing notes at once, on throwaway v
 tests/mac-profiles.sh       # every profile, AI on and off (takes a minute or two)
 tests/skeinos-measure-frames.sh  # frame-time numbers from made-up MangoHud logs
 tests/skeinos-modules.sh    # what each profile of the VM holds, AI on and off
+tests/skeinos-bar-restart.sh  # when a switch restarts the bar, with stand-ins
 tests/skeinos-hardware.sh   # microcode and drivers from AMD, Intel and VM hardware reports
 ./bootstrap.sh --dry-run    # what a switch would change
 ```
