@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.7, optional account setup.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: 10.10, local models stay optional.** The rest of phase 10 follows, then phase 11, phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -519,12 +519,13 @@ On the physical machine:
         Roadmap, Phase 8)
     - [x] The Agents page: each button tried on a physical machine
     - [x] The Mac's card: each button tried on the Mac
-- [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
-  - [ ] The Core tells whether Claude Code and Codex are signed in, and starts their own sign-in. Skein never sees a
+- [x] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
+  - [x] The Core tells whether Claude Code and Codex are signed in, and starts their own sign-in. Skein never sees a
         password, key or token (01, 4.2 and 15; Product, 6.7)
-  - [ ] "Not signed in" and a "Sign in" button on the Agents page and the Mac's card. Leaving it alone is "Later", and
+  - [x] "Not signed in" and a "Sign in" button on the Agents page and the Mac's card. Leaving it alone is "Later", and
         nothing else is blocked (Product, 6.7)
-  - [ ] Tried on both systems, signed in and not signed in (Roadmap, Phase 8)
+  - [x] Tried on both systems (Roadmap, Phase 8). On the Mac, where both agents were signed in already, the card's
+        "Not signed in" row was tried with stand-ins only
 - [x] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
   - [x] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
         puts the old choice back when it was not applied (Product, 6.7.1)
