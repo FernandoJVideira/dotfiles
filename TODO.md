@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: phase 11, delegation between agents, from 11.1.** Then phase 12 with its results
+**Next step: phase 11, from 11.6, then the open parts of 11.7.** Then phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -588,16 +588,27 @@ On the physical machine:
 
 ## Phase 11: delegation between agents (01, 8 and 9; 03, 8 and 9)
 
-- [ ] 11.1 D1: one agent hands a noisy side job to another and gets a short answer back (01, 8.2)
-  - [ ] The contracts for delegation, events and sessions, as far as D1 uses them (01, 7.1)
-  - [ ] A child never gets more permissions than its parent (01, 15)
-- [ ] 11.2 Compare D1 with the baseline from 6.7, counting everything it used. Run the other ways again too: one run of
-  each says little, and the script changed after the first round
-- [ ] 11.3 Decide on D2, several agents with a coordinator: build it only if the numbers say it helps **(ask)** (01, 8.3)
-- [ ] 11.4 If so: D2, budgets, and the coordinator reduced to what the Core does not do (03, 8)
-- [ ] 11.5 Agents without subagents fall back to D0 and say so (00, 8, scenario 8)
+- [x] 11.1 D1: one agent hands a noisy side job to another and gets a short answer back (01, 8.2)
+  - [x] The contracts for delegation, events and sessions, as far as D1 uses them (01, 7.1). Only a task mode and a
+    capability were added; the rest is in "Changes from the spec"
+  - [x] A child never gets more permissions than its parent (01, 15)
+- [x] 11.2 Compare D1 with the baseline from 6.7, counting everything it used. Run the other ways again too: one run of
+  each says little, and the script changed after the first round. Two of the three planned rounds were replaced by runs
+  that ask for the helper, with the owner's yes. The numbers are in Skein's `tests/usage/README.md`
+- [x] 11.3 Decide on D2, several agents with a coordinator: build it only if the numbers say it helps **(ask)** (01, 8.3).
+  Decided: not built. `--assist` stays as an opt-in
+- 11.4 Not built, see 11.3: D2, budgets, and the coordinator reduced to what the Core does not do (03, 8)
+- [x] 11.5 Agents without subagents fall back to D0 and say so (00, 8, scenario 8). Tested with stand-ins for Codex and
+  an older Claude, and with the real Claude in `no-helper`
 - [ ] 11.6 The cleanup of phase 0 as a command: inspect, ask per project, back up, apply, verify, undo (01, 22; 05)
 - [ ] 11.7 Run the remaining scenarios: 6 to 8, 11, 13, and the part of 12 about child permissions (00, 8)
+  - [x] 6, a noisy investigation, when the task asks for the helper
+  - [x] 8, an agent without subagents
+  - [x] 12, the part about child permissions
+  - 7, parallel investigation: belongs to D2, not built, see 11.3
+  - [ ] 11, the Nix-managed switch
+  - [ ] 13, usage of every agent. D1 covers the workers: the Core's usage counts the helper's tokens, checked against the
+    transcripts in one run. There is no planner. Retries are not checked
 
 **Finished when** 00, section 9 is true, or its D2 parts are recorded below as an approved change.
 
@@ -690,10 +701,11 @@ Differences the owner approved.
 | Deleting a project's memory is a supported operation (02, 15.2) | Done by hand, with the owner's approval, not by the `brain` command | Rare, and the most dangerous thing the command could do |
 | A decision can cover several projects (02, 4.4) | Every decision belongs to one project. A choice that several share is a page of `knowledge/`, with a date and no status | One less kind of record |
 | The audit also finds contradictions, facts the code already tells, repeated documentation, records without a source and stale local paths (02, 15) | `brain check` leaves them out. An agent looks for them when asked to review the notes | They need a reader, and local paths differ on each machine |
-| Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6. Delegation, events and sessions come with D1, as do the task modes for it, and handoffs are the Brain's | Nothing uses the others yet, and 00, 7 asks for no speculative fields |
-| An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code and Codex are checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
+| Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6, and D1 adds only a task mode and a capability. Delegation, events and sessions are not built, and handoffs are the Brain's | Claude Code's own subagents do the hand-over, and nothing would read these records. 00, 7 asks for no speculative fields |
+| An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Phase 11 adds a helper that only reads. Claude Code and Codex are checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
 | The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins with one physical machine tried, the laptop, which has Intel and NVIDIA. AMD stays untried | It is the only Linux machine here |
 | The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits followed in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
 | Logins are stored in the Keychain or Secret Service (Product, 6.7.2) | Each agent keeps its own login where it does by default: Claude Code in the Keychain on the Mac, otherwise in a file only the user can read | Skein must not own credentials (01, 4.2), and 01, 15 allows such a file. Changing where Codex keeps it would sign the owner out |
 | Report whether the hardware can run local models, where possible (Product, 7.6) | Not built | Nothing in Skein would use the answer yet |
+| D2: several agents with a coordinator (01, 8.3; 00, phase 5; 03, 8) | Not built. The coordinator skill stays the user's opt-in | A helper cost as much or more and took twice as long, with equal results. Parallel work was not measured |
