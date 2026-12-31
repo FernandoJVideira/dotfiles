@@ -2,6 +2,11 @@
   "profile": "hybrid",
   "ai": {
     "enable": true,
-    "clients": ["claude-code", "herdr", "t3-code"]
+    "clients": [
+      "claude-code",
+      "herdr",
+      "t3-code",
+      "codex"
+    ]
   }
 }

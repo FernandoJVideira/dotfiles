@@ -133,7 +133,10 @@ when one of your files is in the way.
 ### The AI integration
 
 The Skein icon's menu in the bar has **Agents**. It opens a card that shows whether AI is on and, when it is, the
-installed agents and their versions. Its button opens Kitty and runs one of these, which you can also type:
+installed agents and their versions. Each agent has buttons: **Default** chooses the default agent, or none when you
+press it again; **Start**, **Update** and **Remove** open Kitty and run `skein-core`. **Start** uses `~/Developer`
+when it exists, otherwise your home folder. An agent that is not installed has **Install**. The button at the top opens
+Kitty and runs one of these, which you can also type:
 
 ```bash
 skein-ai on
@@ -146,6 +149,12 @@ before anything is switched. The preview includes every other change in the chec
 fails or you close the window, the file gets its old choice again. When a switch stops halfway and the new system is
 already the newest one, the file keeps the new choice; run `./bootstrap.sh` to finish the switch or go back. When
 `skein-ai` itself is killed, the new choice stays in the file and the card says that it is not applied yet.
+
+Hammerspoon keeps the card's old code until it restarts. After an update that changes the card, run:
+
+```bash
+killall Hammerspoon; sleep 1; open -g -a Hammerspoon
+```
 
 ### Agents
 
