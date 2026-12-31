@@ -74,7 +74,7 @@ if [[ $state == on ]]; then
   done
   systemctl --user is-active --quiet skein-crash-watch.service
   [[ $(skein-core agents --json) == '[]' ]]
-  [[ $(skein-exec agents/skein-agents-data) == '[]' ]]
+  [[ $(skein-exec skein-agent-core usage --json) == '[]' ]]
   [[ -z $(skein-exec skein-default-agent) ]]
 else
   [[ $binds == 0 ]]

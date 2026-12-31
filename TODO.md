@@ -7,8 +7,8 @@ How to keep this list: `AGENTS.md`.
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
-check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the Linux machine. The rest of 3.4 waits for
-a Mac without Dank Mono.
+check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop, the only Linux machine here. The rest of 3.4
+waits for a Mac without Dank Mono.
 
 ## How to use this list
 
@@ -23,7 +23,7 @@ a Mac without Dank Mono.
 
 `[x]` done and checked · `[ ]` open · **(ask)** changes a running system, disk, boot or other people's view of the
 project, or deletes something: explain the effect and the way back, then wait for approval · **(Linux)** needs the
-Linux machine
+laptop, the only Linux machine here
 
 **Spec names.** The files are in `skein-agent-architecture-pack/`. **Roadmap** is
 `NIX_LEARNING_AND_MIGRATION_ROADMAP.md`, **Product** is `SKEIN_CROSS_PLATFORM_PRODUCT_SPEC.md`, and a number is the
@@ -65,7 +65,7 @@ documents each number them differently.
 - [x] 0.1 Audit the repositories and the agent setup, changing nothing (00, 4)
 - [x] 0.2 Reset the Brain: current notes, stable project names, one brief per project (06, 10)
 - [x] 0.3 The coordinator is optional, and notes are only written deliberately (03, 7)
-- [ ] 0.4 Do the same audit for the agent setup on the Linux machine, then decide per project **(ask)** **(Linux)** (05, 2 and 7)
+- [ ] 0.4 Do the same audit for the agent setup on the laptop, then decide per project **(ask)** **(Linux)** (05, 2 and 7)
 - [x] 0.5 Check the reset in a fresh session: what loads at the start, and that going back works (06, 10, Phase 6)
 
 ## Phase 1: the Mac's dotfiles in Home Manager (Roadmap, P3)
@@ -570,13 +570,20 @@ On the physical machine:
       The compatibility link is gone. On the Mac and the laptop every skill opens and none leads to the old place, and
       Claude Code and Codex on the Mac find them. The Linux installer repairs old links, except in a folder with files of
       your own. That is checked by its test only, because no machine runs that installer now
-- [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
+- [ ] 10.15 Usage and limits come through the Core (Product, 6.7 and 7.6)
+  - [x] `skein-core usage` reads the agents' own files. What it cannot read is unknown, not zero. On the Mac its numbers equal
+        the old script's for Claude Code and Codex, and the limits those of Codex itself (Product, 6.7)
+  - [x] The panel, the Agents page and the control centre use it, and ask at most once a minute (Product, 6.7)
+  - [ ] Tried on the laptop. No agent is signed in there, so it shows the empty state. OpenCode with real use is not tried
 - [x] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
       for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
 - [x] 10.17 A switch does not fail on a full boot partition (owner request; found in 10.11)
   - [x] The boot menu keeps the newest 10 generations, and a machine can set another number
   - [x] After a switch that failed, the AI and profile switches also look at the saved choice, so choosing the old value again works
   - [x] Tried on the laptop, whose boot partition was full
+
+- [ ] 10.18 `./bootstrap.sh` on SkeinOS stops before it changes anything and names the right command (owner request). Today
+      it starts the Arch installer there
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 
@@ -625,8 +632,8 @@ On the physical machine:
 - [ ] 13.8 Tests in a virtual machine: UEFI, encryption, four profiles, AI off and on, no network
 - [ ] 13.9 Tests on real machines **(ask)** **(Linux)**: live session, installed system, graphics
 - [ ] 13.10 Recovery and rollback on an installed system
-- [ ] 9.6 Install it from the ISO on the physical Linux machine, on a separate disk or partition **(ask)** **(Linux)**.
-      The current Linux must still start (Roadmap, 8). Check the graphics in the live session first, if 13.2 allows it
+- [ ] 9.6 Install it from the ISO on the laptop, on a separate disk or partition **(ask)** **(Linux)**.
+      Its present SkeinOS must still start (Roadmap, 8). Check the graphics in the live session first, if 13.2 allows it
 - [ ] 13.11 Install size and image size measured; no unused drivers installed
 - [ ] 13.12 Switch the profile and AI from Skein on a physical machine, with a review before it is applied
       (Product, 6.7.1 and 10.5). Moved forward at the owner's request
@@ -687,7 +694,7 @@ Differences the owner approved.
 | Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6. Delegation, events and sessions come with D1, as do the task modes for it, and handoffs are the Brain's | Nothing uses the others yet, and 00, 7 asks for no speculative fields |
 | An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code and Codex are checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
-| The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins after the laptop, before the owner's Linux machine has run SkeinOS. That machine is installed from the ISO (9.6) | The owner wants the ISO for it. Until then only the laptop has proven the hardware paths |
+| The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins with one physical machine tried, the laptop, which has Intel and NVIDIA. AMD stays untried | It is the only Linux machine here |
 | The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits follow in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
 | Logins are stored in the Keychain or Secret Service (Product, 6.7.2) | Each agent keeps its own login where it does by default: Claude Code in the Keychain on the Mac, otherwise in a file only the user can read | Skein must not own credentials (01, 4.2), and 01, 15 allows such a file. Changing where Codex keeps it would sign the owner out |
 | Report whether the hardware can run local models, where possible (Product, 7.6) | Not built | Nothing in Skein would use the answer yet |
