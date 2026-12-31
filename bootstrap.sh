@@ -140,6 +140,21 @@ if [[ "$(uname -s)" == Darwin ]]; then
   exit
 fi
 
+# SkeinOS is built by NixOS itself, so there is nothing here to run: stop before anything is asked or changed.
+os_id=""
+if [[ "$(uname -s)" == Linux ]]; then
+  os_id=$(awk -F= '/^ID=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release 2>/dev/null) || true
+fi
+if [[ $os_id == nixos ]]; then
+  cat >&2 <<'EOF'
+bootstrap.sh does not set up SkeinOS: NixOS does, from /etc/nixos. Nothing was changed.
+  Update:           sudo nix flake update dotfiles --flake /etc/nixos && sudo nixos-rebuild switch
+  AI or profile:    Skein's Settings, or skein-exec skein-ai on|off and skein-exec skein-profile <name>
+  A new machine:    docs/skeinos-hardware.md
+EOF
+  exit 1
+fi
+
 if (( $# > 0 )); then
   echo "Options are only for the Mac; on Linux run ./bootstrap.sh alone." >&2
   exit 2
@@ -154,7 +169,6 @@ prompt_for_secrets
 
 case "$(uname -s)" in
   Linux)
-    os_id=$(awk -F= '/^ID=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release 2>/dev/null)
     os_id_like=$(awk -F= '/^ID_LIKE=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release 2>/dev/null)
     # Nobara calls itself Fedora-like, but brings its own desktop, repositories and updater
     if [[ "$os_id" == "nobara" ]]; then

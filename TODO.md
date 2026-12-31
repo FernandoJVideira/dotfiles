@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.15, usage and limits through the Core.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: phase 11, delegation between agents, from 11.1.** Then phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -570,11 +570,11 @@ On the physical machine:
       The compatibility link is gone. On the Mac and the laptop every skill opens and none leads to the old place, and
       Claude Code and Codex on the Mac find them. The Linux installer repairs old links, except in a folder with files of
       your own. That is checked by its test only, because no machine runs that installer now
-- [ ] 10.15 Usage and limits come through the Core (Product, 6.7 and 7.6)
+- [x] 10.15 Usage and limits come through the Core (Product, 6.7 and 7.6)
   - [x] `skein-core usage` reads the agents' own files. What it cannot read is unknown, not zero. On the Mac its numbers equal
         the old script's for Claude Code and Codex, and the limits those of Codex itself (Product, 6.7)
   - [x] The panel, the Agents page and the control centre use it, and ask at most once a minute (Product, 6.7)
-  - [ ] Tried on the laptop. No agent is signed in there, so it shows the empty state. OpenCode with real use is not tried
+  - [x] Tried on the laptop with a sample Codex log, because no agent is signed in there. OpenCode with real use is not tried
 - [x] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
       for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
 - [x] 10.17 A switch does not fail on a full boot partition (owner request; found in 10.11)
@@ -582,8 +582,7 @@ On the physical machine:
   - [x] After a switch that failed, the AI and profile switches also look at the saved choice, so choosing the old value again works
   - [x] Tried on the laptop, whose boot partition was full
 
-- [ ] 10.18 `./bootstrap.sh` on SkeinOS stops before it changes anything and names the right command (owner request). Today
-      it starts the Arch installer there
+- [x] 10.18 `./bootstrap.sh` on SkeinOS stops before it changes anything and names the right command (owner request)
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 
@@ -695,6 +694,6 @@ Differences the owner approved.
 | An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code and Codex are checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
 | The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins with one physical machine tried, the laptop, which has Intel and NVIDIA. AMD stays untried | It is the only Linux machine here |
-| The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits follow in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
+| The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits followed in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
 | Logins are stored in the Keychain or Secret Service (Product, 6.7.2) | Each agent keeps its own login where it does by default: Claude Code in the Keychain on the Mac, otherwise in a file only the user can read | Skein must not own credentials (01, 4.2), and 01, 15 allows such a file. Changing where Codex keeps it would sign the owner out |
 | Report whether the hardware can run local models, where possible (Product, 7.6) | Not built | Nothing in Skein would use the answer yet |
