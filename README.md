@@ -37,7 +37,7 @@ Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/fedor
 ./bootstrap.sh
 ```
 
-On the Mac it checks, previews, and asks before it changes anything (see macOS below). On Linux it checks `/etc/os-release`: Fedora (or anything `ID_LIKE=fedora`) goes to `linux/fedora/install.sh`, Nobara is refused, and everything else goes to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
+On the Mac it checks, previews, and asks before it changes anything (see macOS below). On Linux it checks `/etc/os-release`: Fedora (or anything `ID_LIKE=fedora`) goes to `linux/fedora/install.sh`, Nobara is refused, SkeinOS is sent to its own commands (see [SkeinOS on a machine](docs/skeinos-hardware.md)) with nothing changed, and everything else goes to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
 
 ## macOS
 
