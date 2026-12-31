@@ -47,6 +47,7 @@ nix eval --json .#nixosConfigurations --apply '
       assert cfg.networking.networkmanager.enable && !(cfg.systemd.services ? dhcpcd);
       assert cfg.hardware.bluetooth.enable && cfg.services.pipewire.enable;
       assert cfg.services.greetd.enable && cfg.services.gvfs.enable;
+      assert cfg.boot.loader.systemd-boot.configurationLimit == 10;
       assert builtins.all (name: builtins.elem name names) [
         "skein" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
         "wl-clipboard" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux"
