@@ -68,12 +68,13 @@ choice, without updating its lock file. The attribute must be named after the ho
 ask. A yes writes `skein.json` and switches. Other pending edits in the folder are built too.
 
 Coding agents are managed with `skein-core install|update|remove <agent>`, and `skein-core default` chooses one. Here
-`skein-core` calls `skein-ai`, which does the work. With AI off there is no `skein-core`, so use `skein-ai` directly:
+`skein-core` calls `skein-ai`, which does the work. With AI off there is no `skein-core`, so use `skein-ai` through
+`skein-exec`:
 
 ```sh
-skein-ai install codex   # also: claude opencode agy copilot crush cursor-agent grok muse omp pi
-skein-ai remove codex    # its logins, settings and data stay
-skein-ai update          # all agents from Nix together; nothing else in flake.lock moves
+skein-exec skein-ai install codex   # also: claude opencode agy copilot crush cursor-agent grok muse omp pi
+skein-exec skein-ai remove codex    # its logins, settings and data stay
+skein-exec skein-ai update          # all agents from Nix together; nothing else in flake.lock moves
 ```
 
 They work like the switches above, except that `update` writes `flake.lock` instead of `skein.json`. They exit 0 only
