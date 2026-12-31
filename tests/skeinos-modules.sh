@@ -24,7 +24,12 @@ nix eval --json .#nixosConfigurations --apply '
           ]; } ];
         }).config;
         allHome = map (p: p.pname or "") all.home-manager.users.dev.home.packages;
+        # local model runtimes: package names, which their modules also use as unit names
+        runtimes = [ "ollama" "llama-cpp" "lmstudio" "vllm" "local-ai" "koboldcpp" ];
+        units = c: builtins.attrNames c.systemd.services ++ builtins.attrNames c.systemd.user.services
+          ++ builtins.attrNames c.home-manager.users.dev.systemd.user.services;
       in
+      assert builtins.all (name: !(builtins.elem name (names ++ home ++ allHome ++ units cfg ++ units all))) runtimes;
       assert cfg.environment.etc."skein/clients".text == "";
       assert builtins.all (name: !(builtins.elem name (names ++ home))) agentPackages;
       assert builtins.all (name: builtins.elem name allHome) agentPackages;
@@ -102,7 +107,7 @@ nix eval --json .#nixosConfigurations --apply '
     (check "vm-hybrid" "hybrid" true true ai)
   ]) [ false true ]
 '
-echo "ok    every profile, AI on and off: no agent by default, and every agent when asked"
+echo "ok    every profile, AI on and off: no agent by default, every agent when asked, and no local model runtime"
 
 # Only unfree agents may be allowed, and every one of them; Herdr and T3 Code are the Mac's.
 allowed=$(nix eval --json --file nix/agents.nix unfree)

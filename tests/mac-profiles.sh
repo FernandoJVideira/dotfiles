@@ -5,7 +5,8 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 failed=0
 
-# names PROFILE AI CLIENTS: every package, app and linked file of that choice, one per line
+# names PROFILE AI CLIENTS: every package, formula, app, linked file and launchd job (as launchd:NAME)
+# of that choice, one per line
 names() {
   nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply "
     mac: let
@@ -16,8 +17,11 @@ names() {
     in
     # drvPath makes Nix evaluate the whole system, not only these lists
     builtins.seq c.system.build.toplevel.drvPath (builtins.concatStringsSep \"\n\" (
-      map (p: p.pname or p.name) user.home.packages ++ map (x: x.name) c.homebrew.casks
-      ++ builtins.attrNames user.home.file))" 2>/dev/null
+      map (p: p.pname or p.name) (user.home.packages ++ c.environment.systemPackages)
+      ++ map (x: x.name) (c.homebrew.brews ++ c.homebrew.casks)
+      ++ builtins.attrNames user.home.file
+      ++ map (n: \"launchd:\" + n) (builtins.concatMap builtins.attrNames
+        [ c.launchd.daemons c.launchd.agents c.launchd.user.agents user.launchd.agents ])))" 2>/dev/null
 }
 
 # check LABEL LIST has|lacks NAME...
@@ -33,19 +37,23 @@ check() {
   echo "ok    $label $want $*"
 }
 
+# local model runtimes, as Nix packages, formulas, casks and launchd jobs: never there by default
+runtimes=(ollama ollama-app llama-cpp llama.cpp lmstudio lm-studio vllm local-ai localai koboldcpp
+  launchd:ollama launchd:llama-cpp launchd:local-ai)
+
 for ai in false true; do
   list="$(names minimal $ai "")"
   check "minimal, AI $ai" "$list" has kitty neovim peachlifeab/tap/hyprspace spicetify-cli
-  check "minimal, AI $ai" "$list" lacks go orbstack steam claude-code herdr t3-code gopls
+  check "minimal, AI $ai" "$list" lacks go orbstack steam claude-code herdr t3-code gopls "${runtimes[@]}"
   list="$(names work-development $ai "")"
   check "work-development, AI $ai" "$list" has kitty go orbstack
-  check "work-development, AI $ai" "$list" lacks steam claude-code herdr t3-code
+  check "work-development, AI $ai" "$list" lacks steam claude-code herdr t3-code "${runtimes[@]}"
   list="$(names gaming $ai "")"
   check "gaming, AI $ai" "$list" has kitty steam
-  check "gaming, AI $ai" "$list" lacks go orbstack claude-code herdr t3-code gopls
+  check "gaming, AI $ai" "$list" lacks go orbstack claude-code herdr t3-code gopls "${runtimes[@]}"
   list="$(names hybrid $ai "")"
   check "hybrid, AI $ai" "$list" has kitty go orbstack steam
-  check "hybrid, AI $ai" "$list" lacks claude-code herdr t3-code
+  check "hybrid, AI $ai" "$list" lacks claude-code herdr t3-code "${runtimes[@]}"
 done
 for ai in false true; do
   check "the AI switch and its card, AI $ai" "$(names minimal $ai "")" has .local/bin/skein-ai \
@@ -64,7 +72,9 @@ check "agent apps stay with AI off" "$(names minimal false '"claude-code" "herdr
 every='"agy" "claude-code" "codex" "copilot" "crush" "cursor-agent" "grok" "muse" "omp" "opencode" "pi" "herdr" "t3-code"'
 packages=(antigravity-cli claude-code codex github-copilot-cli crush cursor-cli grok-build muse-code omp opencode pi-coding-agent herdr t3-code)
 for ai in false true; do
-  check "every agent app, AI $ai" "$(names minimal $ai "$every")" has "${packages[@]}"
+  list="$(names minimal $ai "$every")"
+  check "every agent app, AI $ai" "$list" has "${packages[@]}"
+  check "every agent app, AI $ai" "$list" lacks "${runtimes[@]}"
 done
 [[ -z "$(names minimal false '"nonsense"')" ]] && echo "ok    an unknown agent app is refused" || { echo "FAIL  an unknown agent app evaluates"; failed=1; }
 
