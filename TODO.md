@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.16, the bar's restart after an update.** Then 10.9, with Codex as the second agent. The rest of phase 10
+**Next step: 10.9, with Codex as the second agent.** Then the last check of 10.8, and 10.7. The rest of phase 10
 follows, then phase 11, phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's
 baseline in 9.1 and the `skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs
 the switch's button pressed once more on a physical machine, and the profile switch tried there. The rest of 9.8 waits
@@ -527,6 +527,9 @@ On the physical machine:
   - [x] The Mac: tried from the card, off and on, with your own files and the agent apps still there (Product, 6.7.1)
   - [ ] SkeinOS: the button on a physical machine keeps its window open until the switch has finished (13.12)
 - [ ] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
+  - [x] Codex: its version, notes with a task, a task without a conversation, and its tokens (01, 7.3, 7.4 and 14)
+  - [x] Tried with the real Codex, without a conversation
+  - [ ] A conversation started on the Mac gets the notes
 - [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
 - [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
 - [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
@@ -537,7 +540,7 @@ On the physical machine:
 - [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
       (Product, 6.8)
 - [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
-- [ ] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
+- [x] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
       for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
@@ -644,7 +647,7 @@ Differences the owner approved.
 | A decision can cover several projects (02, 4.4) | Every decision belongs to one project. A choice that several share is a page of `knowledge/`, with a date and no status | One less kind of record |
 | The audit also finds contradictions, facts the code already tells, repeated documentation, records without a source and stale local paths (02, 15) | `brain check` leaves them out. An agent looks for them when asked to review the notes | They need a reader, and local paths differ on each machine |
 | Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6. Delegation, events and sessions come with D1, as do the task modes for it, and handoffs are the Brain's | Nothing uses the others yet, and 00, 7 asks for no speculative fields |
-| An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code is checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
+| An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code and Codex are checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
 | The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins after the laptop, before the owner's Linux machine has run SkeinOS. That machine is installed from the ISO (9.6) | The owner wants the ISO for it. Until then only the laptop has proven the hardware paths |
 | The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits follow in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
