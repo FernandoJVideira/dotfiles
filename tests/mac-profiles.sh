@@ -47,6 +47,10 @@ for ai in false true; do
   check "hybrid, AI $ai" "$list" has kitty go orbstack steam
   check "hybrid, AI $ai" "$list" lacks claude-code herdr t3-code
 done
+for ai in false true; do
+  check "the AI switch and its card, AI $ai" "$(names minimal $ai "")" has .local/bin/skein-ai \
+    .hammerspoon/agents_card.lua .hammerspoon/agents_card.html
+done
 agent_files=(.agents/AGENTS.md .codex/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .claude/skills/teacher/SKILL.md .claude/skills/brain/SKILL.md .agents/skills/brain)
 list="$(names hybrid false "")"
 check "hybrid, AI off" "$list" lacks brain skein-core gopls "${agent_files[@]}"

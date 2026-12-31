@@ -224,6 +224,7 @@ local function apply(name)
 end
 
 local view
+local shown -- which card the window holds
 local previous_app
 local ready = false
 
@@ -241,6 +242,64 @@ function M.hide()
     previous_app:activate()
     previous_app = nil
   end
+end
+
+-- true when card `name` was open and is now closed
+function M.close_if(name)
+  if view and shown == name then
+    M.hide()
+    return true
+  end
+  return false
+end
+
+-- The window of both cards, in the upper part of the screen. There is only one: a card that is open makes
+-- way, and the app to go back to stays the one from before the first. The page talks to `callback`
+-- through window.webkit.messageHandlers.picker.
+function M.open(name, html, w, h, callback)
+  if view then
+    ready = false
+    view:delete()
+  end
+  previous_app = previous_app or hs.application.frontmostApplication()
+  shown = name
+
+  local frame = hs.screen.mainScreen():frame()
+  local rect = { x = frame.x + (frame.w - w) / 2, y = frame.y + frame.h * 0.14, w = w, h = h }
+  local content = hs.webview.usercontent.new("picker"):setCallback(callback)
+  local this = hs.webview.new(rect, {}, content)
+  view = this
+  this:windowStyle({ "borderless" })
+    :allowTextEntry(true)
+    :transparent(true)
+    :shadow(false)
+    :level(hs.drawing.windowLevels.modalPanel)
+    :behavior(hs.drawing.windowBehaviors.moveToActiveSpace)
+    :windowCallback(function(action, _, state)
+      -- clicking elsewhere closes it; the first moments are ignored while it takes focus
+      if action == "focusChange" and state == false and ready and view == this then
+        hs.timer.doAfter(0, M.hide)
+      end
+    end)
+    :html(html)
+    :show()
+  hs.focus()
+  hs.timer.doAfter(0.05, function()
+    if view == this then
+      this:bringToFront(true)
+      local win = this:hswindow()
+      if win then
+        win:focus()
+      end
+      this:evaluateJavaScript("window.focusSearch && window.focusSearch()")
+    end
+  end)
+  hs.timer.doAfter(0.6, function()
+    if view == this then
+      ready = true
+    end
+  end)
+  return this
 end
 
 -- the page talks to us through window.webkit.messageHandlers.picker
@@ -261,8 +320,7 @@ local function on_message(message)
 end
 
 function M.show()
-  if view then
-    M.hide()
+  if M.close_if("theme") then
     return
   end
   local html = M.render()
@@ -272,42 +330,8 @@ function M.show()
   end
 
   -- the glass is 700 wide: the search pill (86 high), a 16 gap and the results (up to 538); the window
-  -- leaves 56px around it for the shadows (see the page). It sits in the upper part of the screen.
-  local w, h = 812, 752
-  local frame = hs.screen.mainScreen():frame()
-  local rect = { x = frame.x + (frame.w - w) / 2, y = frame.y + frame.h * 0.14, w = w, h = h }
-
-  previous_app = hs.application.frontmostApplication()
-  local content = hs.webview.usercontent.new("picker"):setCallback(on_message)
-  view = hs.webview.new(rect, {}, content)
-  view:windowStyle({ "borderless" })
-    :allowTextEntry(true)
-    :transparent(true)
-    :shadow(false)
-    :level(hs.drawing.windowLevels.modalPanel)
-    :behavior(hs.drawing.windowBehaviors.moveToActiveSpace)
-    :windowCallback(function(action, _, state)
-      -- clicking elsewhere closes it; the first moments are ignored while it takes focus
-      if action == "focusChange" and state == false and ready then
-        hs.timer.doAfter(0, M.hide)
-      end
-    end)
-    :html(html)
-    :show()
-  hs.focus()
-  hs.timer.doAfter(0.05, function()
-    if view then
-      view:bringToFront(true)
-      local win = view:hswindow()
-      if win then
-        win:focus()
-      end
-      view:evaluateJavaScript("window.focusSearch && window.focusSearch()")
-    end
-  end)
-  hs.timer.doAfter(0.6, function()
-    ready = true
-  end)
+  -- leaves 56px around it for the shadows (see the page).
+  M.open("theme", html, 812, 752, on_message)
 end
 
 return M

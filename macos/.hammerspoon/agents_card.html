@@ -1,0 +1,152 @@
+<!doctype html>
+<html class="/*MODE*/dark">
+<head>
+<meta charset="utf-8">
+<style>
+:root {
+  /*VARS*/
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+
+html, body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font: 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  color: rgb(var(--fg));
+}
+
+/* One piece of the theme picker's glass, less see-through because it holds more text. The window is
+   bigger by 56px on every side, which holds the shadow. */
+.card {
+  position: absolute;
+  top: 56px;
+  left: 56px;
+  right: 56px;
+  padding: 26px 28px;
+  border-radius: 32px;
+  background:
+    radial-gradient(120% 90% at 6% -20%, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(170deg, rgba(var(--bg), 0.96), rgba(var(--bg), 0.92));
+  border: 1px solid rgba(255, 255, 255, var(--rim));
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.36),
+    0 2px 8px rgba(0, 0, 0, 0.22),
+    inset 0 1.5px 1px rgba(255, 255, 255, var(--rim-top));
+}
+
+header { display: flex; align-items: center; gap: 10px; }
+h1 { flex: 1; font-size: 22px; font-weight: 600; }
+
+button {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--fg), 0.45);
+  background: rgba(var(--accent), 0.22);
+  color: inherit;
+  font: 600 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+button:hover { background: rgba(var(--accent), 0.38); }
+button:focus { outline: 3px solid rgb(var(--accent)); outline-offset: 2px; }
+
+p { margin-top: 14px; line-height: 1.45; }
+.note { font-size: 13px; opacity: 0.8; }
+.warn { font-weight: 600; }
+
+ul { list-style: none; margin-top: 16px; max-height: 230px; overflow-y: auto; }
+li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(var(--fg), 0.16);
+}
+li span:last-child { opacity: 0.8; }
+</style>
+</head>
+<body>
+<main class="card" id="card"></main>
+
+<script>
+const data = /*DATA*/ null;
+
+const card = document.getElementById("card");
+
+function post(action) {
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.picker) {
+    window.webkit.messageHandlers.picker.postMessage({ action });
+  }
+}
+
+function add(parent, tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  parent.appendChild(element);
+  return element;
+}
+
+function show() {
+  const status = data.status;
+  const running = status ? status.running : undefined;
+  const known = running === "on" || running === "off";
+
+  const header = add(card, "header");
+  add(header, "h1", known ? "AI " + running : "Agents");
+  // without a known state both are offered; skein-ai asks before it changes anything
+  if (!data.loading || status) {
+    for (const want of ["on", "off"]) {
+      if (known && want === running) continue;
+      add(header, "button", "Turn " + want + "…").addEventListener("click", () => post(want));
+    }
+  }
+
+  if (!status) {
+    add(card, "p", data.loading ? "Reading…" : "Whether AI is on could not be read (skein-ai status).");
+  } else {
+    if (!known) add(card, "p", "The running system does not say whether AI is on. The next switch records it.");
+    if (known && status.chosen !== running) add(card, "p", "Chosen: " + status.chosen + ". Not applied yet.", "warn");
+    if (status.unfinished) add(card, "p", "A switch is unfinished. Run ./bootstrap.sh to finish it or go back.", "warn");
+  }
+
+  if (running === "on") agents();
+
+  add(card, "p", "Turning AI on or off adds or removes the shared instructions, skills, hooks and the brain and skein-core commands. Agent apps, your files and logins stay.", "note");
+}
+
+function agents() {
+  if (data.loading) { add(card, "p", "Reading the agents…"); return; }
+  if (!data.agents) { add(card, "p", "The list of agents could not be read (skein-core)."); return; }
+  const all = Array.isArray(data.agents) ? data.agents : [];
+  const list = add(card, "ul");
+  const missing = [];
+  for (const agent of all) {
+    if (agent.installed === "no") { missing.push(agent.name); continue; }
+    const row = add(list, "li");
+    add(row, "span", agent.name);
+    add(row, "span", agent.installed !== "yes" ? "installation not known"
+      : typeof agent.version === "string" ? agent.version : "version not known");
+  }
+  if (missing.length) add(card, "p", "Not installed: " + missing.join(", "), "note");
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") { post("close"); event.preventDefault(); return; }
+  const buttons = [...card.querySelectorAll("button")];
+  if (buttons.length === 0) return;
+  const at = buttons.indexOf(document.activeElement);
+  // Tab and the arrows move between the buttons; a web view does not always tab to a button by itself
+  const step = event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey) ? 1
+    : event.key === "ArrowLeft" || event.key === "Tab" ? -1 : 0;
+  if (step) { buttons[(at + step + buttons.length) % buttons.length].focus(); event.preventDefault(); return; }
+  if (event.key === "Enter" && at >= 0) { buttons[at].click(); event.preventDefault(); }
+});
+
+window.focusSearch = () => { const button = card.querySelector("button"); if (button) button.focus(); };
+
+show();
+window.focusSearch();
+</script>
+</body>
+</html>

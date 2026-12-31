@@ -52,7 +52,8 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 
 | File | What it declares |
 |---|---|
-| `nix/hosts/mac.nix` | The Mac's choices: the profile, the AI integration, the agent apps, and whether Nix replaces an existing Homebrew. A new Mac uses them too, without asking |
+| `nix/hosts/mac.json` | The Mac's profile and AI integration, which `skein-ai` writes. A new Mac uses them too, without asking |
+| `nix/hosts/mac.nix` | The Mac's other choices: the agent apps, and whether Nix replaces an existing Homebrew |
 | `nix/options.nix` | The possible choices and their defaults |
 | `nix/mac.nix` | The system: Nix itself, the user, the shell, the Gitea server's key |
 | `nix/macos-settings.nix` | macOS's own settings, and the Dock's apps |
@@ -66,6 +67,8 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 SkeinOS runs in the test VM and on a physical laptop with Intel graphics and an NVIDIA card. AMD is untested on hardware, and there is no installer or ISO yet. Skein's AI and profile switches also work on a machine whose configuration has a [`skein.json`](docs/skeinos-hardware.md#a-physical-host).
 
 There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, for Codex too, Claude Code's instructions and hooks, and the skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. It also installs two commands: `brain`, for the notes, and [`skein-core`](https://github.com/FernandoJVideira/skein/tree/master/core), built from the Skein repository, which starts Claude Code with the notes that match a task. Plain `claude` works as before.
+
+On the Mac, the Skein icon's menu has **Agents**. It opens a card (`hammerspoon://agents`) that shows whether AI is on and, when it is, the agents that `skein-core` finds. Its button runs `skein-ai on` or `skein-ai off` in Kitty. The command writes `nix/hosts/mac.json` and runs `./bootstrap.sh`, which shows the changes and asks before it switches; when the new choice does not reach the system, the file gets its old choice again. `skein-ai status` prints the running and the chosen state as JSON.
 
 ### Switching themes
 

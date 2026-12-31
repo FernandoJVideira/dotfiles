@@ -54,7 +54,8 @@ It asks before each of these steps:
 3. **Lix (Nix).** The version is pinned and both downloads are checked against a hash. The installer shows its own plan
    and asks again.
 4. **The switch**, after a preview of everything it changes. The profile and the AI choices are in the preview; to change
-   them, answer no, edit `nix/hosts/mac.nix` and run `./bootstrap.sh`.
+   them, answer no, edit `nix/hosts/mac.json` (profile, AI integration) or `nix/hosts/mac.nix` (agent apps) and run
+   `./bootstrap.sh`.
 5. **What Nix does not set up**, such as the login to Proton Pass, the first theme and Affinity Photo 2.
 
 During the switch, Homebrew downloads all the apps before it installs the first one. It can show nothing new for many
@@ -101,7 +102,8 @@ Some things only you can do. The script lists the ones that apply at the end:
 | a command-line tool or a language | `nix/home.nix` | switch |
 | a Homebrew app | `nix/homebrew.nix` | switch |
 | a macOS setting or the Dock's apps | `nix/macos-settings.nix` | switch |
-| the profile, the AI integration, the agent apps | `nix/hosts/mac.nix` | switch |
+| the profile, the AI integration | `nix/hosts/mac.json` | switch |
+| the agent apps | `nix/hosts/mac.nix` | switch |
 
 To switch, run `./bootstrap.sh`, read the preview and answer yes. `./bootstrap.sh --dry-run` shows the same preview
 without the question.
@@ -127,6 +129,23 @@ Good to know:
 
 `sudo darwin-rebuild switch --flake .#mac` also switches. It skips the preview, the question and the backup, and stops
 when one of your files is in the way.
+
+### The AI integration
+
+The Skein icon's menu in the bar has **Agents**. It opens a card that shows whether AI is on and, when it is, the
+installed agents and their versions. Its button opens Kitty and runs one of these, which you can also type:
+
+```bash
+skein-ai on
+skein-ai off
+skein-ai status   # the running choice, the chosen one and whether a switch is unfinished, as JSON
+```
+
+`skein-ai` writes the choice to `nix/hosts/mac.json` and runs `./bootstrap.sh`, so you see the preview and are asked
+before anything is switched. The preview includes every other change in the checkout. When you answer no, the build
+fails or you close the window, the file gets its old choice again. When a switch stops halfway and the new system is
+already the newest one, the file keeps the new choice; run `./bootstrap.sh` to finish the switch or go back. When
+`skein-ai` itself is killed, the new choice stays in the file and the card says that it is not applied yet.
 
 ## Updating
 
