@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.12, a real task run from Codex.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: 10.13, the personal skills in the SkeinOS VM.** The rest of phase 10 follows, then phase 11, phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -553,9 +553,11 @@ On the physical machine:
         the code
   - [x] 12: nothing of an agent or a model runs unless you start it
   - [x] 13: the Agents page and the Mac's card both call `skein-core` and `skein-ai`
-- [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
+- [x] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
       Done: the skill speaks of roles, one file holds the models and tools for each provider, and the coordinator
-      writes no code only while the user has the mode on. Missing: a real task run from Codex
+      writes no code only while the user has the mode on. A real task run from Codex went from plan to review, and
+      what it found is corrected in the skill. Each role can have another provider, for a task or as a standing team
+      (owner request). Not tried: stopping a worker, and starting Grok or Gemini, which are not installed here
 - [ ] 10.13 The personal skills in the SkeinOS VM, which has only Skein's two, and the shared
       instructions for Codex, which has no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Needs the VM
 - [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
