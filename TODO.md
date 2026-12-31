@@ -636,10 +636,10 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
 - [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5)
 - [ ] 12.6 Write the design system down
 - [ ] 12.7 Compare both systems as a whole (Product, 6.6)
-- [ ] 12.8 The update check on SkeinOS saves its count. A missing list of updates makes it write invalid JSON and stop;
-      Nix, Cargo and Flatpak are also reported as errors there (Product, 6.2). Changed in Skein: a missing list is empty,
-      a missing tool is unavailable, the check compares the flake's GitHub inputs, and the button shows only when it has
-      something to say. Open until this repository takes that Skein and it is tried on the laptop **(Linux)**
+- [x] 12.8 The update check on SkeinOS saves its count. A missing list of updates made it write invalid JSON and stop;
+      Nix, Cargo and Flatpak were also reported as errors there (Product, 6.2). Now a missing list is empty, a missing
+      tool is unavailable, and the check asks GitHub for the newest revision of the flake's inputs. The button shows only
+      when it has something to say. Tried on the laptop
 - [ ] 12.9 A right click on the bar's control centre opens Settings on the Menu Bar page. It runs `qs` through
       `skein-exec`, which only starts Skein's own scripts (Product, 6.2). Changed in Skein to run `qs` directly. Open
       until tried on the laptop **(Linux)**
