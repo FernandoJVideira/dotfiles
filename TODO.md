@@ -3,13 +3,13 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.9, with Codex as the second agent.** Then the last check of 10.8, and 10.7. The rest of phase 10
+**Next step: the last check of 10.8**, Settings coming back after the AI switch. Then 10.7. The rest of phase 10
 follows, then phase 11, phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's
 baseline in 9.1 and the `skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs
-the switch's button pressed once more on a physical machine, and the profile switch tried there. The rest of 9.8 waits
-for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last check of 9.11 needs the
-VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono.
-1.15 waits for an update that brings newer Nix versions.
+the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
+report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need
+the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix
+versions.
 
 ## How to use this list
 
@@ -525,11 +525,12 @@ On the physical machine:
   - [x] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
         puts the old choice back when it was not applied (Product, 6.7.1)
   - [x] The Mac: tried from the card, off and on, with your own files and the agent apps still there (Product, 6.7.1)
-  - [ ] SkeinOS: the button on a physical machine keeps its window open until the switch has finished (13.12)
-- [ ] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
+  - [x] SkeinOS: the button on a physical machine keeps its window open until the switch has finished (13.12)
+  - [ ] SkeinOS: Settings comes back on the Agents page when that window is closed. Missing: tried on the machine
+- [x] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
   - [x] Codex: its version, notes with a task, a task without a conversation, and its tokens (01, 7.3, 7.4 and 14)
   - [x] Tried with the real Codex, without a conversation
-  - [ ] A conversation started on the Mac gets the notes
+  - [x] A conversation started on the Mac gets the notes
 - [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
 - [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
 - [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
@@ -569,6 +570,10 @@ On the physical machine:
 - [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5)
 - [ ] 12.6 Write the design system down
 - [ ] 12.7 Compare both systems as a whole (Product, 6.6)
+- [ ] 12.8 The update check on SkeinOS saves its count. A missing list of updates makes it write invalid JSON and stop;
+      Nix, Cargo and Flatpak are also reported as errors there (Product, 6.2)
+- [ ] 12.9 A right click on the bar's control centre opens Settings on the Menu Bar page. It runs `qs` through
+      `skein-exec`, which only starts Skein's own scripts (Product, 6.2)
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 
@@ -595,8 +600,7 @@ On the physical machine:
         a yes. Checked with stand-ins (Product, 6.7.1 and 10.5)
   - [x] Turn AI on and off from Settings on a physical machine, and check that a normal rebuild keeps the choice
         (Product, 6.7.1)
-  - [ ] Keep the review window open while the switch restarts the bar, so its result can be read (Product, 6.7.1).
-        A window started that way survives a restart of the bar on the machine. Missing: the same with the button itself
+  - [x] Keep the review window open while the switch restarts the bar, so its result can be read (Product, 6.7.1)
   - [ ] Change the profile on a physical machine **(ask)** **(Linux)** (Product, 10.5)
 
 **Finished when** Product, 15 "Universal ISO and installer" is true and someone can answer the questions in 09, 10 with yes.

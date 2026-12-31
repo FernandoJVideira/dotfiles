@@ -51,7 +51,7 @@ for ai in false true; do
   check "the AI switch and its card, AI $ai" "$(names minimal $ai "")" has .local/bin/skein-ai \
     .hammerspoon/agents_card.lua .hammerspoon/agents_card.html
 done
-agent_files=(.agents/AGENTS.md .codex/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .claude/skills/teacher/SKILL.md .claude/skills/brain/SKILL.md .agents/skills/brain)
+agent_files=(.agents/AGENTS.md .codex/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .codex/hooks/brain-start.sh .claude/skills/teacher/SKILL.md .claude/skills/brain/SKILL.md .agents/skills/brain)
 list="$(names hybrid false "")"
 check "hybrid, AI off" "$list" lacks brain skein-core gopls "${agent_files[@]}"
 check "hybrid, AI off" "$list" has .zshenv .config/zed/keymap.json .local/bin/zed-settings-save

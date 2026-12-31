@@ -65,6 +65,10 @@ in
         { ".claude/CLAUDE.md".source = link "common/.claude/CLAUDE.md"; }
         (linkFolder "common" ".claude/agents")
         (linkFolder "common" ".claude/hooks")
+        # Codex can run the same Brain hooks from its own folder. Its hooks.json is the user's.
+        (lib.mapAttrs' (file: value: lib.nameValuePair (".codex" + lib.removePrefix ".claude" file) value) (
+          linkFolder "common" ".claude/hooks"
+        ))
         # The shared skills, per file for Claude: its folders hold real files after earlier switches, so a folder
         # link would collide. evals/ holds a skill's test cases, which only this repository uses.
         (lib.mapAttrs' (file: value: lib.nameValuePair (".claude" + lib.removePrefix ".agents" file) value) (
