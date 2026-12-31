@@ -189,7 +189,7 @@ To take it out, delete the `PreToolUse` entry ending in `rtk hook claude` from `
 
 ## Files
 
-`common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` and `tests/brain-sync.sh` test them). `lib/brain.sh` builds the command on Linux. `lib/claude.sh` creates the vault, merges the
+`common/.claude/hooks/brain-{lib,start,end,sync,prompt,memory,update}.sh` the hooks (`tests/brain-hooks.sh` and `tests/brain-sync.sh` test them). On the Mac, Nix also links them into `~/.codex/hooks`, where Codex runs them if its own `hooks.json` names them. `lib/brain.sh` builds the command on Linux. `lib/claude.sh` creates the vault, merges the
 hooks, the skill overrides and the startup settings into `~/.claude/settings.json` (leaving Herdr's hook alone; on the Mac, `claude_integration off` takes them out again, tested by `tests/claude-settings.sh`) and holds
 `install_rtk`. `common/.agents/skills/coordinator/` the skill: `SKILL.md` (discuss, memory, the gate),
 `references/implement.md` (workflow, caps, prompts), `providers.md` (roles, models and tools per provider), `oversight.md`, `nuxt.md`,
