@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Turns the Skein AI integration on or off: writes the choice to nix/hosts/mac.json and lets bootstrap.sh
+# show the changes, ask and switch. The file keeps the new choice only when the system profile has it.
+#   skein-ai on|off|status
+set -euo pipefail
+
+root="$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd)"
+runningSystem=/run/current-system
+appliedSystem=/nix/var/nix/profiles/system # the newest system of the profile
+state=$HOME/.local/state/dotfiles
+choice=$root/nix/hosts/mac.json
+
+# "on", "off", or "unknown" for a system from before it wrote its selection.
+ai_of() {
+  local ai=""
+  [[ ! -r $1/etc/skein/selection ]] || read -r _ ai <"$1/etc/skein/selection" || true
+  case $ai in on | off) echo "$ai" ;; *) echo unknown ;; esac
+}
+chosen_now() { jq -r '.ai.enable | if . == true then "on" elif . == false then "off" else error("ai.enable is not true or false") end' "$choice"; }
+unfinished() { [[ -s $state/switch-started || ! $runningSystem -ef $appliedSystem ]]; }
+says() {
+  case $(ai_of "$runningSystem") in
+    unknown) echo "The running system does not say whether AI is on." ;;
+    *) echo "The running system has AI $(ai_of "$runningSystem")." ;;
+  esac
+}
+
+case ${1:-} in
+  status)
+    chosen=$(chosen_now)
+    half=false
+    ! unfinished || half=true
+    printf '{"running":"%s","chosen":"%s","unfinished":%s}\n' "$(ai_of "$runningSystem")" "$chosen" "$half"
+    exit
+    ;;
+  on | off) want=$1 ;;
+  *) echo "Usage: skein-ai on|off|status" >&2; exit 2 ;;
+esac
+
+mkdir -p "$state"
+exec 8>>"$state/ai-lock"
+lockf -s -t 0 8 || { echo "Another skein-ai is running, or the lock in $state cannot be taken. Nothing was changed." >&2; exit 1; }
+
+chosen=$(chosen_now)
+if [[ $(ai_of "$runningSystem") == "$want" && $(ai_of "$appliedSystem") == "$want" && $chosen == "$want" ]] && ! unfinished; then
+  echo "AI is already $want. Nothing to do."
+  exit 0
+fi
+
+if [[ $want == on ]]; then
+  echo "Turning AI on adds the shared agent instructions and skills, Claude Code's hooks and settings, and the brain and skein-core commands."
+else
+  echo "Turning AI off removes the shared agent instructions and skills, Claude Code's hooks and settings, and the brain and skein-core commands."
+  echo "Agent apps, your own files, your logins and your notes stay."
+fi
+echo "bootstrap.sh now builds $root as it is, other local changes included, shows what changes and asks before it switches."
+
+old=$state/mac.json.before
+cp "$choice" "$old"
+
+# Runs however this ends, also after Ctrl-C or a closed window: there a message can fail, so the file comes first.
+finish() {
+  local status=$?
+  trap - EXIT
+  trap '' INT TERM HUP
+  set +e
+  rm -f "$choice.new"
+  if [[ $(ai_of "$appliedSystem") == "$want" ]]; then
+    rm -f "$old"
+    if unfinished; then
+      echo "The switch is unfinished: the newest system has AI $want. $(says) Run $root/bootstrap.sh to finish it or go back."
+    else
+      echo "Applied: AI is $want."
+    fi
+  elif cp "$old" "$choice"; then
+    rm -f "$old"
+    echo "Not applied: $choice has its old choice again. $(says)"
+    [[ ! -s $state/switch-started ]] || echo "A switch is unfinished. Run $root/bootstrap.sh to finish it or go back."
+  else
+    echo "Not applied, and $choice could not be restored. Restore it by hand: cp '$old' '$choice'" >&2
+  fi
+  exit "$status"
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+cp "$choice" "$choice.new" # keeps the file's permissions
+jq --argjson ai "$([[ $want == on ]] && echo true || echo false)" '.ai.enable = $ai' "$old" >"$choice.new"
+mv "$choice.new" "$choice"
+# Without the lock's descriptor: a program that the switch leaves behind must not keep the lock.
+"$root/bootstrap.sh" 8>&-

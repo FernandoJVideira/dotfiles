@@ -40,6 +40,10 @@
     "flakes"
   ];
 
+  # What this system really is, for `skein-ai`; SkeinOS writes the same file.
+  environment.etc."skein/selection".text =
+    "${config.skein.profile} ${if config.skein.ai.enable then "on" else "off"}\n";
+
   # From the store and not from the checkout, because it runs as root.
   system.activationScripts.postActivation.text = lib.mkAfter ''
     /bin/bash -c 'source "$1" && shift && services_remove_old "$@"' services ${../lib/services.sh} \
