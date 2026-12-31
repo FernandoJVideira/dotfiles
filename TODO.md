@@ -602,8 +602,9 @@ On the physical machine:
   an older Claude, and with the real Claude in `no-helper`
 - [x] 11.6 The cleanup of phase 0 as a command: inspect, ask per project, back up, apply, verify, undo (01, 22; 05).
   Tested the whole way with the real Claude on made-up projects in a throwaway home: archive, delete memory, delete
-  history, undo, forget. The report was compared by hand with this Mac's own data. Not tried on SkeinOS, and the first
-  cleanup of a real project is the owner's
+  history, undo, forget. The report was compared by hand with this Mac's own data. On SkeinOS it was tried the same
+  way, with a stand-in for `claude purge`, because Claude was not installed there. The first cleanup of a real project is
+  the owner's
 - [ ] 11.7 Run the remaining scenarios: 6 to 8, 11, 13, and the part of 12 about child permissions (00, 8)
   - [x] 6, a noisy investigation, when the task asks for the helper
   - [x] 8, an agent without subagents
