@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.5, the Mac's own place for agents uses the same Core.** 10.12 still needs a real task run from
+**Next step: 10.6, install, start, choose, update and remove agents.** 10.12 still needs a real task run from
 Codex. 13.12 still needs the switch's button pressed once more on a physical machine, and the profile switch tried
 there. The rest of 9.8 waits for a controller. The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from
 a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux
@@ -501,16 +501,17 @@ On the physical machine:
   - [x] The page takes the list of agents, and whether each is installed, from the Core (Product, 6.7 and 6.7.2;
         Roadmap, Phase 8)
   - [x] With AI off, or with no agent installed, the page stays usable (Product, 6.7 and 6.7.2; Roadmap, Phase 8)
-- [ ] 10.5 The Mac's own place for it, chosen in 3.5, uses the same Core
-  - [ ] "Agents" in the Skein icon's menu opens a card with the Core's agents. It runs only while open and needs no new
+- [x] 10.5 The Mac's own place for it, chosen in 3.5, uses the same Core
+  - [x] "Agents" in the Skein icon's menu opens a card with the Core's agents. It runs only while open and needs no new
         permission (Product, 6.7.2; Roadmap, Phase 8)
-  - [ ] With AI off, or without the Core, the card stays usable and keeps the switch (Product, 6.7 and 6.7.2)
+  - [x] With AI off, or without the Core, the card stays usable and keeps the switch (Product, 6.7 and 6.7.2)
 - [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
 - [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
 - [ ] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
-  - [ ] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
+  - [x] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
         puts the old choice back when it was not applied (Product, 6.7.1)
-  - [ ] The Mac: tried from the card, off and on, with your own files and the agent apps still there (Product, 6.7.1)
+  - [x] The Mac: tried from the card, off and on, with your own files and the agent apps still there (Product, 6.7.1)
+  - [ ] SkeinOS: the button on a physical machine keeps its window open until the switch has finished (13.12)
 - [ ] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
 - [ ] 10.10 Local models stay optional; nothing is downloaded or started unasked
 - [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
