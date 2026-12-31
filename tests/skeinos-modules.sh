@@ -65,7 +65,7 @@ nix eval --json .#nixosConfigurations --apply '
       assert cfg.boot.loader.systemd-boot.configurationLimit == 10;
       assert builtins.all (name: builtins.elem name names) [
         "skein" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
-        "wl-clipboard" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux"
+        "wl-clipboard" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux" "gum"
       ];
       assert builtins.all (name: builtins.elem name home) [
         "zsh" "starship" "tmux" "neovim" "ripgrep" "fzf" "tree-sitter"

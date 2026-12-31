@@ -80,6 +80,13 @@ skein-exec skein-ai update          # all agents from Nix together; nothing else
 They work like the switches above, except that `update` writes `flake.lock` instead of `skein.json`. They exit 0 only
 when the change is applied or already so. Ori is not in Nixpkgs.
 
+The bar's update button runs Skein's update. For the system it updates every input of your flake, and keeps your
+profile, AI choice and agents. It builds the new system, shows what changes and asks. A no changes nothing and ends the
+update. A yes writes `flake.lock` and switches. The button also updates Flatpak, Cargo and firmware where the machine
+has them. Its number counts the flake inputs that moved, such as `dotfiles`, plus those updates. It does not count Nix
+packages. The check only compares revisions, and downloads no system update until you click. To go back, run the
+rollback command below, and put the old `flake.lock` back. Otherwise the next rebuild brings the update back.
+
 Local models are up to you. Skein installs no program for them, such as Ollama or LM Studio, downloads no model and starts no
 model server, whether AI is on or off. To use one, add it to your own configuration.
 

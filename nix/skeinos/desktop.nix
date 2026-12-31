@@ -20,6 +20,7 @@ let
           --replace-fail 'DISTRO_CHROMIUM=chromium' 'DISTRO_CHROMIUM=brave-origin'
         install -m755 ${../vm-ai/skein-ai} libexec/skein-ai
         ln libexec/skein-ai libexec/skein-profile
+        ln -f libexec/skein-ai libexec/skein-update-nixos
         cp ${../vm-ai/AiSwitch.qml} config/quickshell/skein/AiSwitch.qml
         ${pkgs.python3}/bin/python ${../vm-ai/prepare.py} ${if ai then "on" else "off"}
       )
@@ -159,6 +160,8 @@ in
     grim slurp hyprpicker satty
     bluetui
     jq socat procps
+    # Skein's confirm needs it.
+    gum
   ] ++ lib.optionals ai [
     (pkgs.callPackage "${skein}/core/package.nix" { })
   ] ++ lib.optional (ai || config.skein.development.enable) pkgs.python3;

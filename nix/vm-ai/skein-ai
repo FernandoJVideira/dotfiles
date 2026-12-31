@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Both commands review a single change against the running generation.
+# skein-ai, skein-profile and skein-update-nixos each review one change against the running generation.
 # shellcheck disable=SC2016 # the $ in single quotes belong to jq
 set -euo pipefail
 selection=/run/current-system/etc/skein/selection
@@ -42,10 +42,16 @@ case ${0##*/} in
     if [[ $profile == "$1" ]] && saved "$1" '.profile | . == null or . == $v'; then exit 0; fi
     profile=$1
     ;;
+  skein-update-nixos)
+    [[ $# == 0 ]] || { echo "Usage: skein-update-nixos" >&2; exit 2; }
+    command=system
+    ;;
 esac
 if [[ $command != ai ]]; then
   if [[ ! -f $folder/skein.json ]]; then
-    echo "This machine's configuration has no $folder/skein.json, so agents cannot be changed here. See docs/skeinos-hardware.md." >&2
+    cannot="agents cannot be changed here"
+    [[ $command != system ]] || cannot="it cannot be updated here"
+    echo "This machine's configuration has no $folder/skein.json, so $cannot. See docs/skeinos-hardware.md." >&2
     exit 1
   fi
   # The file decides, so a choice that is waiting in it is built too.
@@ -83,8 +89,14 @@ case $command in
     already="$agent is not installed" done_text="$agent is removed"
     ;;
   update) file=flake.lock done_text="the agents are updated" ;;
+  system) file=flake.lock done_text="the system is updated" ;;
   ai) change=(--arg profile "$profile" --arg ai "$ai" '.profile = $profile | .ai.enable = ($ai == "on")') ;;
 esac
+
+# flake.lock keeps its owner and stays a link if it is one.
+put() {
+  if [[ $file == flake.lock ]]; then sudo cp "$1" "$folder/$file"; else sudo install -m 644 "$1" "$folder/$file"; fi
+}
 
 tmp=$(mktemp -d)
 replaced=
@@ -100,7 +112,7 @@ finish() {
     # Never written, for example because sudo refused: asking sudo again would only fail too.
     elif if [[ -f $tmp/old ]]; then cmp -s "$tmp/old" "$folder/$file"; else [[ ! -e $folder/$file ]]; fi; then
       echo "Not applied: $folder/$file was not changed." >&2
-    elif if [[ -f $tmp/old ]]; then sudo install -m 644 "$tmp/old" "$folder/$file"; else sudo rm -f "$folder/$file"; fi; then
+    elif if [[ -f $tmp/old ]]; then put "$tmp/old"; else sudo rm -f "$folder/$file"; fi; then
       echo "The switch failed. $folder/$file has its old choice again." >&2
     else
       echo "The switch failed, and so did restoring $folder/$file. Set its old choice by hand." >&2
@@ -116,7 +128,12 @@ trap 'exit 129' HUP
 if [[ $machine ]]; then
   # The new choice goes into a copy; the folder changes only after a yes.
   cp -R "$folder/." "$tmp/flake"
-  if [[ $command != update ]]; then
+  # A copied link would let nix write the real flake.lock before the question.
+  if [[ -L $tmp/flake/flake.lock ]]; then
+    rm "$tmp/flake/flake.lock"
+    [[ ! -e $folder/flake.lock ]] || cp "$folder/flake.lock" "$tmp/flake/flake.lock"
+  fi
+  if [[ $file == skein.json ]]; then
     jq -e "${change[@]}" "$folder/skein.json" > "$tmp/new.json"
     mv "$tmp/new.json" "$tmp/flake/skein.json"
   fi
@@ -162,6 +179,13 @@ case $command in
     fi
     echo "Every agent from Nix moves together."
     ;;
+  system)
+    nix flake update --flake "$flake"
+    if cmp -s "$folder/flake.lock" "$tmp/flake/flake.lock"; then
+      echo "Nothing is newer."
+      exit 0
+    fi
+    ;;
 esac
 
 echo "Reviewing $profile with AI $ai from $from#$target"
@@ -179,14 +203,17 @@ nix store diff-closures /run/current-system "$system"
 echo "sudo nixos-rebuild switch --store-path $system"
 read -r -p "Apply this system now and make it the boot default? [y/N] " answer
 if [[ $answer != y && $answer != Y ]]; then
-  [[ $command == ai ]] || { echo "Not applied."; exit 1; }
-  exit 0
+  [[ $command != ai ]] || exit 0
+  echo "Not applied."
+  # Skein's update ends quietly on 130.
+  [[ $command != system ]] || exit 130
+  exit 1
 fi
 if [[ $machine ]]; then
   [[ ! -f $folder/$file ]] || cp "$folder/$file" "$tmp/old"
   replaced=yes
-  sudo install -m 644 "$tmp/flake/$file" "$folder/$file"
+  put "$tmp/flake/$file"
 fi
 sudo nixos-rebuild switch --store-path "$system"
 [[ $command == ai ]] || echo "Applied: $done_text."
-[[ $command != update ]] || echo "$folder/flake.lock changed and is there to commit."
+[[ $file != flake.lock ]] || echo "$folder/flake.lock changed and is there to commit."

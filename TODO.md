@@ -3,11 +3,11 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: phase 12, starting with 12.1.** Its results are tried on the laptop. Then comes the ISO, starting with
-the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs the profile switch tried on a
-physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD
-machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop, the only Linux machine
-here. The rest of 3.4 waits for a Mac without Dank Mono.
+**Next step: try the update button (12.10) on the laptop, then 12.1.** The results of phase 12 are tried on the laptop.
+Then comes the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs
+the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
+report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop,
+the only Linux machine here. The rest of 3.4 waits for a Mac without Dank Mono.
 
 ## How to use this list
 
@@ -622,17 +622,37 @@ On the physical machine:
 
 ## Phase 12: Skein's interface (Roadmap, P9; Product, 6)
 
+The owner's goal: the whole system is consistent in looks and in how it works, smooth but minimal, welcoming to people
+new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged against it.
+
 - [ ] 12.1 Review the whole desktop and list what is redundant, inconsistent or hard to find (Product, 6.3)
-- [ ] 12.2 Search: one place, good order, clear results
-- [ ] 12.3 Merge menus that overlap
+- [ ] 12.2 Search: one place, good order, clear results (Product, 6.3). Super + Space works like Spotlight on macOS 27.
+      The four scopes and their number keys exist. Missing: every setting and Skein menu entry as a result, calculations
+      and conversions, and an order that learns from use. "Ask" only appears with AI on. File search uses `plocate`,
+      which SkeinOS does not install
+- [ ] 12.3 Merge menus that overlap (Product, 6.3). The nested Skein menu is replaced. Every entry gets a new home
+      first, and direct shortcuts stay
 - [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2)
 - [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5)
 - [ ] 12.6 Write the design system down
 - [ ] 12.7 Compare both systems as a whole (Product, 6.6)
 - [ ] 12.8 The update check on SkeinOS saves its count. A missing list of updates makes it write invalid JSON and stop;
-      Nix, Cargo and Flatpak are also reported as errors there (Product, 6.2)
+      Nix, Cargo and Flatpak are also reported as errors there (Product, 6.2). Changed in Skein: a missing list is empty,
+      a missing tool is unavailable, the check compares the flake's GitHub inputs, and the button shows only when it has
+      something to say. Open until this repository takes that Skein and it is tried on the laptop **(Linux)**
 - [ ] 12.9 A right click on the bar's control centre opens Settings on the Menu Bar page. It runs `qs` through
-      `skein-exec`, which only starts Skein's own scripts (Product, 6.2)
+      `skein-exec`, which only starts Skein's own scripts (Product, 6.2). Changed in Skein to run `qs` directly. Open
+      until tried on the laptop **(Linux)**
+- [ ] 12.10 The update button installs updates on Fedora, Arch and NixOS, on NixOS after a review (Product, 6.2).
+      Open until tried on the laptop **(ask)** **(Linux)**
+- [ ] 12.11 A monochrome theme, dark and light, as the default for new installs, after 12.5 (Product, 6.4 and 6.5)
+- [ ] 12.12 One default bar with a system menu and the Control Center, without the preset gallery. Current users keep
+      their bar (Product, 6.3 and 6.4)
+- [ ] 12.13 Zsh is the default shell, set up like `common/.config/zsh` (Product, 8). Today SkeinOS installs Zsh and links
+      this configuration, but Bash is still the login shell. Skein ships only a Bash configuration, so Fedora and Arch
+      have no Zsh one. The plugins are cloned from GitHub at the first start, so a first start without a network has
+      none. Where the shared configuration will live is still open. Changing an existing user's login shell needs a
+      separate yes (08, 3.6) **(ask)**
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 
@@ -719,3 +739,4 @@ Differences the owner approved.
 | D2: several agents with a coordinator (01, 8.3; 00, phase 5; 03, 8) | Not built. The coordinator skill stays the user's opt-in | A helper cost as much or more and took twice as long, with equal results. Parallel work was not measured |
 | The audit also reports on agent configuration and offers choices for each finding (05, 4.2 and 6.2) | `skein-core clean` does not. That is left to Claude's own `/doctor prompt-audit` and `/memory` | The owner chose history and Brain records only, and Claude already has those tools |
 | Each project can also have its agent integration disabled or be marked merged or renamed (05, 6.1) | Neither choice is offered, and Codex is only listed | Claude's history and the Brain's records are the parts that pile up |
+| The present look is the starting point (Product, 6.1 and 6.5) | A monochrome default with a macOS-like menu layout | The owner's choice: three searches and a nested menu that repeats Settings make the desktop hard to learn |
