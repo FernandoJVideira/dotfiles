@@ -633,7 +633,10 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
 - [ ] 12.3 Merge menus that overlap (Product, 6.3). The nested Skein menu is replaced. Every entry gets a new home
       first, and direct shortcuts stay
 - [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2)
-- [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5)
+- [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5). The tokens (colours, type, spacing,
+      corners, borders, motion) come from the owner's two websites, and apply to every surface: the bar and its
+      panels, Settings, search and menus, notifications, the lock and login screens, the themes of terminals and
+      apps, and the Mac's bar. Before any of this is built, the owner picks a direction from mockups
 - [ ] 12.6 Write the design system down
 - [ ] 12.7 Compare both systems as a whole (Product, 6.6)
 - [x] 12.8 The update check on SkeinOS saves its count. A missing list of updates made it write invalid JSON and stop;
@@ -653,6 +656,10 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       have no Zsh one. The plugins are cloned from GitHub at the first start, so a first start without a network has
       none. Where the shared configuration will live is still open. Changing an existing user's login shell needs a
       separate yes (08, 3.6) **(ask)**
+- [ ] 12.14 The first button of the bar shows the Skein logo in the theme's colours, on Linux and the Mac (Product,
+      6.5). Open until both are tried
+- [x] 12.15 The Mac bar shows which workspace is selected, which have windows and which are empty, in every theme:
+      a line under the selected one, a little faded with windows, faint when empty (Product, 6.2 and 6.4)
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 

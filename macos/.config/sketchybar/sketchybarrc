@@ -119,14 +119,44 @@ panel_rows() {
   done
 }
 
-# === LEFT: the Skein glyph, workspaces, front app ===
-# The glyph is Skein's menu: the theme, the wallpaper and the power entries (Skein's skein-menu).
+# === LEFT: the Skein logo, workspaces, front app ===
+# The logo is Skein's menu: the theme, the wallpaper and the power entries (Skein's skein-menu).
+# SketchyBar cannot tint an image, so each accent colour gets its own copy of the logo, made once: 36px,
+# shown at 18pt. The source is found next to this file, not in CONFIG_DIR: a new file has no link there
+# until the next switch.
+LOGO_SOURCE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/skein-logo.png"
+LOGO_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/skein"
+LOGO="$LOGO_CACHE/skein-logo-$CLR_ACCENT.png"
+# shellcheck disable=SC2016 # JavaScript, not shell
+if [[ ! -s $LOGO ]] && mkdir -p "$LOGO_CACHE" && osascript -l JavaScript -e '
+  ObjC.import("AppKit");
+  function run([source, target, color]) {
+    const logo = $.NSImage.alloc.initWithContentsOfFile(source);
+    if (logo.isNil()) throw new Error("cannot read " + source);
+    const rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
+      null, 36, 36, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
+    $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep));
+    const rect = $.NSMakeRect(0, 0, 36, 36);
+    logo.drawInRect(rect);
+    const [a, r, g, b] = color.slice(2).match(/../g).map(hex => parseInt(hex, 16) / 255);
+    $.NSColor.colorWithDeviceRedGreenBlueAlpha(r, g, b, a).set;
+    $.NSRectFillUsingOperation(rect, $.NSCompositingOperationSourceAtop);
+    const png = rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}));
+    if (!png.writeToFileAtomically(target, true)) throw new Error("cannot write " + target);
+  }' "$LOGO_SOURCE" "$LOGO" "$CLR_ACCENT" >/dev/null; then
+  find "$LOGO_CACHE" -name 'skein-logo-*.png' ! -name "${LOGO##*/}" -delete
+fi
+# the old glyph if there is no image, so the menu stays. The paddings keep the item as wide as the glyph was.
+if [[ -s $LOGO ]]; then
+  SKEIN_ICON=(icon.drawing=off background.drawing=on background.image="$LOGO" background.image.scale=0.5
+    background.image.padding_left=9 background.image.padding_right=8)
+else
+  SKEIN_ICON=(icon="" icon.color="$CLR_ACCENT"
+    icon.padding_left="$MODULE_PADDING" icon.padding_right="$MODULE_PADDING")
+fi
 sketchybar --add item skein left \
   --set skein \
-    icon="" \
-    icon.color="$CLR_ACCENT" \
-    icon.padding_left="$MODULE_PADDING" \
-    icon.padding_right="$MODULE_PADDING" \
+    "${SKEIN_ICON[@]}" \
     "${POPUP_STYLE[@]}" \
     popup.align=left \
     click_script="$PLUGIN_DIR/popup_toggle.sh skein"
@@ -146,8 +176,9 @@ sketchybar --add item menubar left \
     click_script="$PLUGIN_DIR/menubar.sh"
 
 # All ten workspaces, each with its own icon (the ones from the classic bar: code, terminals, ...); the one
-# in use is in the accent color and the empty ones are dimmed. Which is which is decided for all of them
-# at once by plugins/spaces.sh.
+# in use has a thin line under it and the empty ones are faint. Which is which is decided for all of them
+# at once by plugins/spaces.sh. The fixed icon width keeps every line the same; the 1pt on the left centres
+# the glyphs over it. background.drawing comes last, since setting a color turns it on.
 sketchybar --add event hyprspace_workspace_change
 WORKSPACE_ICONS=("" "" "" "󱙺" "󰉖" "" "" "󰙯" "" "󰝚")
 for sid in $(seq 1 10); do
@@ -155,9 +186,18 @@ for sid in $(seq 1 10); do
     --set "space.$sid" \
       icon="${WORKSPACE_ICONS[$((sid - 1))]}" \
       icon.drawing=on \
-      icon.color="$CLR_FG_DIM" \
-      icon.padding_left="$MODULE_PADDING" \
-      icon.padding_right="$MODULE_PADDING" \
+      icon.color="0x44${CLR_FG:4}" \
+      padding_left=3 \
+      padding_right=3 \
+      icon.width=28 \
+      icon.align=center \
+      icon.padding_left=1 \
+      icon.padding_right=0 \
+      background.height=2 \
+      background.corner_radius=1 \
+      background.y_offset=-14 \
+      background.color="$CLR_FG" \
+      background.drawing=off \
       label.drawing=off \
       click_script="hyprspace workspace $sid"
 done
