@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Turns the Skein AI integration on or off: writes the choice to nix/hosts/mac.json and lets bootstrap.sh
-# show the changes, ask and switch. The file keeps the new choice only when the system profile has it.
-#   skein-ai on|off|status
+# Turns the Skein AI integration on or off, and installs, removes and updates coding agents: writes the choice to
+# nix/hosts/mac.json (or a newer nixpkgs-unstable to flake.lock) and lets bootstrap.sh show the changes, ask and
+# switch. The file keeps the new content only when the system profile has it.
+#   skein-ai on|off|status|install <agent>|remove <agent>|update
+# shellcheck disable=SC2016 # the $ in single quotes belong to jq
 set -euo pipefail
 
 root="$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd)"
@@ -9,6 +11,8 @@ runningSystem=/run/current-system
 appliedSystem=/nix/var/nix/profiles/system # the newest system of the profile
 state=$HOME/.local/state/dotfiles
 choice=$root/nix/hosts/mac.json
+lock=$root/flake.lock
+agents="claude codex opencode agy copilot crush cursor-agent grok muse omp ori pi"
 
 # "on", "off", or "unknown" for a system from before it wrote its selection.
 ai_of() {
@@ -25,6 +29,19 @@ says() {
   esac
 }
 
+usage() { echo "Usage: skein-ai on|off|status|install <agent>|remove <agent>|update" >&2; exit 2; }
+# The names the system has, as /etc/skein/clients lists them.
+listed() { jq -r '.ai.clients // [] | unique[]' "$@"; }
+has_clients() { [[ -r $1/etc/skein/clients && $(<"$1/etc/skein/clients") == "$wanted" ]]; }
+# Whether the newest system of the profile has what was asked for.
+applied() {
+  case $command in
+    ai) [[ $(ai_of "$appliedSystem") == "$want" ]] ;;
+    clients) has_clients "$appliedSystem" ;;
+    update) [[ $(realpath "$appliedSystem") != "$before" ]] ;;
+  esac
+}
+
 case ${1:-} in
   status)
     chosen=$(chosen_now)
@@ -33,51 +50,100 @@ case ${1:-} in
     printf '{"running":"%s","chosen":"%s","unfinished":%s}\n' "$(ai_of "$runningSystem")" "$chosen" "$half"
     exit
     ;;
-  on | off) want=$1 ;;
-  *) echo "Usage: skein-ai on|off|status" >&2; exit 2 ;;
+  on | off) command=ai want=$1 file=$choice ;;
+  install | remove)
+    [[ $# == 2 ]] || usage
+    command=clients file=$choice agent=$2
+    case $agent in
+      claude | claude-code) agent=claude client=claude-code ;;
+      codex | opencode | agy | copilot | crush | cursor-agent | grok | muse | omp | pi) client=$agent ;;
+      ori) echo "Nixpkgs does not have ori, so it cannot be installed or removed here." >&2; exit 1 ;;
+      *) echo "Unknown agent '$agent'. Agents: $agents" >&2; exit 2 ;;
+    esac
+    ;;
+  update)
+    [[ $# == 1 ]] || usage
+    command=update file=$lock
+    ;;
+  *) usage ;;
 esac
 
 mkdir -p "$state"
 exec 8>>"$state/ai-lock"
 lockf -s -t 0 8 || { echo "Another skein-ai is running, or the lock in $state cannot be taken. Nothing was changed." >&2; exit 1; }
 
-chosen=$(chosen_now)
-if [[ $(ai_of "$runningSystem") == "$want" && $(ai_of "$appliedSystem") == "$want" && $chosen == "$want" ]] && ! unfinished; then
-  echo "AI is already $want. Nothing to do."
-  exit 0
-fi
+case $command in
+  ai)
+    chosen=$(chosen_now)
+    if [[ $(ai_of "$runningSystem") == "$want" && $(ai_of "$appliedSystem") == "$want" && $chosen == "$want" ]] && ! unfinished; then
+      echo "AI is already $want. Nothing to do."
+      exit 0
+    fi
+    if [[ $want == on ]]; then
+      echo "Turning AI on adds the shared agent instructions and skills, Claude Code's hooks and settings, and the brain and skein-core commands."
+    else
+      echo "Turning AI off removes the shared agent instructions and skills, Claude Code's hooks and settings, and the brain and skein-core commands."
+      echo "Agent apps, your own files, your logins and your notes stay."
+    fi
+    change=(--argjson ai "$([[ $want == on ]] && echo true || echo false)" '.ai.enable = $ai')
+    done_text="AI is $want" newest="has AI $want"
+    ;;
+  clients)
+    if [[ $1 == install ]]; then
+      change=(--arg c "$client" '.ai.clients = ((.ai.clients // []) | if index($c) then . else . + [$c] end)')
+      already="$agent is already installed" done_text="$agent is installed" newest="has $agent"
+    else
+      change=(--arg c "$client" '.ai.clients = ((.ai.clients // []) - [$c])')
+      already="$agent is not installed" done_text="$agent is removed" newest="no longer has $agent"
+    fi
+    edited=$(jq "${change[@]}" "$choice")
+    wanted=$(listed <<<"$edited")
+    current=$(listed "$choice")
+    if [[ $current == "$wanted" ]] && has_clients "$runningSystem" && has_clients "$appliedSystem" && ! unfinished; then
+      echo "$already. Nothing to do."
+      exit 0
+    fi
+    if [[ $1 == install ]]; then
+      echo "Installing $agent adds its program from nixpkgs-unstable. Nothing is chosen as the default agent."
+    else
+      echo "Removing $agent takes its program away. Its logins, settings and data stay."
+    fi
+    ;;
+  update)
+    before=$(realpath "$appliedSystem") moved=false
+    done_text="the agents are updated" newest="has the update"
+    ;;
+esac
 
-if [[ $want == on ]]; then
-  echo "Turning AI on adds the shared agent instructions and skills, Claude Code's hooks and settings, and the brain and skein-core commands."
-else
-  echo "Turning AI off removes the shared agent instructions and skills, Claude Code's hooks and settings, and the brain and skein-core commands."
-  echo "Agent apps, your own files, your logins and your notes stay."
-fi
-echo "bootstrap.sh now builds $root as it is, other local changes included, shows what changes and asks before it switches."
-
-old=$state/mac.json.before
-cp "$choice" "$old"
+old=$state/${file##*/}.before
+cp "$file" "$old"
 
 # Runs however this ends, also after Ctrl-C or a closed window: there a message can fail, so the file comes first.
 finish() {
-  local status=$?
+  local status=$? running=""
   trap - EXIT
   trap '' INT TERM HUP
   set +e
-  rm -f "$choice.new"
-  if [[ $(ai_of "$appliedSystem") == "$want" ]]; then
+  rm -f "$file.new"
+  [[ $command != ai ]] || running=" $(says)"
+  if applied; then
     rm -f "$old"
     if unfinished; then
-      echo "The switch is unfinished: the newest system has AI $want. $(says) Run $root/bootstrap.sh to finish it or go back."
+      echo "The switch is unfinished: the newest system $newest.$running Run $root/bootstrap.sh to finish it or go back."
     else
-      echo "Applied: AI is $want."
+      echo "Applied: $done_text."
     fi
-  elif cp "$old" "$choice"; then
-    rm -f "$old"
-    echo "Not applied: $choice has its old choice again. $(says)"
-    [[ ! -s $state/switch-started ]] || echo "A switch is unfinished. Run $root/bootstrap.sh to finish it or go back."
+    [[ $command != update ]] || ! $moved || echo "$lock changed and is there to commit."
   else
-    echo "Not applied, and $choice could not be restored. Restore it by hand: cp '$old' '$choice'" >&2
+    # Of the new commands, only "applied" and "already so" count as success.
+    [[ $command == ai || $status != 0 ]] || status=1
+    if cp "$old" "$file"; then
+      rm -f "$old"
+      echo "Not applied: $file has its old content again.$running"
+      [[ ! -s $state/switch-started ]] || echo "A switch is unfinished. Run $root/bootstrap.sh to finish it or go back."
+    else
+      echo "Not applied, and $file could not be restored. Restore it by hand: cp '$old' '$file'" >&2
+    fi
   fi
   exit "$status"
 }
@@ -86,8 +152,30 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 
-cp "$choice" "$choice.new" # keeps the file's permissions
-jq --argjson ai "$([[ $want == on ]] && echo true || echo false)" '.ai.enable = $ai' "$old" >"$choice.new"
-mv "$choice.new" "$choice"
+if [[ $command == update ]]; then
+  nix flake update nixpkgs-unstable --flake "$root" 8>&-
+  cmp -s "$old" "$lock" || moved=true
+  # Then the switch may bring only other pending edits.
+  $moved || done_text="the system now matches flake.lock"
+  # The lock alone does not say this: a newer one can give the same system, and an unswitched `upd` an older one.
+  next=$(nix eval --no-write-lock-file --raw "$root#darwinConfigurations.mac.system.outPath" 8>&-)
+  if [[ $next == "$before" ]]; then
+    ! $moved || cp "$old" "$lock"
+    trap - EXIT
+    rm -f "$old"
+    if unfinished; then
+      echo "A switch is unfinished. Run $root/bootstrap.sh to finish it or go back." >&2
+      exit 1
+    fi
+    echo "There is nothing newer for this Mac's agents."
+    exit 0
+  fi
+  echo "Every agent from Nix, mole-cleaner and proton-pass-cli move together."
+else
+  cp "$file" "$file.new" # keeps the file's permissions
+  jq "${change[@]}" "$old" >"$file.new"
+  mv "$file.new" "$file"
+fi
+echo "bootstrap.sh now builds $root as it is, other local changes included, shows what changes and asks before it switches."
 # Without the lock's descriptor: a program that the switch leaves behind must not keep the lock.
 "$root/bootstrap.sh" 8>&-

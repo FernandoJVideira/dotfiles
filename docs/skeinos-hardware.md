@@ -22,6 +22,8 @@ Replace the `<...>` parts:
 ```nix
 {
   inputs.dotfiles.url = "github:<owner>/dotfiles";
+  inputs.nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  inputs.dotfiles.inputs.nixpkgs-unstable.follows = "nixpkgs-unstable";
   outputs = { dotfiles, ... }: {
     nixosConfigurations.<host> = dotfiles.inputs.nixpkgs.lib.nixosSystem {
       modules = [
@@ -41,11 +43,14 @@ Replace the `<...>` parts:
 }
 ```
 
-`skein.json`, next to the flake, holds the profile (`minimal`, `work-development`, `gaming` or `hybrid`) and the AI
-choice. If the folder is a Git repository, add the file to it.
+The two `nixpkgs-unstable` lines give the agents a version of their own. Without them, updating `dotfiles` can move the
+agents back to older versions.
+
+`skein.json`, next to the flake, holds the profile (`minimal`, `work-development`, `gaming` or `hybrid`), the AI
+choice and the agents. If the folder is a Git repository, add the file to it.
 
 ```json
-{ "profile": "gaming", "ai": { "enable": false } }
+{ "profile": "gaming", "ai": { "enable": false, "clients": ["claude-code", "codex"] } }
 ```
 
 `services.xserver.xkb.layout`, with `services.xserver.xkb.variant` if needed, sets the keyboard of the login screen and
@@ -61,6 +66,18 @@ editor settings are links into `~/Projects/dotfiles`, so `dev` also needs a clon
 Skein's AI and profile switches (`skein-ai on|off` and `skein-profile <name>`) build this flake from a copy with the new
 choice, without updating its lock file. The attribute must be named after the host name. They show the package changes and
 ask. A yes writes `skein.json` and switches. Other pending edits in the folder are built too.
+
+Coding agents are managed with `skein-core install|update|remove <agent>`, and `skein-core default` chooses one. Here
+`skein-core` calls `skein-ai`, which does the work. With AI off there is no `skein-core`, so use `skein-ai` directly:
+
+```sh
+skein-ai install codex   # also: claude opencode agy copilot crush cursor-agent grok muse omp pi
+skein-ai remove codex    # its logins, settings and data stay
+skein-ai update          # all agents from Nix together; nothing else in flake.lock moves
+```
+
+They work like the switches above, except that `update` writes `flake.lock` instead of `skein.json`. They exit 0 only
+when the change is applied or already so. Ori is not in Nixpkgs.
 
 To go back, run `sudo nixos-rebuild switch --rollback --no-flake --no-reexec`, then set `skein.json` back by hand.
 Otherwise the next rebuild brings the choice back.
