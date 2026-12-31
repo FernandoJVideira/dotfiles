@@ -36,7 +36,18 @@ It works the same way with each provider. In Codex, call a skill as `$coordinato
 text, instead of `/coordinator`. The coordinator (which also plans and reviews) is meant to run
 on the provider's most powerful model at medium effort, workers run on its latest mid-size model and
 helpers on its latest small one. A skill can't change your session's model, so it tells you when to.
-Name other models for a task if you want them; it mixes providers only when you ask.
+
+Any provider can take any role, and one run can mix them: "coordinate this, with Codex workers and a
+Claude reviewer". To keep a mix, put a line in the project's `AGENTS.md`, or in your own for every
+project:
+
+```
+Coordinator team: worker = OpenAI; helper = Grok; review = Claude
+```
+
+A role you leave out stays with the provider you are talking to, and no other provider ever gets your
+code. The coordinator starts the others through T3 Code when it runs there, and otherwise through their
+own programs (`claude`, `codex`, `grok`, `agy`), which must be installed and signed in.
 
 It's also your architecture partner. Describe an idea or a problem ("how should I model
 invites?", "I'm thinking of caching this in Pinia") and it discusses first, without starting

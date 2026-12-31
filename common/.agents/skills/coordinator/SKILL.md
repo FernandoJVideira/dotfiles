@@ -129,7 +129,8 @@ only facts. That means you, every worker and every helper.
 
 - `references/implement.md`: the workflow, the caps and the prompt templates. Read it when the user
   says to implement, before you plan.
-- `references/providers.md`: the models and tools behind "worker", "helper" and "coordinator level".
+- `references/providers.md`: the providers, models and tools behind "worker", "helper" and "coordinator
+  level". Each role can run on another provider.
   Read it before the plan, and before starting any agent (the audit included).
 - `references/oversight.md`: before you start two or more workers, and whenever an agent message or a
   watcher line arrives. Your word is final for them; only the user can overrule you; workers see the

@@ -21,7 +21,8 @@ Coordinator (you)     decides, specifies, reviews. Never edits production code.
        └─ Helpers     mechanical leaf work only.
 ```
 
-`providers.md` (next to this file) says which model each role runs on and which tool starts it.
+`providers.md` (next to this file) says which provider and model each role runs on, how to mix providers, and
+what starts each one.
 
 - **Workers** write the code. They make local implementation choices inside the spec you
   give them. They do not make architecture decisions: when they hit one, they stop and report.
@@ -96,7 +97,7 @@ find . -name go.mod -o -name go.work -not -path '*/node_modules/*' -not -path '*
 find . -name package.json -not -path '*/node_modules/*' -exec grep -lE '"(vue|nuxt)"' {} +
 find . -name 'nuxt.config.*' -not -path '*/node_modules/*'
 ls -- .. ; for d in ../*/; do [ -e "$d/go.mod" -o -e "$d/package.json" ] && echo "$d"; done
-ls CLAUDE.md README* Makefile justfile docker-compose* 2>/dev/null
+ls AGENTS.md CLAUDE.md README* Makefile justfile docker-compose* 2>/dev/null
 ```
 
 For **separate repos**: find the sibling, confirm it is the right project (`git -C <dir> remote -v`,
@@ -118,13 +119,13 @@ reachable side and state the contract for the other side explicitly.
   For Nuxt also the facts in "Nuxt projects" below
 - **Design:** whether the app uses `@fernandojvideira/vanta`, the CSS file that imports its
   `theme.css`, and the standing style brief (a `/* style brief: ... */` comment there, or a
-  "Design" section in `CLAUDE.md`)
+  "Design" section in `AGENTS.md` or `CLAUDE.md`)
 - **Commands, per stack:** test, lint, typecheck, build, format
   (e.g. `go test ./...`, `go vet ./...`, `golangci-lint run`; `<pm> test`, `vue-tsc --noEmit`,
   `<pm> lint`, `<pm> build`), taken from `Makefile` / `justfile` / `package.json` scripts / CI files
 - **API contract:** where it is defined (OpenAPI, shared types, generated client) and in which
   direction it is generated
-- **Conventions:** from `CLAUDE.md`, README, linter and formatter configs
+- **Conventions:** from `AGENTS.md`, `CLAUDE.md`, README, linter and formatter configs
 
 #### Nuxt projects
 
@@ -151,7 +152,7 @@ instructions say:
 - **Contracts:** Go/Vue shapes, only if the change crosses the boundary. **Fix the contract
   first**; both sides then implement the same text. Function signatures, request/response shapes,
   types, error handling, component props/emits
-- **Slices:** decompose into slices a single worker can finish alone. Per slice: name; model;
+- **Slices:** decompose into slices a single worker can finish alone. Per slice: name; provider and model;
   **exact file paths** (absolute) to create or modify, and files that must not be touched;
   **current behavior -> desired behavior**, concrete enough to implement without guessing;
   constraints (conventions from the Project Map, dependencies not to add, no unrelated

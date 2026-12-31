@@ -556,7 +556,8 @@ On the physical machine:
 - [x] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
       Done: the skill speaks of roles, one file holds the models and tools for each provider, and the coordinator
       writes no code only while the user has the mode on. A real task run from Codex went from plan to review, and
-      what it found is corrected in the skill. Not needed in that run: stopping a worker
+      what it found is corrected in the skill. Each role can have another provider, for a task or as a standing team
+      (owner request). Not tried: stopping a worker, and starting Grok or Gemini, which are not installed here
 - [ ] 10.13 The personal skills in the SkeinOS VM, which has only Skein's two, and the shared
       instructions for Codex, which has no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Needs the VM
 - [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
