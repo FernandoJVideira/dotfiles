@@ -14,7 +14,24 @@ nix eval --json .#nixosConfigurations --apply '
         home = map (p: p.pname or "") cfg.home-manager.users.dev.home.packages;
         defaults = cfg.xdg.mime.defaultApplications;
         count = name: builtins.length (builtins.filter (n: n == name) names);
+        agentPackages = [
+          "antigravity-cli" "claude-code" "codex" "github-copilot-cli" "crush" "cursor-cli" "grok-build"
+          "muse-code" "omp" "opencode" "pi-coding-agent"
+        ];
+        all = ((builtins.getAttr name systems).extendModules {
+          modules = [ { skein.ai.clients = [
+            "pi" "agy" "claude-code" "codex" "copilot" "crush" "cursor-agent" "grok" "muse" "omp" "opencode" "pi"
+          ]; } ];
+        }).config;
+        allHome = map (p: p.pname or "") all.home-manager.users.dev.home.packages;
       in
+      assert cfg.environment.etc."skein/clients".text == "";
+      assert builtins.all (name: !(builtins.elem name (names ++ home))) agentPackages;
+      assert builtins.all (name: builtins.elem name allHome) agentPackages;
+      assert all.environment.etc."skein/clients".text ==
+        "agy\nclaude-code\ncodex\ncopilot\ncrush\ncursor-agent\ngrok\nmuse\nomp\nopencode\npi\n";
+      # drvPath makes Nix evaluate the whole system, the packages of every agent included
+      assert builtins.isString all.system.build.toplevel.drvPath;
       assert cfg.skein.profile == profile;
       assert cfg.environment.etc."skein/selection".text ==
         profile + (if ai then " on\n" else " off\n");
@@ -85,3 +102,21 @@ nix eval --json .#nixosConfigurations --apply '
     (check "vm-hybrid" "hybrid" true true ai)
   ]) [ false true ]
 '
+echo "ok    every profile, AI on and off: no agent by default, and every agent when asked"
+
+# Only unfree agents may be allowed, and every one of them; Herdr and T3 Code are the Mac's.
+allowed=$(nix eval --json --file nix/agents.nix unfree)
+# shellcheck disable=SC2016 # the ${} belongs to Nix
+nix eval --json .#nixosConfigurations.vm.pkgs.skeinAgents --apply \
+  'agents: builtins.filter (n: agents.${n}.meta.unfree) (builtins.attrNames (builtins.removeAttrs agents [ "herdr" ]))' |
+  jq -e --argjson allowed "$allowed" --argjson table "$(nix eval --json --file nix/agents.nix table)" \
+    '[.[] | $table[.]] | sort == ($allowed | sort)' >/dev/null
+for client in herdr t3-code; do
+  if nix eval --json .#nixosConfigurations.vm --apply \
+    "vm: (vm.extendModules { modules = [ { skein.ai.clients = [ \"$client\" ]; } ]; }).config.environment.etc.\"skein/clients\".text" \
+    >/dev/null 2>&1; then
+    echo "FAIL  SkeinOS accepts $client"
+    exit 1
+  fi
+done
+echo "ok    only the unfree agents are allowed, and SkeinOS refuses the Mac's apps"

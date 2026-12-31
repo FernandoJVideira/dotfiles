@@ -247,7 +247,7 @@ mac_check_host() {
   if choices="$(cd "$MAC_ROOT" && mac_run_nix eval --no-write-lock-file --raw ".#darwinConfigurations.$mac_host.config.skein" \
     --apply 's: "profile: ${s.profile}\nAI integration: ${if s.ai.enable then "on" else "off"}\nagent apps: ${if s.ai.clients == [ ] then "none" else builtins.concatStringsSep ", " s.ai.clients}"' 2>/dev/null)"; then
     while IFS= read -r line; do mac_ok "$line"; done <<<"$choices"
-    mac_info "to change these, edit nix/hosts/$mac_host.json (profile, AI) or $mac_host.nix (the rest) before the switch"
+    mac_info "to change these, edit nix/hosts/$mac_host.json (profile, AI, agent apps) or $mac_host.nix (the rest) before the switch"
   else
     mac_block "$mac_host does not say which profile and AI choices it uses (nix/options.nix)"
   fi

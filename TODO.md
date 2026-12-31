@@ -3,16 +3,18 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.6, install, start, choose, update and remove agents.** 10.12 still needs a real task run from
-Codex. 13.12 still needs the switch's button pressed once more on a physical machine, and the profile switch tried
-there. The rest of 9.8 waits for a controller. The open part of 9.1 waits for 9.6, and the one of 9.2 for a report from
-a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux
-machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+**Next step: 10.6, install, start, choose, update and remove agents.** The rest of phase 10 follows, then phase 11,
+phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the
+`skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the switch's button
+pressed once more on a physical machine, and the profile switch tried there. The rest of 9.8 waits for a controller,
+and the open part of 9.2 for a report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the
+last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for
+an update that brings newer Nix versions.
 
 ## How to use this list
 
 - Phases are in working order. Do one step at a time, and start a phase only when what it **needs** is done.
-  Phase 12 can run next to the others, and phase 4 next to phases 1 to 3.
+  Phase 4 can run next to phases 1 to 3. Phase 13 waits until phase 12 is done.
 - Before a step, read the spec sections named in brackets. After it, check the result against them, tick it here and
   move the "Next step" line.
 - The order in the list is the order of work. A step that is added later gets the next free number and is put where
@@ -43,8 +45,8 @@ documents each number them differently.
 | 9. Hardware and gaming | dotfiles | 8 |
 | 10. The AI experience | Skein, dotfiles | 3, 6, 7 |
 | 11. Delegation between agents | Skein, dotfiles | 6 |
-| 12. Skein's interface | Skein | 4 |
-| 13. The ISO and its installer | skeinos (new) | 8, 9, 10 |
+| 12. Skein's interface | Skein | 4, 10, 11 |
+| 13. The ISO and its installer | skeinos (new) | 8, 9 except what waits for hardware, 10, 11, 12 |
 | 14. Release | all | 2, 13 |
 
 ## Rules for every phase
@@ -418,7 +420,7 @@ In the virtual machine:
   - [x] Calculate frame times from MangoHud logs and refuse logs that skip frames (Product, 9.2)
   - [x] Run the [measuring script](docs/skeinos-measuring.md) in the VM and record installed size and services (Product, 9.1 and 9.2)
   - [x] Record a real MangoHud log in the VM with the documented options and read it with the script (Product, 9.2)
-  - [ ] Record the baseline on the physical machine, after 9.6 and before any tuning (Roadmap, P7)
+  - [ ] Record the baseline on the laptop, without any tuning (Roadmap, P7)
 - [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
   - [ ] Vendor, model, features and core layout detected by nixos-facter, tested on recorded machines (Product, 9.3 and 11.5).
         Missing: a recording from a physical AMD machine; its test report is handwritten
@@ -451,7 +453,6 @@ On the physical machine:
       small, and the owner chose 1.5 for it on the laptop. The scale returned after a restart and a new sign-in; it is
       set by a small file in the user's Skein state folder on the laptop. Skein's Settings can save only one scale for
       all screens, and not on SkeinOS, where its Hyprland settings are read-only
-- [ ] 9.6 Try it on the physical Linux machine, on a separate disk or partition **(ask)**. The current Linux must still start (Roadmap, 8)
 - [x] 9.7 Steam with 32-bit graphics, Proton, Gamescope, GameMode, MangoHud. Phase 8 installed them. A 64-bit Windows
       game (Direct3D 11) from Steam ran on the NVIDIA card of the laptop with Proton GE, GameMode and MangoHud, and
       also through Gamescope, with `nvidia-offload` after the `--`. A 32-bit native Linux game (OpenGL) ran there too,
@@ -506,6 +507,15 @@ On the physical machine:
         permission (Product, 6.7.2; Roadmap, Phase 8)
   - [x] With AI off, or without the Core, the card stays usable and keeps the switch (Product, 6.7 and 6.7.2)
 - [ ] 10.6 Install, start, choose, update and remove agents. The package manager that installed one also updates it
+  - [x] The Core says who installed each agent, and starts, chooses, installs, updates and removes one through that
+        owner. It never makes a second copy, and "None" is a choice (Product, 6.7 and 7.6)
+  - [x] On the Mac and SkeinOS the agents come from Nix, listed in `ai.clients`. `skein-ai` shows a change and asks, and
+        updates them without the rest of the system (Product, 6.7.1 and 7.6; Roadmap, Phase 8)
+  - [ ] The Mac: switched to it, with Codex from Nix instead of its own installer **(ask)** (Product, 7.6)
+  - [ ] SkeinOS: one agent installed, chosen, started, updated and removed on a physical machine **(ask)**
+        (Product, 6.7)
+  - [ ] Buttons for it on the Agents page and the Mac's card, through the same commands (Product, 6.7 and 6.7.2;
+        Roadmap, Phase 8)
 - [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
 - [ ] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
   - [x] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
@@ -559,12 +569,16 @@ On the physical machine:
 - [ ] 13.2 Choose the live session's graphics: full drivers or a safe mode, decided by testing (Product, 11.6)
 - [ ] 13.3 An ISO that starts in a virtual machine
 - [ ] 13.4 The installer: scan, profile, hardware, disk and user, AI switch, review, install (see the open questions)
+  - [ ] The user's name is a choice (Product, 11.2). The modules fix it as `dev` today, and its dotfiles need a clone
+        in `~/Projects/dotfiles`
 - [ ] 13.5 The disk step shows exactly what is erased, and does nothing before a yes
 - [ ] 13.6 The result is a readable Nix configuration, checked before it is applied
 - [ ] 13.7 Clear errors and a manual choice when detection fails
 - [ ] 13.8 Tests in a virtual machine: UEFI, encryption, four profiles, AI off and on, no network
 - [ ] 13.9 Tests on real machines **(ask)** **(Linux)**: live session, installed system, graphics
 - [ ] 13.10 Recovery and rollback on an installed system
+- [ ] 9.6 Install it from the ISO on the physical Linux machine, on a separate disk or partition **(ask)** **(Linux)**.
+      The current Linux must still start (Roadmap, 8). Check the graphics in the live session first, if 13.2 allows it
 - [ ] 13.11 Install size and image size measured; no unused drivers installed
 - [ ] 13.12 Switch the profile and AI from Skein on a physical machine, with a review before it is applied
       (Product, 6.7.1 and 10.5). Moved forward at the owner's request
@@ -626,4 +640,5 @@ Differences the owner approved.
 | Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6. Delegation, events and sessions come with D1, as do the task modes for it, and handoffs are the Brain's | Nothing uses the others yet, and 00, 7 asks for no speculative fields |
 | An agent's description lists subagents, sessions, cancellation, network access and more (01, 7.3) | Four things in phase 6: a task, added context, a run without a conversation, and usage. Claude Code is checked. The others are listed as unknown and never run | Nothing asks for the rest yet, and Skein's commands for some agents install them when run |
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
+| The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins after the laptop, before the owner's Linux machine has run SkeinOS. That machine is installed from the ISO (9.6) | The owner wants the ISO for it. Until then only the laptop has proven the hardware paths |
 | The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits follow in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |

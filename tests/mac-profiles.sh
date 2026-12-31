@@ -61,6 +61,24 @@ check "hybrid, AI on" "$list" has brain skein-core gopls "${agent_files[@]}"
 check "hybrid, AI on" "$list" lacks .claude/skills/teacher/evals/vue-vfor-syntax/prompt.md
 check "minimal, AI on" "$(names minimal true "")" has brain skein-core "${agent_files[@]}"
 check "agent apps stay with AI off" "$(names minimal false '"claude-code" "herdr" "t3-code"')" has claude-code herdr t3-code
+every='"agy" "claude-code" "codex" "copilot" "crush" "cursor-agent" "grok" "muse" "omp" "opencode" "pi" "herdr" "t3-code"'
+packages=(antigravity-cli claude-code codex github-copilot-cli crush cursor-cli grok-build muse-code omp opencode pi-coding-agent herdr t3-code)
+for ai in false true; do
+  check "every agent app, AI $ai" "$(names minimal $ai "$every")" has "${packages[@]}"
+done
+[[ -z "$(names minimal false '"nonsense"')" ]] && echo "ok    an unknown agent app is refused" || { echo "FAIL  an unknown agent app evaluates"; failed=1; }
+
+# /etc/skein/clients of the Mac as configured, and of an unsorted list with a name twice
+clients() {
+  nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply "
+    mac: (mac.extendModules { modules = [ $1 ]; }).config.environment.etc.\"skein/clients\".text" 2>/dev/null
+}
+if [[ $(clients '') == "$(jq -r '.ai.clients | unique[]' nix/hosts/mac.json)" &&
+  $(clients '({ lib, ... }: { skein.ai.clients = lib.mkForce [ "pi" "herdr" "pi" "codex" ]; })') == $'codex\nherdr\npi' ]]; then
+  echo "ok    /etc/skein/clients is sorted, without duplicates"
+else
+  echo "FAIL  /etc/skein/clients"; failed=1
+fi
 
 # Homebrew itself: a Mac's own one is only replaced when that is asked for
 for takeover in false true; do

@@ -26,16 +26,14 @@ in
       description = "Which groups of packages and apps to install. Hybrid is work-development plus gaming.";
     };
 
+    # Added to the agents of ai-option.nix: the two apps only the Mac has.
     ai.clients = mkOption {
       type = types.listOf (
         types.enum [
-          "claude-code"
           "herdr"
           "t3-code"
         ]
       );
-      default = [ ];
-      description = "Agent apps to install. Turning ai.enable off leaves them installed.";
     };
 
     takeOverHomebrew = mkOption {

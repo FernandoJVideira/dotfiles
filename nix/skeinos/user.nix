@@ -1,4 +1,7 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
+let
+  agents = map (client: pkgs.skeinAgents.${client}) config.skein.ai.clients;
+in
 {
   users.users.dev = {
     isNormalUser = true;
@@ -18,7 +21,8 @@
       home.packages = [
         pkgs.zsh
         pkgs.mise
-      ];
+      ]
+      ++ agents;
     };
   };
 }

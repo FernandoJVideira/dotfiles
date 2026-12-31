@@ -54,7 +54,7 @@ It asks before each of these steps:
 3. **Lix (Nix).** The version is pinned and both downloads are checked against a hash. The installer shows its own plan
    and asks again.
 4. **The switch**, after a preview of everything it changes. The profile and the AI choices are in the preview; to change
-   them, answer no, edit `nix/hosts/mac.json` (profile, AI integration) or `nix/hosts/mac.nix` (agent apps) and run
+   them, answer no, edit `nix/hosts/mac.json` (profile, AI integration, agent apps) and run
    `./bootstrap.sh`.
 5. **What Nix does not set up**, such as the login to Proton Pass, the first theme and Affinity Photo 2.
 
@@ -103,7 +103,7 @@ Some things only you can do. The script lists the ones that apply at the end:
 | a Homebrew app | `nix/homebrew.nix` | switch |
 | a macOS setting or the Dock's apps | `nix/macos-settings.nix` | switch |
 | the profile, the AI integration | `nix/hosts/mac.json` | switch |
-| the agent apps | `nix/hosts/mac.nix` | switch |
+| the agent apps | `nix/hosts/mac.json`, or [`skein-ai`](#agents) | switch |
 
 To switch, run `./bootstrap.sh`, read the preview and answer yes. `./bootstrap.sh --dry-run` shows the same preview
 without the question.
@@ -146,6 +146,24 @@ before anything is switched. The preview includes every other change in the chec
 fails or you close the window, the file gets its old choice again. When a switch stops halfway and the new system is
 already the newest one, the file keeps the new choice; run `./bootstrap.sh` to finish the switch or go back. When
 `skein-ai` itself is killed, the new choice stays in the file and the card says that it is not applied yet.
+
+### Agents
+
+Coding agents come from nixpkgs-unstable. Manage them with `skein-core install|update|remove <agent>`, and choose one
+with `skein-core default`. On the Mac `skein-core` calls `skein-ai`, which does the work. With AI off there is no
+`skein-core`, so use `skein-ai` directly:
+
+```bash
+skein-ai install codex   # also: claude opencode agy copilot crush cursor-agent grok muse omp pi
+skein-ai remove codex    # its logins, settings and data stay
+skein-ai update          # newer versions
+```
+
+Each shows the changes and asks. A no, a failure or a closed window puts `nix/hosts/mac.json` or `flake.lock` back.
+Ori is not in Nixpkgs. Herdr and T3 Code are apps in `mac.json` too, but these commands leave them as they are.
+
+`update` moves only `nixpkgs-unstable`, so every agent from Nix, `mole-cleaner` and `proton-pass-cli` move
+together. It leaves a changed `flake.lock` for you to commit.
 
 ## Updating
 

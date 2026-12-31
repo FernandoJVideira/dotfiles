@@ -45,6 +45,7 @@
       # SkeinOS without a host, which adds its hardware module, disks and boot loader.
       skeinos = {
         imports = [
+          { nixpkgs.overlays = [ ((import ./nix/agents.nix).overlay nixpkgs-unstable) ]; }
           ./nix/skeinos/base.nix
           ./nix/skeinos/user.nix
           ./nix/skeinos/profile.nix
@@ -87,6 +88,7 @@
           {
             # An overlay replaces or adds packages inside `pkgs`. The stable release's versions of the first two are old.
             nixpkgs.overlays = [
+              ((import ./nix/agents.nix).overlay nixpkgs-unstable)
               (final: prev: {
                 inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) mole-cleaner proton-pass-cli;
                 skein-core = final.callPackage "${skein}/core/package.nix" { };
