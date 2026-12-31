@@ -490,8 +490,8 @@ On the physical machine:
   first is in its `references/gestures.md`. The list is in [docs/skills.md](docs/skills.md#where-the-skills-come-from).
   The Linux machine holds no skills that are in no repository
 - [x] 10.2 Move the shared ones to `~/.agents/skills`, next to `~/.agents/AGENTS.md`, keeping scripts and attribution
-      (Product, 6.8). They are in `common/.agents/skills`, and `common/.claude/skills` links there for the links made
-      before. Checked with the shared installer on Fedora and Arch in containers
+      (Product, 6.8). They are in `common/.agents/skills`. The shared installer recognises broken links to the old
+      location. The move was checked with the shared installer on Fedora and Arch in containers
 - [x] 10.3 Links for each agent that looks elsewhere. The user's own skill with the same name wins (Product, 6.8)
   - [x] Claude Code and `~/.agents/skills` on both systems. Checked by a switch on the Mac, and with the shared
         installer on Fedora and Arch in containers
@@ -558,8 +558,9 @@ On the physical machine:
       writes no code only while the user has the mode on. Missing: a real task run from Codex
 - [ ] 10.13 The personal skills in the SkeinOS VM, which has only Skein's two, and the shared
       instructions for Codex, which has no `~/.codex/AGENTS.md` there (Product, 6.8 and 7.6). Needs the VM
-- [ ] 10.14 Remove the `common/.claude/skills` link once the Mac and the Linux machine link to the new place
-      (Product, 6.8)
+- [ ] 10.14 Finish migrating links from `common/.claude/skills` (Product, 6.8)
+      The compatibility link is gone and the Mac already uses the new path. Rerun the Linux installer, manually
+      repair old links in folders containing personal files, and verify that no broken skill links remain
 - [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
 - [x] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
       for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
