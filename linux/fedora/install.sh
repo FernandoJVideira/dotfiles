@@ -96,13 +96,18 @@ done
 
 log "Symlinking Fedora-specific dotfiles..."
 # the apps profile leaves out the Hyprland and Skein parts
-distro_excl=(.claude/skills) # linked per folder below
+distro_excl=(.claude/skills system) # skills are linked per folder below; system/ holds files for /etc and /usr
 common_excl=()
 if is_apps_profile; then
   distro_excl+=(.config/hypr .config/skein .config/systemd/user/hyprland-session.target .config/xdg-terminals.list)
   common_excl=(.config/hypr .config/skein .local/bin/capslock-mode .config/fontconfig)
 fi
 symlink_dotfiles "$SCRIPT_DIR" "${distro_excl[@]}"
+# earlier versions linked system/ into the home folder too
+if [[ -d $HOME/system && ! -L $HOME/system ]]; then
+  find "$HOME/system" -type l -lname "$SCRIPT_DIR/system/*" -delete
+  find "$HOME/system" -depth -type d -empty -delete
+fi
 # what both Linux distros share (Caps Lock as Super, see linux/common/.config/hypr/capslock.lua)
 symlink_dotfiles "$SCRIPT_DIR/../common" "${common_excl[@]}"
 # Skein links its own diagnose-crash as a folder, and `ln -sf` would write through it into Skein. Its link stays.
@@ -277,6 +282,12 @@ if ! is_apps_profile; then
 else
   log "Apps profile: leaving the default browser alone."
 fi
+
+# Node needs libatomic to start, and Herdr's navigation plugin is built with gcc. A fresh Fedora may have neither.
+sudo dnf install -y --skip-unavailable libatomic gcc
+for pkg in libatomic gcc; do
+  rpm -q "$pkg" &>/dev/null || log "WARNING: $pkg not installed - Node or the Herdr navigation plugin will fail below."
+done
 
 # mise (https://mise.jdx.dev) manages the dev tools (Go, Node, Java, .NET, Neovim, Herdr, Claude
 # Code...) instead of whatever's frozen in Fedora's repos, matching Omarchy's approach on the Arch

@@ -7,8 +7,8 @@ How to keep this list: `AGENTS.md`.
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
-check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for
-a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
+check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the Linux machine. The rest of 3.4 waits for
+a Mac without Dank Mono.
 
 ## How to use this list
 
@@ -91,9 +91,9 @@ Pattern for each tool: add its files to `nix/dotfiles.nix`, run the checks in `A
 - [x] 1.13 Claude's hooks and settings follow `skein.ai.enable` too
 - [x] 1.14 Stop the Bash linking on the Mac. `macos/install.sh` and `macos/Brewfile` are gone, `common/install.sh`
   is for Linux only, and a switch adds the `Include` to `~/.ssh/config`. What else a new Mac needs is 2.31
-- [ ] 1.15 `upd` updates Homebrew's apps and the Flake, then shows the dry run and leaves the switch to the owner
-  (Roadmap, P1; 08, 3.2). Old comments and docs name Nix. In use; missing: an update that brings newer Nix versions,
-  and the switch to it
+- [x] 1.15 `upd` updates Homebrew's apps and the Flake, then shows the dry run and leaves the switch to the owner
+  (Roadmap, P1; 08, 3.2). Old comments and docs name Nix. In use, and an update with newer Nix versions was
+  switched to
 - [x] 1.16 **(ask)** Turn the AI integration off and on again on the Mac: links and hooks go and come back, nothing of the user's changes (Roadmap, P8)
 
 **Finished when** a switch sets up every dotfile, nothing on the Mac is linked by Bash, and themes, terminal, editor
@@ -295,10 +295,11 @@ A small command run when needed: no server, no background process, no vector dat
 - [x] 5.7 Hand work over between sessions, and resume it (02, 4.6)
 - [x] 5.8 A check for broken links, duplicates, stale pages and secrets (02, 12 and 15)
 - [x] 5.9 Two machines writing at once lose nothing (02, 10)
-- [ ] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
+- [x] 5.10 Move the hooks and skills in this repository to the command (03, 5 and 10). Claude asks before `brain save`, and
   `common/.agents/AGENTS.md` changes from "say what you saved" to asking first (02, 7.1).
   The Linux installers build the command, as Nix does on the Mac (02, 12).
-  Built, and checked on the Mac. Still to check: a whole run of the Linux installer, together with 4.5
+  Checked on the Mac, and in containers with the whole Fedora installer (`apps` profile) and the shared installer on
+  Arch. A whole install of each on a real machine is 4.5
 
 **Finished when** 02, section 12 passes on both machines, and work continues normally when the Brain is missing.
 

@@ -120,8 +120,8 @@ The previous Arch flow (CachyOS + Omarchy through omarshell) is preserved at the
 
 1. Installs `zsh` and sets it as the default shell, same as the Arch flow, plus `git`, and enables RPM Fusion and the other repositories.
 2. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer, with its AI integration on (Settings > Agents changes it). On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
-3. Symlinks the Fedora-specific dotfiles after Skein is in place, so my configs win over its defaults.
-4. Installs the remaining packages: Zed, Discord, Spotify, the zsh config's tools, Proton Pass CLI, Brave Origin, and mise itself. It asks about the gaming tools and the NVIDIA driver.
+3. Symlinks the Fedora-specific dotfiles after Skein is in place, so my configs win over its defaults. `linux/fedora/system/` is left out: its files are for `/etc` and `/usr`.
+4. Installs the remaining packages: Zed, Discord, Spotify, the zsh config's tools, Proton Pass CLI, Brave Origin, and mise itself, with `libatomic`, which Node needs, and `gcc`, which builds Herdr's navigation plugin. It asks about the gaming tools and the NVIDIA driver.
 5. Enables the Proton Pass agents (main and Deploy) and the crash watcher.
 6. Sets up the Easy Anti-Cheat boot entry and its Secure Boot keys, which asks for a password to confirm at the next boot.
 
