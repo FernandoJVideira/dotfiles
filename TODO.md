@@ -3,9 +3,9 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.11, the exercises of the AI phase.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: 10.12, a real task run from Codex.** The rest of phase 10 follows, then phase 11, phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
-13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the profile switch tried on a physical machine.
+13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
 check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for
 a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
@@ -540,7 +540,19 @@ On the physical machine:
   - [x] A test for both systems: no program for local models in any profile, AI on or off, and no service of one
   - [x] A look at both machines: none is installed or running
   - [x] The docs say that a runtime is yours to install, and how
-- [ ] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
+- [x] 10.11 All 13 exercises in Roadmap P8 pass, on both systems where they apply
+  - [x] 1: Claude Code and Codex find the shared skills on the Mac, and Codex finds Skein's two on SkeinOS
+  - [x] 2 and 8: a skill or an instructions file of your own with the same name stays, and the switch stops and names it
+  - [x] 3: an agent starts from the Agents page and from `skein-core start`, on the laptop
+  - [x] 4: no agent, not signed in, no network and no local model each give a clear answer, on the Mac
+  - [x] 5, 6 and 7: AI off and on again on the laptop, on from Skein's Settings. Off leaves no page, link, service or
+        connection, and your own files, the installed agent and a model file stay as they were
+  - [x] 9: the Mac's switch from the card, and its first setup in tests with a throwaway home
+  - [x] 10: the login of Claude Code is in the Keychain, and that of Codex in a private file (see 10.7)
+  - [x] 11: the Mac's card uses no part of Hammerspoon that needs the Accessibility or Automation permission. Read from
+        the code
+  - [x] 12: nothing of an agent or a model runs unless you start it
+  - [x] 13: the Agents page and the Mac's card both call `skein-core` and `skein-ai`
 - [ ] 10.12 The coordinator names no fixed models and is not the only one allowed to change code, whatever 11.3 decides (03, 7.2 and 8)
       Done: the skill speaks of roles, one file holds the models and tools for each provider, and the coordinator
       writes no code only while the user has the mode on. Missing: a real task run from Codex
@@ -551,10 +563,10 @@ On the physical machine:
 - [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
 - [x] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
       for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
-- [ ] 10.17 A switch does not fail on a full boot partition (owner request; found in 10.11)
+- [x] 10.17 A switch does not fail on a full boot partition (owner request; found in 10.11)
   - [x] The boot menu keeps the newest 10 generations, and a machine can set another number
   - [x] After a switch that failed, the AI and profile switches also look at the saved choice, so choosing the old value again works
-  - [ ] Tried on the laptop, whose boot partition was full
+  - [x] Tried on the laptop, whose boot partition was full
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 
