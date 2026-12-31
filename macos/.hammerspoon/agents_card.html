@@ -129,8 +129,7 @@ function show() {
 }
 
 // a button of one agent's row; its label for screen readers has the agent's name
-function agentButton(row, verb, agent, value) {
-  const action = verb.toLowerCase();
+function agentButton(row, verb, agent, value, action = verb.toLowerCase()) {
   const button = add(row, "button", verb);
   button.setAttribute("aria-label", verb + " " + agent.name);
   button.dataset.action = action;
@@ -153,6 +152,10 @@ function agents() {
     const about = add(row, "div", agent.name);
     add(about, "span", agent.installed !== "yes" ? "installation not known"
       : typeof agent.version === "string" ? agent.version : "version not known");
+    if (agent.signed_in === "no") {
+      add(about, "span", "Not signed in");
+      agentButton(row, "Sign in", agent, agent.id, "login");
+    }
     const chosen = data.default === agent.id;
     agentButton(row, "Default", agent, chosen ? "none" : agent.id).setAttribute("aria-pressed", String(chosen));
     for (const verb of ["Start", "Update", "Remove"]) agentButton(row, verb, agent);
