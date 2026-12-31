@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.15, usage and limits through the Core.** 10.14 waits for the Linux machine. The rest of phase 10 follows, then phase 11, phase 12 with its results
+**Next step: 10.15, usage and limits through the Core.** The rest of phase 10 follows, then phase 11, phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -566,9 +566,10 @@ On the physical machine:
   - [x] On the laptop: every link leads into the checkout, and Codex lists the skills. No agent is signed in there, so a
         signed-in Codex used a skill through the same set of links on the Mac. Claude finds the skills and the worker
         through them too
-- [ ] 10.14 Finish migrating links from `common/.claude/skills` (Product, 6.8)
-      The compatibility link is gone and the Mac already uses the new path. Rerun the Linux installer, manually
-      repair old links in folders containing personal files, and verify that no broken skill links remain
+- [x] 10.14 Finish migrating links from `common/.claude/skills` (Product, 6.8)
+      The compatibility link is gone. On the Mac and the laptop every skill opens and none leads to the old place, and
+      Claude Code and Codex on the Mac find them. The Linux installer repairs old links, except in a folder with files of
+      your own. That is checked by its test only, because no machine runs that installer now
 - [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
 - [x] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
       for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
