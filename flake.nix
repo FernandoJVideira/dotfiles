@@ -107,7 +107,7 @@
       # `nix build .#brain`: the `brain` command alone, on either system. `.#skein-core` is the same for `skein-core`.
       packages = forEachSystem (pkgs: {
         brain = pkgs.callPackage ./nix/brain.nix { };
-        skein-core = import ./nix/skein-core.nix { inherit pkgs skein; };
+        skein-core = pkgs.callPackage "${skein}/core/package.nix" { };
       });
 
       # `nix develop`: a temporary shell with these tools; `exit` leaves it.
