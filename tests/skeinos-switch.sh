@@ -12,6 +12,7 @@ sed -e "s|^selection=.*|selection=$tmp/selection|" -e "s|^folder=.*|folder=$tmp/
   nix/vm-ai/skein-ai > "$tmp/skein-ai"
 chmod +x "$tmp/skein-ai"
 ln "$tmp/skein-ai" "$tmp/skein-profile"
+ln "$tmp/skein-ai" "$tmp/skein-update-nixos"
 cat > "$tmp/nix" <<'STUB'
 #!/usr/bin/env bash
 set -eu
@@ -22,8 +23,9 @@ case $1 in
     case $2 in
       metadata) cat "$HOME/metadata.json" ;;
       update)
-        [[ $3 == nixpkgs-unstable && $4 == --flake ]]
-        copy=${5#path:}
+        [[ $3 != nixpkgs-unstable ]] || shift
+        [[ $3 == --flake ]]
+        copy=${4#path:}
         [[ $copy != "$HOME/etc" ]]
         [[ -e $HOME/lock-same ]] || echo newer > "$copy/flake.lock"
         cut update
@@ -54,7 +56,7 @@ STUB
 cat > "$tmp/sudo" <<'STUB'
 #!/usr/bin/env bash
 if [[ -e $HOME/sudo-refuses ]]; then echo "$@" >> "$HOME/sudo-calls"; exit 1; fi
-if [[ $1 == install ]]; then
+if [[ $1 == install || $1 == cp ]]; then
   echo "$@" >> "$HOME/installed"
   exec "$@"
 fi
@@ -288,6 +290,22 @@ agentReset; rm "$tmp/etc/flake.lock" "$tmp/before/flake.lock"; touch "$tmp/switc
 [[ $status == 7 && ! -e $tmp/etc/flake.lock ]]
 echo "ok    update moves flake.lock only when it is applied"
 
+# A linked flake.lock stays a link, is written through it, and only after a yes.
+linked() {
+  rm -f "$tmp/etc/flake.lock" "$tmp/real.lock"
+  agentReset
+  mv "$tmp/etc/flake.lock" "$tmp/real.lock"
+  cp "$tmp/real.lock" "$tmp/old.lock"
+  ln -s "$tmp/real.lock" "$tmp/etc/flake.lock"
+}
+linked; run n update; [[ $status == 1 && -L $tmp/etc/flake.lock ]]; cmp "$tmp/old.lock" "$tmp/real.lock"
+linked; run y update; [[ $status == 0 && -L $tmp/etc/flake.lock && $(<"$tmp/real.lock") == newer ]]
+grep -q "^cp .*/flake.lock$" "$tmp/installed"
+linked; touch "$tmp/switch-fails"; run y update
+[[ $status == 7 && -L $tmp/etc/flake.lock ]]; cmp "$tmp/old.lock" "$tmp/real.lock"
+rm "$tmp/etc/flake.lock"
+echo "ok    a linked flake.lock stays a link"
+
 for command in "install pi" update "update, no lock yet"; do
   agentReset
   [[ $command != *"no lock"* ]] || rm "$tmp/etc/flake.lock" "$tmp/before/flake.lock"
@@ -349,3 +367,35 @@ for command in "install pi" "remove pi" update; do
   said "no $tmp/etc/skein.json, so agents cannot be changed here"
 done
 echo "ok    without skein.json the agents cannot be changed"
+
+# skein-update-nixos: every input moves, and a no has its own exit status.
+updateReset() {
+  agentReset
+  printf '#!/bin/sh\nexit 1\n' > "$tmp/systemd-detect-virt"
+}
+update() { # answer, argument...
+  local answer=$1
+  shift
+  status=0
+  skein-update-nixos "$@" <<< "$answer" > "$tmp/out" 2>&1 || status=$?
+}
+
+updateReset; echo '{}' > "$tmp/metadata.json"; update y
+[[ $status == 0 && $(<"$tmp/etc/flake.lock") == newer && -e $tmp/applied ]]
+cmp "$tmp/before/skein.json" "$tmp/etc/skein.json"
+said "Applied: the system is updated."; said "flake.lock changed"; empty
+if said "agent"; then exit 1; fi
+updateReset; touch "$tmp/lock-same"; update y; [[ $status == 0 ]]; said "Nothing is newer."; restored
+[[ ! -e $tmp/built.json ]]
+updateReset; update n; [[ $status == 130 ]]; said "Not applied"; restored
+updateReset; touch "$tmp/update-fails"; update y; [[ $status == 1 ]]; restored
+updateReset; touch "$tmp/build-fails"; update y; [[ $status == 1 ]]; restored
+updateReset; touch "$tmp/switch-fails"; update y
+[[ $status == 7 ]]; diff -r "$tmp/before" "$tmp/etc"; said "old choice again"; empty
+updateReset; touch "$tmp/sudo-refuses"; update y; [[ $status == 1 ]]; said "was not changed"; restored
+updateReset; update y now; [[ $status == 2 ]]; said "Usage: skein-update-nixos"; restored
+[[ ! -e $tmp/built.json ]]
+updateReset; rm "$tmp/etc/skein.json"; update y
+[[ $status == 1 && ! -e $tmp/built.json && ! -e $tmp/applied ]]
+said "no $tmp/etc/skein.json, so it cannot be updated here"
+echo "ok    skein-update-nixos moves every input, and only after a yes"
