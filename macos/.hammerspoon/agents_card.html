@@ -24,6 +24,10 @@ html, body {
   top: 56px;
   left: 56px;
   right: 56px;
+  /* never past the window's shadow border; the list takes what is left and scrolls */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 112px);
   padding: 26px 28px;
   border-radius: 32px;
   background:
@@ -54,15 +58,24 @@ p { margin-top: 14px; line-height: 1.45; }
 .note { font-size: 13px; opacity: 0.8; }
 .warn { font-weight: 600; }
 
-ul { list-style: none; margin-top: 16px; max-height: 230px; overflow-y: auto; }
+/* the padding holds the focus outline, which the list would cut off, and the scrollbar */
+ul { list-style: none; margin: 16px -12px 0 -6px; padding: 0 12px 0 6px; min-height: 0; overflow-y: auto; }
 li {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 0;
   border-top: 1px solid rgba(var(--fg), 0.16);
 }
-li span:last-child { opacity: 0.8; }
+li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+li span { display: block; font-size: 12px; opacity: 0.8; }
+li button { padding: 3px 9px; font-size: 12px; }
+button[aria-pressed="true"] {
+  background: rgb(var(--accent));
+  border-color: rgb(var(--accent));
+  color: rgb(var(--bg));
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
+}
 </style>
 </head>
 <body>
@@ -73,9 +86,9 @@ const data = /*DATA*/ null;
 
 const card = document.getElementById("card");
 
-function post(action) {
+function post(action, agent) {
   if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.picker) {
-    window.webkit.messageHandlers.picker.postMessage({ action });
+    window.webkit.messageHandlers.picker.postMessage(agent === undefined ? { action } : { action, agent });
   }
 }
 
@@ -115,20 +128,43 @@ function show() {
   add(card, "p", "Turning AI on or off adds or removes the shared instructions, skills, hooks and the brain and skein-core commands. Agent apps, your files and logins stay.", "note");
 }
 
+// a button of one agent's row; its label for screen readers has the agent's name
+function agentButton(row, verb, agent, value) {
+  const action = verb.toLowerCase();
+  const button = add(row, "button", verb);
+  button.setAttribute("aria-label", verb + " " + agent.name);
+  button.dataset.action = action;
+  button.dataset.agent = agent.id;
+  button.addEventListener("click", () => post(action, value === undefined ? agent.id : value));
+  return button;
+}
+
 function agents() {
   if (data.loading) { add(card, "p", "Reading the agents…"); return; }
   if (!data.agents) { add(card, "p", "The list of agents could not be read (skein-core)."); return; }
   const all = Array.isArray(data.agents) ? data.agents : [];
+  const installed = all.filter(agent => agent.installed !== "no");
+  if (data.failed) add(card, "p", data.failed, "warn").setAttribute("role", "alert");
+  if (typeof data.default !== "string") add(card, "p", "The default agent could not be read (skein-core default).", "warn");
+  if (!installed.length) add(card, "p", "No agent is installed. Use Install below.");
   const list = add(card, "ul");
-  const missing = [];
-  for (const agent of all) {
-    if (agent.installed === "no") { missing.push(agent.name); continue; }
+  for (const agent of installed) {
     const row = add(list, "li");
-    add(row, "span", agent.name);
-    add(row, "span", agent.installed !== "yes" ? "installation not known"
+    const about = add(row, "div", agent.name);
+    add(about, "span", agent.installed !== "yes" ? "installation not known"
       : typeof agent.version === "string" ? agent.version : "version not known");
+    const chosen = data.default === agent.id;
+    agentButton(row, "Default", agent, chosen ? "none" : agent.id).setAttribute("aria-pressed", String(chosen));
+    for (const verb of ["Start", "Update", "Remove"]) agentButton(row, verb, agent);
   }
-  if (missing.length) add(card, "p", "Not installed: " + missing.join(", "), "note");
+  for (const agent of all) {
+    if (agent.installed !== "no") continue;
+    const row = add(list, "li");
+    add(row, "div", agent.name);
+    // a chosen default that is not installed can still be cleared
+    if (data.default === agent.id) agentButton(row, "Default", agent, "none").setAttribute("aria-pressed", "true");
+    agentButton(row, "Install", agent);
+  }
 }
 
 document.addEventListener("keydown", event => {
@@ -143,7 +179,14 @@ document.addEventListener("keydown", event => {
   if (event.key === "Enter" && at >= 0) { buttons[at].click(); event.preventDefault(); }
 });
 
-window.focusSearch = () => { const button = card.querySelector("button"); if (button) button.focus(); };
+// the first button, or the one that was pressed before the page was drawn again
+window.focusSearch = () => {
+  const focus = data.focus;
+  const button = (focus && [...card.querySelectorAll("button")]
+    .find(b => b.dataset.action === focus.action && b.dataset.agent === focus.agent))
+    || card.querySelector("button");
+  if (button) button.focus();
+};
 
 show();
 window.focusSearch();

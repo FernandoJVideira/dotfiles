@@ -44,6 +44,7 @@ shellcheck bootstrap.sh lib/*.sh tests/*.sh   # one old warning in lib/secrets.s
 tests/mac-first-run.sh      # getting the Command Line Tools and the repository, with stand-ins
 tests/mac-bootstrap.sh      # the Mac setup, on a throwaway home
 tests/mac-ai-switch.sh      # what skein-ai leaves in mac.json, with a stand-in bootstrap.sh
+tests/mac-agents-card.sh    # which messages the Agents card accepts and what they run, with stand-ins
 tests/claude-settings.sh    # what a switch does to Claude's settings.json
 tests/skill-links.sh        # what the Linux installer links for agents, and what of yours it leaves
 tests/mac-font.sh           # which font a switch gives Kitty, with and without Dank Mono

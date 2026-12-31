@@ -3,8 +3,9 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.6, the buttons for its commands on the Agents page and the Mac's card.** The commands work on both
-systems. Codex on the Mac still moves to Nix. The rest of phase 10 follows, then phase 11,
+**Next step: 10.6, the buttons for its commands on the Agents page and the Mac's card.** The buttons are
+built and wait for a trial on both systems. Codex on the Mac comes from Nix and waits for its check in T3 Code. The
+rest of phase 10 follows, then phase 11,
 phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the
 `skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the switch's button
 pressed once more on a physical machine, and the profile switch tried there. The rest of 9.8 waits for a controller,
@@ -513,11 +514,15 @@ On the physical machine:
   - [x] On the Mac and SkeinOS the agents come from Nix, listed in `ai.clients`. `skein-ai` shows a change and asks, and
         updates them without the rest of the system (Product, 6.7.1 and 7.6; Roadmap, Phase 8)
   - [x] The Mac: switched to it, with Claude Code from `nixpkgs-unstable` (Product, 7.6)
-  - [ ] The Mac: Codex from Nix instead of its own installer, with its login kept **(ask)** (Product, 7.6)
+  - [ ] The Mac: Codex from Nix instead of its own installer, with its login kept **(ask)** (Product, 7.6).
+        Done: installed by a switch, found first in the terminal, still logged in, and it answers. Missing: a message to
+        it in T3 Code, then the removal of the old copy
   - [x] SkeinOS: one agent installed, chosen, started, updated and removed on a physical machine. A "no" changed
         nothing, and its settings stayed after the removal (Product, 6.7)
   - [ ] Buttons for it on the Agents page and the Mac's card, through the same commands (Product, 6.7 and 6.7.2;
         Roadmap, Phase 8)
+    - [ ] The Agents page: built in Skein. Missing: tried on a physical machine, each button once **(ask)**
+    - [ ] The Mac's card: built, and it reads the default agent. Missing: each button pressed once
 - [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
 - [ ] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
   - [x] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
