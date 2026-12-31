@@ -160,6 +160,28 @@ for virt in 1 0; do
 done
 echo "ok    yes writes skein.json and applies the reviewed system"
 
+# A failed switch can leave skein.json different from the running system, and then the same choice still builds.
+reset; echo "gaming on" > "$tmp/selection"
+skein-ai on <<< y >/dev/null
+chosen "$tmp/etc/skein.json" gaming true
+[[ -e $tmp/applied ]]
+reset; echo "hybrid off" > "$tmp/selection"; echo "hybrid off" > "$tmp/system/etc/skein/selection"
+skein-profile hybrid <<< y >/dev/null
+chosen "$tmp/etc/skein.json" hybrid false
+[[ -e $tmp/applied ]]
+# When the file agrees, or does not hold the value, there is nothing to do.
+for case in "off|$old|skein-ai off" "on|${old/false/true}|skein-ai on" "off|$old|skein-profile gaming" \
+  "on|{}|skein-ai on" "off|{}|skein-profile gaming"; do
+  IFS='|' read -r ai file command <<< "$case"
+  reset; echo "gaming $ai" > "$tmp/selection"
+  echo "$file" > "$tmp/etc/skein.json"; cp "$tmp/etc/skein.json" "$tmp/before/"
+  # shellcheck disable=SC2086 # the command and its argument
+  $command <<< y >/dev/null
+  [[ ! -e $tmp/built.json ]]
+  unchanged; empty
+done
+echo "ok    a choice waiting in skein.json is built, and one that agrees is not"
+
 refused() { # command, exit status
   local status=0
   # shellcheck disable=SC2086 # the command and its argument

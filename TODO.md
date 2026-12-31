@@ -551,6 +551,10 @@ On the physical machine:
 - [ ] 10.15 Usage and limits come through the Core (Product, 6.7). Today they are in Skein's own script
 - [x] 10.16 SkeinOS: after a switch that changes Skein or Quickshell, the bar restarts by itself. While the screen is locked it waits
       for the unlock, because the lock screen is part of the bar (Product, 6.7.1; owner request)
+- [ ] 10.17 A switch does not fail on a full boot partition (owner request; found in 10.11)
+  - [x] The boot menu keeps the newest 10 generations, and a machine can set another number
+  - [x] After a switch that failed, the AI and profile switches also look at the saved choice, so choosing the old value again works
+  - [ ] Tried on the laptop, whose boot partition was full
 
 **Finished when** AI can be turned on and off on both systems and nothing of the user's is lost.
 

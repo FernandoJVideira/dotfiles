@@ -5,6 +5,8 @@
     # NetworkManager owns DHCP and supplies nmcli and nmtui for Skein.
     networking.networkmanager.enable = true;
     hardware.bluetooth.enable = true;
+    # Each generation can take about 70 MB of the boot partition, and a full one makes a switch fail.
+    boot.loader.systemd-boot.configurationLimit = lib.mkDefault 10;
 
     services.pipewire = {
       enable = true;

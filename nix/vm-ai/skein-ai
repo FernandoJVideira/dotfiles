@@ -12,13 +12,17 @@ usage() { echo "Usage: skein-ai [on|off|is-on|install <agent>|remove <agent>|upd
 # The names the system has, as /etc/skein/clients lists them.
 listed() { jq -er '.ai.clients // [] | unique | join("\n")' "$@"; }
 has_clients() { [[ -r $1 && $(<"$1") == "$wanted" ]]; }
+# Whether skein.json agrees with "nothing to change". A switch that failed can leave it different from the running system.
+saved() { [[ ! -f $folder/skein.json ]] || jq -e --arg v "$1" "$2" "$folder/skein.json" >/dev/null; }
 read -r profile ai < "$selection"
 case ${0##*/} in
   skein-ai)
     case ${1:-} in
       "") echo "$ai"; exit ;;
       is-on) [[ $ai == on ]]; exit ;;
-      on|off) [[ $ai != "$1" ]] || exit 0; ai=$1 ;;
+      on|off)
+        if [[ $ai == "$1" ]] && saved "$1" '.ai.enable | . == null or . == ($v == "on")'; then exit 0; fi
+        ai=$1 ;;
       install|remove)
         [[ $# == 2 ]] || usage
         command=$1 agent=$2
@@ -35,7 +39,7 @@ case ${0##*/} in
     ;;
   skein-profile)
     [[ $# -gt 0 ]] || { echo "$profile"; exit; }
-    [[ $profile != "$1" ]] || exit 0
+    if [[ $profile == "$1" ]] && saved "$1" '.profile | . == null or . == $v'; then exit 0; fi
     profile=$1
     ;;
 esac

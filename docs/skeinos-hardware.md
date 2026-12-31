@@ -85,6 +85,8 @@ model server, whether AI is on or off. To use one, add it to your own configurat
 
 To go back, run `sudo nixos-rebuild switch --rollback --no-flake --no-reexec`, then set `skein.json` back by hand.
 Otherwise the next rebuild brings the choice back.
+The boot menu shows the newest 10 generations; set `boot.loader.systemd-boot.configurationLimit` in your own
+configuration to change that number. Older generations stay on the disk until you delete them.
 
 A switch that brings a new Skein or Quickshell restarts the bar by itself, and on a locked session it waits until you
 unlock. A new Hyprland needs a new login.
