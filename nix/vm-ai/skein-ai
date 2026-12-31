@@ -2,6 +2,8 @@
 # Both commands review a single change against the running generation.
 set -euo pipefail
 selection=/run/current-system/etc/skein/selection
+folder=/etc/nixos
+bootDefault=/nix/var/nix/profiles/system
 read -r profile ai < "$selection"
 case ${0##*/} in
   skein-ai)
@@ -18,13 +20,6 @@ case ${0##*/} in
     profile=$1
     ;;
 esac
-# Only the VirtualBox system is built below; a physical machine could not start it.
-if ! systemd-detect-virt --quiet --vm; then
-  echo "This only works in the virtual machine. Change skein.profile or skein.ai.enable in this machine's NixOS configuration and rebuild." >&2
-  exit 1
-fi
-[[ ${0##*/} != skein-ai ]] ||
-  echo "This changes the Core, Agents panel, shortcut, crash watcher and managed instructions and skills."
 case $profile in
   minimal) target=vm ;;
   work-development) target=vm-work ;;
@@ -34,11 +29,32 @@ case $profile in
 esac
 if [[ $ai == on ]]; then target+=-ai; fi
 
-cd "$HOME/Projects/dotfiles"
+# A machine with skein.json builds its own flake, in a VM or not.
+machine=
+if [[ -f $folder/skein.json ]]; then
+  machine=yes
+elif ! systemd-detect-virt --quiet --vm; then
+  echo "This machine's configuration has no $folder/skein.json. See docs/skeinos-hardware.md." >&2
+  exit 1
+fi
+[[ ${0##*/} != skein-ai ]] ||
+  echo "This changes the Core, Agents panel, shortcut, crash watcher and managed instructions and skills."
+
 tmp=$(mktemp -d)
-trap 'rm -f "$tmp/system"; rmdir "$tmp"' EXIT
-echo "Reviewing $profile with AI $ai from $PWD#$target"
-nix build --no-write-lock-file --out-link "$tmp/system" ".#nixosConfigurations.$target.config.system.build.toplevel"
+trap 'rm -rf "$tmp"' EXIT
+if [[ $machine ]]; then
+  # The new choice goes into a copy; the folder changes only after a yes.
+  cp -R "$folder/." "$tmp/flake"
+  jq -e --arg profile "$profile" --arg ai "$ai" '.profile = $profile | .ai.enable = ($ai == "on")' \
+    "$folder/skein.json" > "$tmp/new.json"
+  mv "$tmp/new.json" "$tmp/flake/skein.json"
+  flake=path:$tmp/flake from=$folder target=$(uname -n)
+else
+  cd "$HOME/Projects/dotfiles"
+  flake=. from=$PWD
+fi
+echo "Reviewing $profile with AI $ai from $from#$target"
+nix build --no-write-lock-file --out-link "$tmp/system" "$flake#nixosConfigurations.$target.config.system.build.toplevel"
 system=$(readlink -f "$tmp/system")
 if [[ ! -f $system/etc/skein/selection || $(<"$system/etc/skein/selection") != "$profile $ai" ]]; then
   echo "The build does not match the requested profile and AI setting." >&2
@@ -48,4 +64,19 @@ nix store diff-closures /run/current-system "$system"
 echo "sudo nixos-rebuild switch --store-path $system"
 read -r -p "Apply this system now and make it the boot default? [y/N] " answer
 [[ $answer == y || $answer == Y ]] || exit 0
-sudo nixos-rebuild switch --store-path "$system"
+if [[ $machine ]]; then
+  cp "$folder/skein.json" "$tmp/old.json"
+  sudo install -m 644 "$tmp/flake/skein.json" "$folder/skein.json"
+fi
+status=0
+sudo nixos-rebuild switch --store-path "$system" || status=$?
+if [[ $machine && $status != 0 ]]; then
+  if [[ $(readlink -f "$bootDefault") == "$system" ]]; then
+    echo "The new system is installed, but the switch reported an error. $folder/skein.json keeps the new choice." >&2
+  elif sudo install -m 644 "$tmp/old.json" "$folder/skein.json"; then
+    echo "The switch failed. $folder/skein.json has its old choice again." >&2
+  else
+    echo "The switch failed, and so did restoring $folder/skein.json. Set its old choice by hand." >&2
+  fi
+fi
+exit "$status"

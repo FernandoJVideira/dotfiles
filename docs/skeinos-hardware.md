@@ -31,7 +31,7 @@ Replace the `<...>` parts:
         {
           hardware.facter.reportPath = ./facter.json;
           boot.loader.systemd-boot.enable = true; # or the loader the machine has
-          skein.profile = "<minimal|work-development|gaming|hybrid>";
+          skein = builtins.fromJSON (builtins.readFile ./skein.json);
           services.xserver.xkb.layout = "<layout, for example pt>";
           system.stateVersion = "<the release first installed>";
         }
@@ -39,6 +39,13 @@ Replace the `<...>` parts:
     };
   };
 }
+```
+
+`skein.json`, next to the flake, holds the profile (`minimal`, `work-development`, `gaming` or `hybrid`) and the AI
+choice. If the folder is a Git repository, add the file to it.
+
+```json
+{ "profile": "gaming", "ai": { "enable": false } }
 ```
 
 `services.xserver.xkb.layout`, with `services.xserver.xkb.variant` if needed, sets the keyboard of the login screen and
@@ -51,8 +58,12 @@ The desktop user is `dev`. Give it a password before the first start: `users.use
 a file outside the flake's folder that only root can read. NixOS uses it only when it creates the account. The shell and
 editor settings are links into `~/Projects/dotfiles`, so `dev` also needs a clone of this repository there.
 
-Skein's AI and profile switches do not work on physical machines yet. Change `skein.ai.enable` or `skein.profile` in the
-host's configuration and rebuild.
+Skein's AI and profile switches (`skein-ai on|off` and `skein-profile <name>`) build this flake from a copy with the new
+choice, without updating its lock file. The attribute must be named after the host name. They show the package changes and
+ask. A yes writes `skein.json` and switches. Other pending edits in the folder are built too.
+
+To go back, run `sudo nixos-rebuild switch --rollback --no-flake --no-reexec`, then set `skein.json` back by hand.
+Otherwise the next rebuild brings the choice back.
 
 ## What NixOS sets from it
 
@@ -110,6 +121,9 @@ The host names a card by its PCI address, as printed in that list:
 ```nix
 skein.graphics.primary = "0000:00:02.0";
 ```
+
+Nix does not take this line in the same `{ ... }` as `skein = builtins.fromJSON ...`. Give it its own block in `modules`:
+`{ skein.graphics.primary = "0000:00:02.0"; }`.
 
 `/etc/skein/graphics` lists every card and marks the desktop's one. With two or more cards Hyprland gets all of them,
 the chosen one first. This is about graphics cards only, not the Hybrid software profile.
