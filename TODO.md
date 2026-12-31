@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: phase 11, from 11.6, then the open parts of 11.7.** Then phase 12 with its results
+**Next step: phase 11, the open parts of 11.7.** Then phase 12 with its results
 tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
 13.1. 13.12 still needs the profile switch tried on a physical machine.
 The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
@@ -600,7 +600,10 @@ On the physical machine:
 - 11.4 Not built, see 11.3: D2, budgets, and the coordinator reduced to what the Core does not do (03, 8)
 - [x] 11.5 Agents without subagents fall back to D0 and say so (00, 8, scenario 8). Tested with stand-ins for Codex and
   an older Claude, and with the real Claude in `no-helper`
-- [ ] 11.6 The cleanup of phase 0 as a command: inspect, ask per project, back up, apply, verify, undo (01, 22; 05)
+- [x] 11.6 The cleanup of phase 0 as a command: inspect, ask per project, back up, apply, verify, undo (01, 22; 05).
+  Tested the whole way with the real Claude on made-up projects in a throwaway home: archive, delete memory, delete
+  history, undo, forget. The report was compared by hand with this Mac's own data. Not tried on SkeinOS, and the first
+  cleanup of a real project is the owner's
 - [ ] 11.7 Run the remaining scenarios: 6 to 8, 11, 13, and the part of 12 about child permissions (00, 8)
   - [x] 6, a noisy investigation, when the task asks for the helper
   - [x] 8, an agent without subagents
@@ -698,7 +701,7 @@ Differences the owner approved.
 | Keep a backup from before the reset, to go back to (06, 10) | Only the old notes can come back, from the Brain's Git history. Claude's old settings and local memories cannot | The owner's decision not to keep the backup |
 | Test AMD and NVIDIA | AMD stays untested and is documented as such | No AMD card to test on |
 | Triage and retrieval are two operations, and a skip reads no records (02, 9 and 12) | One command, `brain find`. The agent skips by not calling it; a skip from the command returns no text | One call less for each task, and searching the files takes milliseconds |
-| Deleting a project's memory is a supported operation (02, 15.2) | Done by hand, with the owner's approval, not by the `brain` command | Rare, and the most dangerous thing the command could do |
+| Deleting a project's memory is a supported operation (02, 15.2) | `brain` does it since 11.6, but the deleted notes stay in the vault's Git history. Lines in other notes that name the project are listed before the yes and stay | Rewriting a history that several machines sync is riskier than keeping it, and the command warns about it. Only the owner can tell whether such a line is still useful |
 | A decision can cover several projects (02, 4.4) | Every decision belongs to one project. A choice that several share is a page of `knowledge/`, with a date and no status | One less kind of record |
 | The audit also finds contradictions, facts the code already tells, repeated documentation, records without a source and stale local paths (02, 15) | `brain check` leaves them out. An agent looks for them when asked to review the notes | They need a reader, and local paths differ on each machine |
 | Nine contracts from the start (01, 7.1; 00, 7) | Five in phase 6, and D1 adds only a task mode and a capability. Delegation, events and sessions are not built, and handoffs are the Brain's | Claude Code's own subagents do the hand-over, and nothing would read these records. 00, 7 asks for no speculative fields |
@@ -709,3 +712,5 @@ Differences the owner approved.
 | Logins are stored in the Keychain or Secret Service (Product, 6.7.2) | Each agent keeps its own login where it does by default: Claude Code in the Keychain on the Mac, otherwise in a file only the user can read | Skein must not own credentials (01, 4.2), and 01, 15 allows such a file. Changing where Codex keeps it would sign the owner out |
 | Report whether the hardware can run local models, where possible (Product, 7.6) | Not built | Nothing in Skein would use the answer yet |
 | D2: several agents with a coordinator (01, 8.3; 00, phase 5; 03, 8) | Not built. The coordinator skill stays the user's opt-in | A helper cost as much or more and took twice as long, with equal results. Parallel work was not measured |
+| The audit also reports on agent configuration and offers choices for each finding (05, 4.2 and 6.2) | `skein-core clean` does not. That is left to Claude's own `/doctor prompt-audit` and `/memory` | The owner chose history and Brain records only, and Claude already has those tools |
+| Each project can also have its agent integration disabled or be marked merged or renamed (05, 6.1) | Neither choice is offered, and Codex is only listed | Claude's history and the Brain's records are the parts that pile up |

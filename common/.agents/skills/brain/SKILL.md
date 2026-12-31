@@ -85,6 +85,12 @@ EOF
 notes that contradict each other or the code. List what you would change and ask. Changes to pages go through
 `propose` and `save`.
 
+## A project's status: only when the user asks
+
+`brain lifecycle <id> active|dormant|archive|delete` shows what would change, for one project at a time. Show it, ask,
+and after the yes run `brain save <proposal>`. `brain undo <proposal>` puts it back. Never run `brain forget` unasked: it
+deletes the backup for good.
+
 ## What the command does not write
 
 These are edited by hand, after showing the change and getting the user's yes:

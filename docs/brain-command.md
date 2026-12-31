@@ -4,7 +4,7 @@ The Claude hooks and the `brain` skill use it; [brain.md](brain.md) describes ho
 and the Linux installers build it into `~/.local/bin` (`lib/brain.sh`). This page is the contract the code is written against; the spec it comes from is
 `skein-agent-architecture-pack/02-AGENT-BRAIN-V2-SPEC.md`.
 
-`brain` finds, proposes and saves notes in the Brain. It runs, answers and exits: no server, no model, no network, no
+`brain` finds, proposes and saves notes in the Brain, and changes the status of a project or deletes it. It runs, answers and exits: no server, no model, no network, no
 index file and no log of what was asked. It knows nothing about Claude or Skein, and the notes stay plain Markdown that
 works without it. Hooks keep doing the Git sync.
 
@@ -20,6 +20,9 @@ edit to a program there would run on every machine.
 | `brain find <words>` | Whether anything is relevant, and where | `triage`, `retrieve` |
 | `brain propose <record>` | Checks new text and shows the change, without making it | `propose_capture`, `create_handoff` |
 | `brain save <proposal>` | Makes an approved change | `apply_capture` |
+| `brain lifecycle <id> <change>` | Shows what making a project active or dormant, archiving or deleting it does | 15.2 |
+| `brain undo <proposal>` | Puts a saved lifecycle change back | |
+| `brain forget <proposal>` | Deletes the backup of a saved lifecycle change | 15.2 |
 | `brain resume [handoff]` | The latest open handoff of the project and the records it links to | `resume` |
 | `brain check` | Reports problems and changes nothing | `lint` |
 
@@ -39,7 +42,7 @@ Reading commands start their output with the outcome, and each outcome has its e
 | `unavailable` | 3 | There is no readable Brain: carry on without it |
 
 `project` uses 0, 1, 2 and 3 in the same way: one project, none, several, no Brain. It calls the first two `found` and
-`none`. `propose` and `save` exit with 0 when they did their work and 4 when they refused. `check` exits with 0 when it
+`none`. `propose`, `save`, `lifecycle`, `undo` and `forget` exit with 0 when they did their work and 4 when they refused. `check` exits with 0 when it
 found nothing and 5 when it found something. Wrong use of any command is 64.
 
 ## `brain project`
@@ -134,7 +137,8 @@ saved: /home/you/Brain/projects/shop/decisions.md
 ```
 
 **Every write needs the owner's yes**, for all five kinds. An agent shows the proposal, waits, then runs `save`. The
-command cannot see who approved, so an agent's permission settings must ask for `brain save`. Claude Code's do
+command cannot see who approved, so an agent's permission settings must ask for `brain save`, and for `brain undo` and
+`brain forget`. Claude Code's do
 (`common/.claude/startup-settings.json`).
 
 `propose`:
@@ -168,7 +172,8 @@ it. Only a dated bullet of an old list can be marked this way.
 
 With `--json`, `propose` answers with `schema_version`, `outcome` (`proposed`, `refused` or `unavailable`), `proposal`,
 `record`, `kind`, `new`, `files` (each with `path` and `diff`), `similar`, `warnings` and `reasons` (why it refused). `save`
-answers with `schema_version`, `outcome` (`saved`, `refused` or `unavailable`), `files`, `warnings` and `reasons`.
+answers with `schema_version`, `outcome` (`saved`, `refused` or `unavailable`), `files`, `warnings` and `reasons`, and with
+`backup` for a lifecycle change.
 
 ### A decision
 
@@ -189,6 +194,62 @@ text has none.
 
 The old `decisions.md` lists stay as they are. `find` reads them line by line and treats an entry as accepted unless it says
 `(superseded by <id>)`. Only new decisions get a file.
+
+## `brain lifecycle`, `brain undo` and `brain forget`
+
+```text
+$ brain lifecycle shop archive
+proposal 7f3a90c2: archive shop
+
+INDEX.md
+  …
+(the lines that change, in every file)
+
+move: projects/shop to archive/projects/shop
+stays as it is: knowledge/mail.md:4  the shop sends its mails through a queue
+
+Nothing is written yet. After the owner's yes: brain save 7f3a90c2
+
+$ brain save 7f3a90c2
+saved: (each file)
+backup: /home/you/.local/state/brain/backups/7f3a90c2
+undo: brain undo 7f3a90c2
+```
+
+`lifecycle` writes nothing in the Brain. It makes a proposal that `save` carries out, with the owner's yes like any other.
+
+| Change | What it does |
+|---|---|
+| `active`, `dormant` | Sets `status` and `status_confirmed` in `project.yml` and moves the project's line in `INDEX.md`. An archived project comes back from `archive/projects/`, and its links with it |
+| `archive` | Moves `projects/<id>` to `archive/projects/<id>`, sets the status and `archived`, moves the index line and changes the links |
+| `delete` | Removes the project's folder, archived or not, and its index line. The vault's Git history still has the notes |
+
+- When a folder moves, links to it in other notes change, and so do relative links in the moved notes that would lead
+  elsewhere. Code, hidden files, links behind a symlink and notes that are not UTF-8 are left as they are.
+- Other lines that name the project by its id or link into its folder are listed as mentions and stay as they are.
+- Files that are not text, hidden files and symlinks in the folder are moved as they are, with their modes. A symlink is
+  never followed.
+- A project that already is what was asked, an unknown id and a target folder that exists are refused.
+- `save` works the change out again and refuses when anything differs from what was shown: a changed file, one that was
+  added to or removed from a folder that moves or goes, or a new mention or link. It first makes a backup, then does
+  everything or nothing.
+- `undo` puts the change back, all of it or none, also after a `save` that was stopped halfway. Only the files that the
+  change wrote are written. One that was changed since is merged with `git merge-file`, so that later cleanups of other
+  projects are kept. A moved folder goes back with everything that is in it now.
+- When `INDEX.md` alone does not merge, for example after a change to a neighbouring line, `undo` puts back everything
+  else, leaves `INDEX.md` as it is and warns with the project's old line, to be put in by hand.
+- `delete` sets the folder aside before it removes it. If it then holds something that is not in the backup, because a
+  file arrived at the last moment, it is kept and `save` and `undo` warn with its full path.
+- `undo` refuses, and changes nothing, when a file does not merge (or there is no git), when one is gone, when a moved
+  folder is in both places or in neither, or when there is a folder where a deleted one was that differs from it. Later
+  changes to other projects may then have to be undone first.
+- The backup is in `<state folder>/backups/<proposal>/`, readable only by the user, and does not expire. It is not synced,
+  so `undo` works only on the machine that made the change. `undo` keeps it; only `forget` deletes it, for good.
+
+With `--json`, `lifecycle` answers with `schema_version`, `outcome` (`proposed`, `refused` or `unavailable`), `proposal`,
+`project`, `change`, `edits` (each with `path` and `diff`), `moves` (each with `from` and `to`), `deletes`, `mentions` (each
+with `path`, `line` and `text`), `warnings` and `reasons`. `undo` and `forget` answer with `schema_version`, `outcome`
+(`undone` or `forgotten`, `refused` or `unavailable`), `files` (the full paths put back), `warnings` and `reasons`.
 
 ## `brain resume`
 
@@ -288,4 +349,5 @@ The outcome is `clean`, with exit code 0, or a list of problems, with 5. With `-
    date and no status (02, 4.4).
 4. **`check` reports only what the files show.** Contradictions, facts that the code already tells, repeated documentation
    and records without a source need a reader. Local paths are not checked, because each machine has its own (02, 15).
-5. **Deleting a project's memory (02, 15.2) is not a command.** It stays manual, with the owner's approval of what goes.
+5. **Deleting a project's memory (02, 15.2) leaves the Git history.** `lifecycle delete` removes the notes and keeps a local
+   backup until `forget`. Older versions stay in the vault's history.

@@ -109,8 +109,8 @@ Sync happens in the background while you work, as well as at the session boundar
    compacted) `brain-end.sh` (no model, no network wait) commits the vault and pushes it. It writes no notes.
 
 Two limits. Whether a task needs the notes is Claude's judgement, from its instructions, so it can miss one; no hook
-forces the lookup. And the `ask` rule covers `brain save` only: that Claude does not edit files in `~/Brain` directly is
-an instruction, not a lock. A rule for those edits would also stop Claude Code's own auto-memory at every write.
+forces the lookup. And the `ask` rules cover only `brain save`, `brain undo` and `brain forget`: that Claude does not
+edit files in `~/Brain` directly is an instruction, not a lock. A rule for those edits would also stop Claude Code's own auto-memory at every write.
 
 Reading does not ask: the `allow` rules in the same file let every session read all of `~/Brain`, the notes of other
 projects too, and run `brain find` and `brain project`. A vault that `BRAIN_DIR` puts elsewhere needs a `Read` rule of its own.

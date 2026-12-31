@@ -46,6 +46,16 @@ const usage = `usage: brain <command>
   save <proposal>    make a proposed change, after the owner's yes
     --json           the answer for programs
 
+  lifecycle <id> active|dormant|archive|delete
+                     show what changing a project's status, or deleting it, does; writes nothing
+    --json           the answer for programs
+
+  undo <proposal>    put back a saved lifecycle change
+    --json           the answer for programs
+
+  forget <proposal>  delete the backup of a saved lifecycle change, for good
+    --json           the answer for programs
+
   resume [handoff]   the project's newest open handoff, and the records it links to
     --project <id>   of this project instead of the folder's
     --json           the answer for programs
@@ -78,6 +88,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runPropose(args[1:], stdin, stdout, stderr)
 	case "save":
 		return runSave(args[1:], stdout, stderr)
+	case "lifecycle":
+		return runLifecycle(args[1:], stdout, stderr)
+	case "undo", "forget":
+		return runBackup(args[0], args[1:], stdout, stderr)
 	case "resume":
 		return runResume(args[1:], stdout, stderr)
 	case "check":
