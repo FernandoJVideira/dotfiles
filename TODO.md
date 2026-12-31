@@ -3,7 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: 10.6, install, start, choose, update and remove agents.** The rest of phase 10 follows, then phase 11,
+**Next step: 10.6, the buttons for its commands on the Agents page and the Mac's card.** The commands work on both
+systems. Codex on the Mac still moves to Nix. The rest of phase 10 follows, then phase 11,
 phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the
 `skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the switch's button
 pressed once more on a physical machine, and the profile switch tried there. The rest of 9.8 waits for a controller,
@@ -511,9 +512,10 @@ On the physical machine:
         owner. It never makes a second copy, and "None" is a choice (Product, 6.7 and 7.6)
   - [x] On the Mac and SkeinOS the agents come from Nix, listed in `ai.clients`. `skein-ai` shows a change and asks, and
         updates them without the rest of the system (Product, 6.7.1 and 7.6; Roadmap, Phase 8)
-  - [ ] The Mac: switched to it, with Codex from Nix instead of its own installer **(ask)** (Product, 7.6)
-  - [ ] SkeinOS: one agent installed, chosen, started, updated and removed on a physical machine **(ask)**
-        (Product, 6.7)
+  - [x] The Mac: switched to it, with Claude Code from `nixpkgs-unstable` (Product, 7.6)
+  - [ ] The Mac: Codex from Nix instead of its own installer, with its login kept **(ask)** (Product, 7.6)
+  - [x] SkeinOS: one agent installed, chosen, started, updated and removed on a physical machine. A "no" changed
+        nothing, and its settings stayed after the removal (Product, 6.7)
   - [ ] Buttons for it on the Agents page and the Mac's card, through the same commands (Product, 6.7 and 6.7.2;
         Roadmap, Phase 8)
 - [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
