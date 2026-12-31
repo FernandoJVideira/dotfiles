@@ -561,7 +561,10 @@ On the physical machine:
 - [ ] 13.10 Recovery and rollback on an installed system
 - [ ] 13.11 Install size and image size measured; no unused drivers installed
 - [ ] 13.12 Switch the profile and AI from Skein on a physical machine, with a review before it is applied
-      (Product, 6.7.1 and 10.5)
+      (Product, 6.7.1 and 10.5). Moved forward at the owner's request
+  - [x] The switches build a copy of a machine's own flake with the choice in `skein.json`, ask, and write it only after
+        a yes. Checked with stand-ins (Product, 6.7.1 and 10.5)
+  - [ ] Check both switches on a physical machine **(ask)** **(Linux)** (Product, 6.7.1 and 10.5)
 
 **Finished when** Product, 15 "Universal ISO and installer" is true and someone can answer the questions in 09, 10 with yes.
 

@@ -63,7 +63,7 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
 | `nix/skeinos/` | The NixOS side (SkeinOS): the base system, the desktop, the four profiles (`profile.nix`, `development.nix`, `gaming.nix`), the test VM's hardware and the physical hardware part (microcode, and Intel, AMD and NVIDIA graphics, chosen from a hardware report). See [docs/skeinos-profiles.md](docs/skeinos-profiles.md), [docs/skeinos-hardware.md](docs/skeinos-hardware.md) and [docs/skeinos-measuring.md](docs/skeinos-measuring.md) |
 
-SkeinOS runs in the test VM and on a physical laptop with Intel graphics and an NVIDIA card. AMD is untested on hardware, and there is no installer or ISO yet.
+SkeinOS runs in the test VM and on a physical laptop with Intel graphics and an NVIDIA card. AMD is untested on hardware, and there is no installer or ISO yet. Skein's AI and profile switches also work on a machine whose configuration has a [`skein.json`](docs/skeinos-hardware.md#a-physical-host).
 
 There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, for Codex too, Claude Code's instructions and hooks, and the skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. It also installs two commands: `brain`, for the notes, and [`skein-core`](https://github.com/FernandoJVideira/skein/tree/master/core), built from the Skein repository, which starts Claude Code with the notes that match a task. Plain `claude` works as before.
 

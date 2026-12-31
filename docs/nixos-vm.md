@@ -151,7 +151,8 @@ data from a backup.
 
 For future manual rebuilds use the matching flake output. The running
 generation records both choices in `/run/current-system/etc/skein/selection`.
-Switching does not edit the checkout. Home Manager keeps the same home
+A machine with `/etc/nixos/skein.json` builds its own flake instead, see
+[skeinos-hardware.md](skeinos-hardware.md). Switching does not edit the checkout. Home Manager keeps the same home
 directory and the desktop seeds the theme only when it is missing.
 
 To check a round trip starting on Minimal, run the following in the guest.
