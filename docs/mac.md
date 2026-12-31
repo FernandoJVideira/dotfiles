@@ -159,8 +159,9 @@ killall Hammerspoon; sleep 1; open -g -a Hammerspoon
 ### Agents
 
 Coding agents come from nixpkgs-unstable. Manage them with `skein-core install|update|remove <agent>`, and choose one
-with `skein-core default`. On the Mac `skein-core` calls `skein-ai`, which does the work. With AI off there is no
-`skein-core`, so use `skein-ai` directly:
+with `skein-core default`. `skein-core login claude` or `codex` starts that agent's own sign-in, now or later; the agent
+keeps the login itself, and Skein never sees it. On the Mac `skein-core` calls `skein-ai` to install, update and remove.
+With AI off there is no `skein-core`, so use `skein-ai` directly:
 
 ```bash
 skein-ai install codex   # also: claude opencode agy copilot crush cursor-agent grok muse omp pi

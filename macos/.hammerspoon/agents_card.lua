@@ -1,7 +1,8 @@
 -- The Agents card: whether the AI integration is on, the agents that skein-core finds, and buttons that turn
--- it on or off with `skein-ai` and install, start, update and remove agents with `skein-core`, all in Kitty.
--- The Default button runs `skein-core default` without a window. Opened by `open -g hammerspoon://agents`,
--- from the Skein icon's menu. It asks only when it opens: no timer, no background process.
+-- it on or off with `skein-ai` and install, start, sign in to, update and remove agents with `skein-core`, all
+-- in Kitty. The Default button runs `skein-core default` without a window. Opened by
+-- `open -g hammerspoon://agents`, from the Skein icon's menu. It asks only when it opens: no timer, no
+-- background process.
 local picker = require("theme_picker") -- the window, the colors and the PATH
 
 local M = {}
@@ -58,7 +59,7 @@ local function in_kitty(folder, ...)
   }):start()
 end
 
-local agent_actions = { default = true, start = true, install = true, update = true, remove = true }
+local agent_actions = { default = true, start = true, login = true, install = true, update = true, remove = true }
 
 -- true when `id` is in the list that skein-core returned for this card
 local function listed(agents, id)

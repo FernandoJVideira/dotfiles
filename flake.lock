@@ -122,11 +122,11 @@
     "skein": {
       "flake": false,
       "locked": {
-        "lastModified": 1798721586,
-        "narHash": "sha256-QS8AOsHUEDU0ZYajfqRiYE7GkwxAibY8tLaiXhxYEs4=",
+        "lastModified": 1798725059,
+        "narHash": "sha256-GcWDJCZ/OVE87Odp4UjMS6sMVPaEuG7l/vXtNc+NLCk=",
         "owner": "FernandoJVideira",
         "repo": "skein",
-        "rev": "6f3615aec529cdfaef9aeba3d6ab769f3e1320da",
+        "rev": "8bd4d4f911ad7678db51de843b463a6aea79b083",
         "type": "github"
       },
       "original": {

@@ -67,9 +67,9 @@ Skein's AI and profile switches (`skein-ai on|off` and `skein-profile <name>`) b
 choice, without updating its lock file. The attribute must be named after the host name. They show the package changes and
 ask. A yes writes `skein.json` and switches. Other pending edits in the folder are built too.
 
-Coding agents are managed with `skein-core install|update|remove <agent>`, and `skein-core default` chooses one. Here
-`skein-core` calls `skein-ai`, which does the work. With AI off there is no `skein-core`, so use `skein-ai` through
-`skein-exec`:
+Coding agents are managed with `skein-core install|update|remove <agent>`, `skein-core default` chooses one, and
+`skein-core login claude` or `codex` starts that agent's own sign-in. Here `skein-core` calls `skein-ai` to install,
+update and remove. With AI off there is no `skein-core`, so use `skein-ai` through `skein-exec`:
 
 ```sh
 skein-exec skein-ai install codex   # also: claude opencode agy copilot crush cursor-agent grok muse omp pi

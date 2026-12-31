@@ -3,13 +3,12 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the last check of 10.8**, Settings coming back after the AI switch. Then 10.7. The rest of phase 10
-follows, then phase 11, phase 12 with its results tried on the laptop, and then the ISO, starting with the laptop's
-baseline in 9.1 and the `skeinos` repository in 13.1. 10.12 still needs a real task run from Codex. 13.12 still needs
-the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
-report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need
-the Linux machine. The rest of 3.4 waits for a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix
-versions.
+**Next step: 10.7, optional account setup.** The rest of phase 10 follows, then phase 11, phase 12 with its results
+tried on the laptop, and then the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in
+13.1. 10.12 still needs a real task run from Codex. 13.12 still needs the profile switch tried on a physical machine.
+The rest of 9.8 waits for a controller, and the open part of 9.2 for a report from a physical AMD machine. The last
+check of 9.11 needs the VM. 4.5 and the last checks of 5.10 and 6.5 need the Linux machine. The rest of 3.4 waits for
+a Mac without Dank Mono. 1.15 waits for an update that brings newer Nix versions.
 
 ## How to use this list
 
@@ -521,12 +520,17 @@ On the physical machine:
     - [x] The Agents page: each button tried on a physical machine
     - [x] The Mac's card: each button tried on the Mac
 - [ ] 10.7 Optional account setup, stored in the Keychain or Secret Service. "Later" is always a choice
-- [ ] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
+  - [ ] The Core tells whether Claude Code and Codex are signed in, and starts their own sign-in. Skein never sees a
+        password, key or token (01, 4.2 and 15; Product, 6.7)
+  - [ ] "Not signed in" and a "Sign in" button on the Agents page and the Mac's card. Leaving it alone is "Later", and
+        nothing else is blocked (Product, 6.7)
+  - [ ] Tried on both systems, signed in and not signed in (Roadmap, Phase 8)
+- [x] 10.8 The switch in Skein's settings: show the change, ask, then rebuild; show a pending or failed change honestly
   - [x] The Mac: the choice is in `nix/hosts/mac.json`, and `skein-ai` reviews a change through `bootstrap.sh`, asks, and
         puts the old choice back when it was not applied (Product, 6.7.1)
   - [x] The Mac: tried from the card, off and on, with your own files and the agent apps still there (Product, 6.7.1)
   - [x] SkeinOS: the button on a physical machine keeps its window open until the switch has finished (13.12)
-  - [ ] SkeinOS: Settings comes back on the Agents page when that window is closed. Missing: tried on the machine
+  - [x] SkeinOS: Settings comes back on the Agents page when that window is closed (Product, 6.7.1)
 - [x] 10.9 A second agent adapter, to prove the Core is not only for Claude (00, Phase 8)
   - [x] Codex: its version, notes with a task, a task without a conversation, and its tokens (01, 7.3, 7.4 and 14)
   - [x] Tried with the real Codex, without a conversation
@@ -655,3 +659,4 @@ Differences the owner approved.
 | A task returns its result and usage (01, 7.4 and 14) | Only for runs without a conversation. In interactive work the agent takes the Core's place, so there is no result and its usage is unknown | Watching it would mean wrapping the agent's terminal and keeping a process running |
 | The ISO begins once the hardware paths are validated (Roadmap, P10) | It begins after the laptop, before the owner's Linux machine has run SkeinOS. That machine is installed from the ISO (9.6) | The owner wants the ISO for it. Until then only the laptop has proven the hardware paths |
 | The Core presents supported status data (Product, 6.7) | 10.4 moves only the list of agents into the Core. Usage and limits follow in 10.15 | Approved by the owner: the script works, and the Mac's card does not need usage |
+| Logins are stored in the Keychain or Secret Service (Product, 6.7.2) | Each agent keeps its own login where it does by default: Claude Code in the Keychain on the Mac, otherwise in a file only the user can read | Skein must not own credentials (01, 4.2), and 01, 15 allows such a file. Changing where Codex keeps it would sign the owner out |

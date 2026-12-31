@@ -75,6 +75,10 @@ code_folder = false
 check("start without a code folder", kitty .. "skein-core|start|codex", { action = "start", agent = "codex" })
 code_folder = true
 check("start none is refused", "", { action = "start", agent = "none" })
+check("login", kitty .. "skein-core|login|codex", { action = "login", agent = "codex" })
+check("login none is refused", "", { action = "login", agent = "none" })
+check("login of an unlisted id is refused", "", { action = "login", agent = "claude" })
+check("login without an id is refused", "", { action = "login" })
 for _, verb in ipairs({ "install", "update", "remove" }) do
   check(verb, kitty .. "skein-core|" .. verb .. "|codex", { action = verb, agent = "codex" })
   check(verb .. " none is refused", "", { action = verb, agent = "none" })
