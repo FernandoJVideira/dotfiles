@@ -27,8 +27,7 @@ for name in fresh old-links old-layout empty own mixed skein foreign-folder move
   echo "$name" >"$skills/$name/SKILL.md"
   echo "$name" >"$skills/$name/references/more.md"
 done
-mkdir -p "$checkout/common/.claude" "$tmp/skein/skein" "$HOME/.claude/skills" "$HOME/.agents/skills"
-ln -s ../.agents/skills "$checkout/common/.claude/skills"
+mkdir -p "$tmp/skein/skein" "$HOME/.claude/skills" "$HOME/.agents/skills"
 old="$checkout/common/.claude/skills"
 echo skein >"$tmp/skein/skein/SKILL.md"
 
@@ -52,6 +51,11 @@ ln -s "$gone/moved-layout/SKILL.md" "$HOME/.claude/skills/moved-layout/SKILL.md"
 ln -s "$gone/moved-layout/references/more.md" "$HOME/.claude/skills/moved-layout/references/more.md"
 ln -s "$tmp/gone/other/broken" "$HOME/.claude/skills/broken"
 
+dangling() { [[ -L $1 && ! -e $1 ]]; }
+check "the old folder link starts dangling" dangling "$HOME/.agents/skills/old-links"
+check "the old SKILL.md link starts dangling" dangling "$HOME/.claude/skills/old-layout/SKILL.md"
+check "the old reference link starts dangling" dangling "$HOME/.claude/skills/old-layout/references/more.md"
+
 out="$(run)"
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
   check "nothing there: a folder link in ${dir#"$HOME"/}" links_to "$dir/fresh" "$skills/fresh"
@@ -61,7 +65,8 @@ check "the old layout is replaced" links_to "$HOME/.claude/skills/old-layout" "$
 check "an empty leftover folder is replaced" links_to "$HOME/.claude/skills/empty" "$skills/empty"
 check "own skill is kept" [ "$(cat "$HOME/.claude/skills/own/SKILL.md")" = mine ]
 check "own file among our links is kept" [ "$(cat "$HOME/.claude/skills/mixed/notes.md")" = mine ]
-check "and so are the links next to it" links_to "$HOME/.claude/skills/mixed/SKILL.md" "$old/mixed/SKILL.md"
+check "the old link next to it keeps its target" links_to "$HOME/.claude/skills/mixed/SKILL.md" "$old/mixed/SKILL.md"
+check "the old link next to it stays dangling" [ ! -e "$HOME/.claude/skills/mixed/SKILL.md" ]
 check "a link to Skein is kept" links_to "$HOME/.claude/skills/skein" "$tmp/skein/skein"
 check "and nothing is written into it" [ "$(ls "$tmp/skein/skein")" = SKILL.md ]
 check "a folder with a link elsewhere is kept" links_to "$HOME/.claude/skills/foreign-folder/SKILL.md" "$tmp/skein/skein/SKILL.md"
