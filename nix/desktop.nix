@@ -25,7 +25,7 @@
       exec ${lib.getExe pkgs.jankyborders} \
         active_color="''${BORDER_ACTIVE:-0xfffe8019}" \
         inactive_color="''${BORDER_INACTIVE:-0x77ebdbb2}" \
-        width=3.0 \
+        width=2.0 \
         blacklist=Hammerspoon
     '';
     serviceConfig = {
@@ -39,5 +39,6 @@
   fonts.packages = [
     pkgs.nerd-fonts.jetbrains-mono # icons in Kitty, Zed and the bar
     pkgs.nerd-fonts.hack # Zed's terminal
+    pkgs.geist-font # text in the bar and the cards
   ];
 }

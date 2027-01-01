@@ -1,4 +1,4 @@
--- A popup to pick a theme: a glass card in the current theme's colors, rounded, with a fuzzy-search
+-- A popup to pick a theme: a card in the current theme's colors, rounded, with a fuzzy-search
 -- list where each theme has a thumbnail of its screenshot (a swatch of its palette when it has none).
 -- Picking one runs `theme set`. The page is theme_picker.html, drawn in a borderless web view.
 -- Opened by `open -g hammerspoon://theme`, which a Hyprspace key runs (macos/.config/hyprspace).
@@ -184,16 +184,7 @@ function M.palette()
   else
     dark = luminance(background) < 0.5
   end
-  return dark,
-    string.format(
-      "--bg: %s; --fg: %s; --accent: %s; --sheen: %s; --rim: %s; --rim-top: %s;",
-      triplet(background),
-      triplet(foreground),
-      triplet(accent),
-      dark and "0.20" or "0.55",
-      dark and "0.26" or "0.70",
-      dark and "0.50" or "0.95"
-    )
+  return dark, string.format("--bg: %s; --fg: %s; --accent: %s;", triplet(background), triplet(foreground), triplet(accent))
 end
 
 function M.render()
@@ -329,8 +320,8 @@ function M.show()
     return
   end
 
-  -- the glass is 700 wide: the search pill (86 high), a 16 gap and the results (up to 538); the window
-  -- leaves 56px around it for the shadows (see the page).
+  -- the cards are 700 wide: the search field (86 high), a 16 gap and the results (up to 538); the window
+  -- leaves 56px around them (see the page).
   M.open("theme", html, 812, 752, on_message)
 end
 

@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: try the desktop bug fixes (12.16) on the laptop, then 12.5.** The results of phase 12 are tried on the laptop.
+**Next step: the shared design tokens (12.5).** The results of phase 12 are tried on the laptop.
 Then comes the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
 report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop,
@@ -641,7 +641,15 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       panels, Settings, search and menus, notifications, the lock and login screens, the themes of terminals and
       apps, and the Mac's bar. Before any of this is built, the owner picks a direction from mockups. Picked: "Lines +
       tiles", which is solid surfaces, thin lines and small corners everywhere, with tiles only in the Control Center.
-      From the review: about 29 text sizes become 5, 14 corners 2 and 11 speeds 2, and a setting reduces motion
+      From the review: about 29 text sizes become 5, 14 corners 2 and 11 speeds 2, and a setting reduces motion.
+      After this step: 12.11, 12.12, 12.3, 12.2, 12.4
+  - [x] The tokens and the Geist font in Skein's shell, its shared controls, and a check against values by hand (6.5)
+  - [ ] The bar, its panels and the Control Center (6.2 and 6.5) **(Linux)**
+  - [ ] Settings, with a switch to reduce motion (6.3 and 6.5) **(Linux)**
+  - [ ] Search, notifications, the dock, the lock screen and the login screen (6.5) **(Linux)**
+  - [ ] Windows, their movement, and Geist as the app font on new installs (6.5) **(Linux)**
+  - [ ] The Mac's bar, its menus, the theme picker and the Agents card (6.6) **(Mac)**
+  - [ ] Looked at in a dark and a light theme, at the smallest and the largest text size (6.5)
 - [ ] 12.6 Write the design system down
 - [ ] 12.7 Compare both systems as a whole (Product, 6.6)
 - [x] 12.8 The update check on SkeinOS saves its count. A missing list of updates made it write invalid JSON and stop;
@@ -651,8 +659,8 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
 - [ ] 12.9 A right click on the bar's control centre opens Settings on the Menu Bar page. It runs `qs` through
       `skein-exec`, which only starts Skein's own scripts (Product, 6.2). Changed in Skein to run `qs` directly. Open
       until tried on the laptop **(Linux)**
-- [ ] 12.10 The update button installs updates on Fedora, Arch and NixOS, on NixOS after a review (Product, 6.2).
-      Open until tried on the laptop **(ask)** **(Linux)**
+- [x] 12.10 The update button installs updates on Fedora, Arch and NixOS, on NixOS after a review (Product, 6.2).
+      Tried on the laptop **(Linux)**
 - [ ] 12.11 A monochrome theme, dark and light, as the default for new installs, after 12.5 (Product, 6.4 and 6.5).
       From the review: theme previews are drawn from the theme's colours
 - [ ] 12.12 One default bar with a system menu and the Control Center, without the preset gallery. Current users keep
@@ -667,12 +675,12 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       6.5). Open until both are tried
 - [x] 12.15 The Mac bar shows which workspace is selected, which have windows and which are empty, in every theme:
       a line under the selected one, a little faded with windows, faint when empty (Product, 6.2 and 6.4)
-- [ ] 12.16 Bugs from the review, and Settings categories. Open until tried on the laptop **(Linux)**
-  - [ ] Log out, Restart and Shut down in the menu ask first, also when found by searching (Product, 6.2)
-  - [ ] The Wi-Fi network and band show without `iw` (Product, 6.2)
-  - [ ] Esc closes every panel, also while typing in it (Product, 6.2)
-  - [ ] No empty power profile row, and SkeinOS runs the power profile service (Product, 6.2)
-  - [ ] The Settings sidebar has named categories (Product, 6.3)
+- [x] 12.16 Bugs from the review, and Settings categories. Tried on the laptop **(Linux)**
+  - [x] Log out, Restart and Shut down in the menu ask first, also when found by searching (Product, 6.2)
+  - [x] The Wi-Fi network and band show without `iw` (Product, 6.2)
+  - [x] Esc closes every panel, also while typing in it (Product, 6.2)
+  - [x] No empty power profile row, and SkeinOS runs the power profile service (Product, 6.2)
+  - [x] The Settings sidebar has named categories (Product, 6.3)
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 
