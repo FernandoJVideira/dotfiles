@@ -176,12 +176,15 @@ sketchybar --add item skein left \
     "${POPUP_STYLE[@]}" \
     popup.align=left \
     click_script="$PLUGIN_DIR/popup_toggle.sh skein"
-popup_entry skein skein.theme "󰏘" "Theme" "open -g hammerspoon://theme"
-popup_entry skein skein.agents "󰚩" "Agents" "open -g hammerspoon://agents"
+popup_entry skein skein.about "󰋽" "About this Mac" "open '/System/Library/CoreServices/Applications/About This Mac.app'"
+popup_entry skein skein.settings "󰒓" "Settings…" "open -a 'System Settings'"
+popup_entry skein skein.keys "󰌌" "Keyboard shortcuts" "open -g hammerspoon://shortcuts"
+popup_entry skein skein.theme "󰏘" "Theme…" "open -g hammerspoon://theme"
+popup_entry skein skein.agents "󰚩" "Agents…" "open -g hammerspoon://agents"
 popup_entry skein skein.wallpaper "󰋩" "Next wallpaper" "~/.local/bin/theme bg next"
-popup_entry skein skein.update "󰚰" "Update themes" "~/.local/bin/theme update && osascript -e 'display notification \"Themes updated\" with title \"Skein\"'"
 popup_entry skein skein.lock "󰌾" "Lock screen" "pmset displaysleepnow"
 popup_entry skein skein.sleep "󰒲" "Sleep" "pmset sleepnow"
+popup_entry skein skein.logout "󰍃" "Log out…" "osascript -e 'tell application \"System Events\" to log out'"
 popup_entry skein skein.restart "󰜉" "Restart…" "osascript -e 'display dialog \"Restart now?\" buttons {\"Cancel\", \"Restart\"} default button \"Cancel\" with icon caution' -e 'tell application \"System Events\" to restart'"
 popup_entry skein skein.shutdown "󰐥" "Shut down…" "osascript -e 'display dialog \"Shut down now?\" buttons {\"Cancel\", \"Shut Down\"} default button \"Cancel\" with icon caution' -e 'tell application \"System Events\" to shut down'"
 
@@ -231,7 +234,7 @@ sketchybar --add item front_app left \
     click_script="$PLUGIN_DIR/menubar.sh" \
   --subscribe front_app front_app_switched
 
-# === RIGHT, from the edge inwards: clock, battery, CPU, volume, Wi-Fi, stay awake ===
+# === RIGHT, from the edge inwards: clock, Wi-Fi, battery, volume, CPU, stay awake ===
 # The clock is short, like macOS's ("Wed 28 Oct  18:45"); click opens the calendar panel.
 sketchybar --add item clock right \
   --set clock update_freq=10 script="$PLUGIN_DIR/clock.sh" icon.drawing=off label.drawing=on \
@@ -251,6 +254,15 @@ done
 # In the full text color: the accent and the dim color are too faint to read on glass.
 sketchybar --set cal.title label.font="$TITLE_FONT" label.align=center
 
+sketchybar --add item net right \
+  --set net update_freq=20 script="$PLUGIN_DIR/wifi.sh" \
+    "${POPUP_STYLE[@]}" popup.align=right \
+    click_script="$PLUGIN_DIR/popup_toggle.sh net $PLUGIN_DIR/panel.sh net" \
+  --subscribe net wifi_change
+panel_rows net
+popup_entry net net.power "󰐥" "Turn Wi-Fi off" "$PLUGIN_DIR/wifi_power.sh"
+popup_entry net net.settings "󰒓" "Wi-Fi settings…" "open 'x-apple.systempreferences:com.apple.wifi-settings-extension'"
+
 sketchybar --add item battery right \
   --set battery update_freq=120 script="$PLUGIN_DIR/battery.sh" \
     label.drawing=on icon.padding_right=4 \
@@ -259,13 +271,6 @@ sketchybar --add item battery right \
   --subscribe battery system_woke power_source_change
 panel_rows battery
 popup_entry battery battery.settings "󰒓" "Battery settings…" "open 'x-apple.systempreferences:com.apple.Battery-Settings.extension'"
-
-sketchybar --add item cpu_load right \
-  --set cpu_load icon="󰍛" update_freq=5 script="$PLUGIN_DIR/cpu_load.sh" \
-    "${POPUP_STYLE[@]}" popup.align=right \
-    click_script="$PLUGIN_DIR/popup_toggle.sh cpu_load $PLUGIN_DIR/panel.sh cpu_load"
-panel_rows cpu_load
-popup_entry cpu_load cpu_load.monitor "󰍛" "Activity Monitor…" "open -a 'Activity Monitor'"
 
 sketchybar --add item volume right \
   --set volume update_freq=30 script="$PLUGIN_DIR/volume.sh" \
@@ -285,14 +290,12 @@ sketchybar --add slider volume.slider popup.volume 160 \
   --subscribe volume.slider mouse.clicked
 popup_entry volume volume.settings "󰒓" "Sound settings…" "open 'x-apple.systempreferences:com.apple.Sound-Settings.extension'"
 
-sketchybar --add item net right \
-  --set net update_freq=20 script="$PLUGIN_DIR/wifi.sh" \
+sketchybar --add item cpu_load right \
+  --set cpu_load icon="󰍛" update_freq=5 script="$PLUGIN_DIR/cpu_load.sh" \
     "${POPUP_STYLE[@]}" popup.align=right \
-    click_script="$PLUGIN_DIR/popup_toggle.sh net $PLUGIN_DIR/panel.sh net" \
-  --subscribe net wifi_change
-panel_rows net
-popup_entry net net.power "󰐥" "Turn Wi-Fi off" "$PLUGIN_DIR/wifi_power.sh"
-popup_entry net net.settings "󰒓" "Wi-Fi settings…" "open 'x-apple.systempreferences:com.apple.wifi-settings-extension'"
+    click_script="$PLUGIN_DIR/popup_toggle.sh cpu_load $PLUGIN_DIR/panel.sh cpu_load"
+panel_rows cpu_load
+popup_entry cpu_load cpu_load.monitor "󰍛" "Activity Monitor…" "open -a 'Activity Monitor'"
 
 # Stay awake (caffeinate), like Skein's indicator: a dim outline cup while off, a bright filled one while on.
 sketchybar --add item awake right \

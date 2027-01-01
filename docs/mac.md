@@ -132,7 +132,7 @@ when one of your files is in the way.
 
 ### The AI integration
 
-The Skein icon's menu in the bar has **Agents**. It opens a card that shows whether AI is on and, when it is, the
+The Skein icon's menu in the bar has **Agents…**. It opens a card that shows whether AI is on and, when it is, the
 installed agents and their versions. Each agent has buttons: **Default** chooses the default agent, or none when you
 press it again; **Start**, **Update** and **Remove** open Kitty and run `skein-core`. **Start** uses `~/Developer`
 when it exists, otherwise your home folder. An agent that is not installed has **Install**. The button at the top opens
@@ -341,10 +341,11 @@ colors on both. Kitty, the prompt, Neovim, Zed, btop, Herdr and Spotify follow i
 
 | | Linux | Mac |
 |---|---|---|
-| Windows | Hyprland | Hyprspace. Focus and move are `H J K L` on both, with `Alt` here and `Super` there |
+| Windows | Hyprland | Hyprspace. Focus and move are `Alt` and `H J K L` here. On Linux they are `Super` and the arrow keys, and `H J K L` is a choice in Settings |
 | Workspaces | `Super` and a number | `Ctrl` and a number, because `Cmd` belongs to the apps |
 | Bar and its panels | Quickshell | sketchybar, with the same look and simpler panels |
 | Theme menu | `Super+Shift+Ctrl+Space` | `Alt+Shift+T`, or the Skein icon in the bar |
+| List of the keys | `Super+K` | **Keyboard shortcuts** in the Skein icon's menu |
 | Launcher, notifications, lock screen, settings | Skein's own | macOS's own |
 | Accent color | The theme's | The nearest of macOS's eight |
 | Themes from other people | Files that can run code are left out | Copied completely, so add only themes you trust |
