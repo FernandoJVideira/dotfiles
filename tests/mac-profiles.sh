@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for the choices in nix/options.nix: every profile with the AI integration off and on. Only evaluates,
-# so nothing is built or installed. Run it on a machine that has Nix: tests/mac-profiles.sh
+# Tests for the choices in nix/options.nix: every profile with the AI integration off and on. Evaluates them,
+# and builds only the small glass add-on; nothing is installed. Run it on a Mac that has Nix: tests/mac-profiles.sh
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 failed=0
@@ -57,8 +57,18 @@ for ai in false true; do
 done
 for ai in false true; do
   check "the AI switch and its card, AI $ai" "$(names minimal $ai "")" has .local/bin/skein-ai \
-    .hammerspoon/agents_card.lua .hammerspoon/agents_card.html
+    .hammerspoon/agents_card.lua .hammerspoon/agents_card.html .hammerspoon/glass.so
 done
+# shellcheck disable=SC2016 # the \${...} inside is Nix's
+drv="$(nix --extra-experimental-features 'nix-command flakes' eval --no-write-lock-file --raw .#darwinConfigurations.mac --apply '
+  mac: let c = mac.config; in builtins.head (builtins.attrNames (builtins.getContext
+    "${c.home-manager.users.${c.system.primaryUser}.home.file.".hammerspoon/glass.so".source}"))' 2>/dev/null)"
+out="$(nix --extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths "$drv^out" 2>/dev/null)"
+if /usr/bin/nm -gU "$out/glass.so" 2>/dev/null | grep -q ' _luaopen_glass$'; then
+  echo "ok    the glass add-on builds and exports luaopen_glass"
+else
+  echo "FAIL  the glass add-on does not build, or lacks luaopen_glass"; failed=1
+fi
 agent_files=(.agents/AGENTS.md .codex/AGENTS.md .claude/CLAUDE.md .claude/agents/worker.md .claude/hooks/brain-start.sh .codex/hooks/brain-start.sh .claude/skills/teacher/SKILL.md .claude/skills/brain/SKILL.md .agents/skills/brain)
 list="$(names hybrid false "")"
 check "hybrid, AI off" "$list" lacks brain skein-core gopls "${agent_files[@]}"

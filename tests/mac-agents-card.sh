@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Which messages the Agents card accepts, what it runs for them and what it then shows, with stand-ins for
-# Hammerspoon and the window.
+# Which messages the Agents card accepts, what it runs for them and what it then shows, and what the window
+# of both cards does with the glass add-on, with stand-ins for Hammerspoon and the window.
 # Nothing is opened or run. Needs Nix, for Lua: tests/mac-agents-card.sh
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
@@ -13,6 +13,7 @@ package.loaded.theme_picker = {
   path = "P",
   close_if = function() return false end,
   palette = function() return true, "" end,
+  glass_vars = function() return "" end,
   hide = function() hidden = hidden + 1 end,
   open = function(_, _, _, _, callback)
     send = function(body) callback({ body = body }) end
@@ -116,5 +117,96 @@ expect("a failed choice is said, with the default as it is",
   drawn == 1 and shown.default == "" and shown.failed == "The default agent was not changed. no luck")
 choose("codex")
 expect("the next choice clears the error", shown.default == "codex" and not shown.failed)
+
+-- the window of both cards, the real theme_picker.lua
+local deleted, applied, page, receive, broken
+local view = setmetatable({
+  delete = function() deleted = deleted + 1 end,
+  evaluateJavaScript = function(_, js) page = js end,
+  hswindow = function() return { id = function() return 7 end } end,
+  show = function(self)
+    if broken then error("no window") end
+    return self
+  end,
+}, { __index = function() return function(self) return self end end })
+hs.webview = {
+  new = function() return view end,
+  usercontent = { new = function() return { setCallback = function(self, f) receive = f return self end } end },
+}
+hs.screen = { mainScreen = function() return { frame = function() return { x = 0, y = 0, w = 1500, h = 900 } end } end }
+hs.application = { frontmostApplication = function() end }
+hs.drawing = { windowLevels = {}, windowBehaviors = {} }
+hs.timer.doAfter = function() end
+hs.focus = function() end
+
+local function window()
+  deleted, applied, page = 0, nil, nil
+  local picker = dofile("macos/.hammerspoon/theme_picker.lua")
+  picker.open("theme", "", 812, 752, function() end)
+  return picker
+end
+local function report(cards) receive({ body = { action = "cards", cards = cards } }) end
+local good = { 56, 56, 700, 86, 43 }
+local function has(property, value)
+  return page ~= nil and page:find("'" .. property .. "', '" .. value .. "'", 1, true) ~= nil
+end
+-- nothing tells the page to be clear, now or when it is drawn again
+local function solid(picker)
+  return picker.glass_vars() == "" and not select(2, picker.palette()):find("--tint")
+end
+
+-- the add-on's file is there, but there is no module to load
+hs.fs.attributes = function() return "file" end
+local real_print, said = print, ""
+print = function(text) said = said .. text end
+local picker = window()
+print = real_print
+expect("an add-on that is there but does not load is said", said:find("did not load") ~= nil)
+hs.fs.attributes = function() end
+report({ good })
+expect("the cards open without the add-on, nearly solid", picker.visible() and not page and solid(picker))
+
+broken = true
+expect("a window that fails to show is deleted", not pcall(window) and deleted == 1)
+broken = false
+
+local titles, says = {}, true
+package.loaded.glass = { apply = function(title, rects) titles[#titles + 1] = title applied = #rects return says end }
+picker = window()
+expect("no report leaves the cards nearly solid", not page and solid(picker))
+report({ good, { 56, 158, 700, 538, 40 } })
+expect("good rectangles reach the add-on, and the page turns clear",
+  applied == 2 and has("--tint", "0") and has("--rim", "0") and picker.glass_vars():find("--tint: 0;", 1, true) ~= nil)
+picker.hide()
+expect("closing forgets the glass", solid(picker))
+picker.open("theme", "", 812, 752, function() end)
+report({ good })
+expect("every opening has its own window title", #titles == 2 and titles[1] ~= titles[2])
+local bad = {
+  ["no list"] = "x",
+  ["an empty list"] = {},
+  ["too many"] = { good, good, good, good, good },
+  ["a short one"] = { { 1, 2, 3, 4 } },
+  ["text for a number"] = { { "1", 2, 3, 4, 5 } },
+  ["not a number"] = { { 0 / 0, 2, 3, 4, 5 } },
+  ["infinity"] = { { 1, 2, math.huge, 4, 5 } },
+  ["a negative one"] = { { -1, 2, 3, 4, 5 } },
+  ["no width"] = { { 1, 2, 0, 4, 5 } },
+  ["past the window"] = { { 200, 56, 700, 86, 43 } },
+}
+for name, cards in pairs(bad) do
+  report({ good })
+  applied = nil
+  report(cards)
+  expect("rectangles are refused and the cards nearly solid again: " .. name,
+    applied == nil and has("--tint", "0.9") and solid(picker))
+end
+says = false
+report({ good })
+expect("no window for the add-on leaves the cards nearly solid", has("--tint", "0.9") and solid(picker))
+package.loaded.glass = { apply = function() error("boom") end }
+picker = window()
+report({ good })
+expect("glass that fails leaves the cards nearly solid", has("--tint", "0.9") and solid(picker))
 os.exit(failed)
 LUA

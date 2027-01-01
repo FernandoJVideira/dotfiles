@@ -20,18 +20,12 @@ BAR_HEIGHT=36
 MODULE_PADDING=10
 SECTION_PADDING=8
 # Icons, and text in fixed-width columns (panel rows, the calendar grid), are JetBrains Mono; other text is
-# Geist once it is installed (macOS quietly swaps in another font for a name it can't find).
+# San Francisco, under the name macOS gives its own font ("SF Pro" is found only when Apple's download of it is
+# installed, and macOS quietly swaps in another font for a name it can't find).
 ICON_FONT="JetBrainsMono Nerd Font:Regular:15.0"
-LABEL_FONT="JetBrainsMono Nerd Font:Medium:13.5"
+LABEL_FONT=".AppleSystemUIFont:Medium:13.5"
 PANEL_FONT="JetBrainsMono Nerd Font:Regular:13.5"
-TITLE_FONT="JetBrainsMono Nerd Font:Medium:15.0"
-for font in {/Library/Fonts,"$HOME/Library/Fonts","/Library/Fonts/Nix Fonts"/*/share/fonts/*}/Geist{-Regular.otf,-Regular.ttf,'[wght].ttf'}; do
-  if [[ -f $font ]]; then
-    LABEL_FONT="Geist:Medium:13.5"
-    TITLE_FONT="Geist:Medium:15.0"
-    break
-  fi
-done
+TITLE_FONT=".AppleSystemUIFont:Semibold:15.0"
 # nudges, in points (positive moves up), to line the text up with the icons if they ever drift
 ICON_Y_OFFSET=0
 LABEL_Y_OFFSET=0
@@ -86,25 +80,48 @@ sketchybar --default \
   label.drawing=off
 
 # === POPUPS (Skein's panels and menu) ===
-# Shared look: the bar's color with a 1 px line and small corners. They close at a click outside
-# them (plugins/popup_watch.sh), or when their icon is clicked again.
+# Shared look: glass in the bar's color. They close at a click outside them (plugins/popup_watch.sh), or when
+# their icon is clicked again. A light theme needs more tint than a dark one to stay readable on a dark window,
+# and a fainter highlight.
+if [[ $CLR_ALERT == 0xffa8202a ]]; then # a light bar (plugins/lib.sh)
+  POPUP_TINT=db
+  ROW_TINT=1a
+else
+  POPUP_TINT=d1
+  ROW_TINT=26
+fi
 POPUP_STYLE=(
   popup.horizontal=off
   popup.height=36
   popup.y_offset=6
-  popup.background.color="$CLR_BAR_BG"
-  popup.background.corner_radius=6
+  popup.blur_radius=40
+  popup.background.color="0x$POPUP_TINT${CLR_BAR_BG:4}"
+  popup.background.corner_radius=14
   popup.background.border_width=1
-  popup.background.border_color="${CLR_COMP_BORDER:-$CLR_FG_DIM}"
+  popup.background.border_color="0x26${CLR_FG:4}"
   popup.background.shadow.drawing=off
 )
+# A row that can be clicked is highlighted under the pointer. The script is found next to this file, not in
+# CONFIG_DIR: a new file has no link there until the next switch.
+ROW_HOVER="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/plugins/row_hover.sh"
 # one entry of a menu popup: popup_entry <parent> <name> <glyph> <label> <command>
 popup_entry() {
+  local width
+  # all rows of a popup are equally wide; 6 of padding on each side insets the highlight
+  case "$1" in
+  skein) width=200 ;;
+  volume) width=188 ;; # the slider with its paddings is 200
+  *) width=300 ;;      # as wide as the panel's rows
+  esac
   sketchybar --add item "$2" "popup.$1" \
-    --set "$2" icon="$3" label="$4" label.drawing=on \
-    icon.padding_left=18 icon.padding_right=12 label.padding_right=26 \
-    icon.width=50 icon.align=center \
-    click_script="$PLUGIN_DIR/popup_close.sh; $5"
+    --set "$2" icon="$3" label="$4" label.drawing=on width="$width" \
+    padding_left=6 padding_right=6 \
+    icon.padding_left=12 icon.padding_right=12 label.padding_right=20 \
+    icon.width=44 icon.align=center \
+    background.height=28 background.corner_radius=8 background.color="0x$ROW_TINT${CLR_ACCENT:4}" \
+    background.drawing=off script="$ROW_HOVER" \
+    click_script="$PLUGIN_DIR/popup_close.sh; $5" \
+    --subscribe "$2" mouse.entered mouse.exited mouse.exited.global
 }
 
 # the lines of a panel (battery, Wi-Fi, CPU), filled in by plugins/panel.sh when it opens
@@ -113,7 +130,7 @@ panel_rows() {
   for row in 1 2 3 4 5 6; do
     sketchybar --add item "$1.i$row" "popup.$1" \
       --set "$1.i$row" icon.drawing=off label.drawing=on label.font="$PANEL_FONT" label.width=300 label.align=left \
-      label.padding_left=22 label.padding_right=22 drawing=off \
+      label.padding_left=22 label.padding_right=22 padding_left=6 padding_right=6 drawing=off \
       click_script="$PLUGIN_DIR/popup_close.sh"
   done
 }
@@ -229,10 +246,10 @@ sketchybar --add item clock right \
 for row in title head w1 w2 w3 w4 w5 w6; do
   sketchybar --add item "cal.$row" popup.clock \
     --set "cal.$row" icon.drawing=off label.drawing=on label.font="$PANEL_FONT" label.width=262 label.align=left \
-      label.padding_left=16 label.padding_right=16 click_script="$PLUGIN_DIR/popup_close.sh"
+      label.padding_left=16 label.padding_right=16 padding_left=6 padding_right=6 click_script="$PLUGIN_DIR/popup_close.sh"
 done
-sketchybar --set cal.title label.font="$TITLE_FONT" label.color="$CLR_ACCENT" label.align=center \
-  --set cal.head label.color="$CLR_FG_DIM"
+# In the full text color: the accent and the dim color are too faint to read on glass.
+sketchybar --set cal.title label.font="$TITLE_FONT" label.align=center
 
 sketchybar --add item battery right \
   --set battery update_freq=120 script="$PLUGIN_DIR/battery.sh" \

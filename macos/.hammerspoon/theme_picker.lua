@@ -23,6 +23,13 @@ function M.parse_colors(text)
   return colors
 end
 
+-- The add-on that puts glass behind the cards (macos/hammerspoon-glass). Without it the cards stay nearly solid.
+package.cpath = hs.configdir .. "/?.so;" .. package.cpath
+local has_glass, glass = pcall(require, "glass")
+if not has_glass and hs.fs.attributes(hs.configdir .. "/glass.so") then
+  print("The glass add-on did not load: " .. tostring(glass))
+end
+
 local function read(path)
   local f = io.open(path, "r")
   if not f then
@@ -127,7 +134,8 @@ function M.palette()
   else
     dark = luminance(background) < 0.5
   end
-  return dark, string.format("--bg: %s; --fg: %s; --accent: %s;", triplet(background), triplet(foreground), triplet(accent))
+  local vars = string.format("--bg: %s; --fg: %s; --accent: %s;", triplet(background), triplet(foreground), triplet(accent))
+  return dark, vars, rgb(background)
 end
 
 function M.render()
@@ -161,13 +169,15 @@ local view
 local shown -- which card the window holds
 local previous_app
 local ready = false
+local glazed = false -- glass is behind the cards of the open window
+local openings = 0
 
 function M.visible()
   return view ~= nil
 end
 
 function M.hide()
-  ready = false
+  ready, glazed = false, false
   if view then
     view:delete()
     view = nil
@@ -187,37 +197,129 @@ function M.close_if(name)
   return false
 end
 
+-- What the page says its cards are: {x, y, width, height, radius} each. nil unless every number is finite and
+-- every card lies inside the window.
+local function rectangles(cards, w, h)
+  if type(cards) ~= "table" or #cards < 1 or #cards > 4 then
+    return nil
+  end
+  local list = {}
+  for i, card in ipairs(cards) do
+    local rect = {}
+    for j = 1, 5 do
+      local n = type(card) == "table" and card[j]
+      if type(n) ~= "number" or not (n >= 0 and n <= 10000) then -- NaN fails too
+        return nil
+      end
+      rect[j] = n
+    end
+    if rect[3] == 0 or rect[4] == 0 or rect[1] + rect[3] > w + 0.5 or rect[2] + rect[4] > h + 0.5 then
+      return nil
+    end
+    list[i] = rect
+  end
+  return list
+end
+
+-- how much of the background colour the page still paints over glass. A light theme needs a wash: over
+-- something dark, the glass alone gets too gray to read.
+local function wash(dark)
+  return dark and "0" or "0.5"
+end
+
+-- For a card that draws its page again over glass that is already there. A new window starts nearly solid.
+function M.glass_vars()
+  if not glazed then
+    return ""
+  end
+  return " --tint: " .. wash((M.palette())) .. "; --rim: 0;"
+end
+
+-- The page is nearly solid until the add-on says that the glass is there, and again when it is not.
+local function glaze(this, title, cards, w, h)
+  if not has_glass then
+    return
+  end
+  local dark, _, bg = M.palette()
+  local rects = rectangles(cards, w, h)
+  local ok, found = false, false
+  if rects then
+    ok, found = pcall(glass.apply, title, rects, { bg.red, bg.green, bg.blue, 0.5 }, dark)
+  end
+  glazed = ok and found == true
+  local tint, rim = "0.9", "0.14"
+  if glazed then
+    tint, rim = wash(dark), "0"
+  end
+  local js = "{ const s = document.documentElement.style; s.setProperty('--tint', '%s'); s.setProperty('--rim', '%s') }"
+  this:evaluateJavaScript(js:format(tint, rim), function()
+    if view == this then
+      this:alpha(1)
+    end
+  end)
+end
+
 -- The window of both cards, in the upper part of the screen. There is only one: a card that is open makes
 -- way, and the app to go back to stays the one from before the first. The page talks to `callback`
 -- through window.webkit.messageHandlers.picker.
 function M.open(name, html, w, h, callback)
   if view then
-    ready = false
+    ready, glazed = false, false
     view:delete()
   end
   previous_app = previous_app or hs.application.frontmostApplication()
   shown = name
+  -- the add-on finds the window by its title, which needs no Accessibility permission
+  openings = openings + 1
+  local title = "Skein " .. name .. " " .. openings
 
   local frame = hs.screen.mainScreen():frame()
   local rect = { x = frame.x + (frame.w - w) / 2, y = frame.y + frame.h * 0.14, w = w, h = h }
-  local content = hs.webview.usercontent.new("picker"):setCallback(callback)
-  local this = hs.webview.new(rect, {}, content)
-  view = this
-  this:windowStyle({ "borderless" })
-    :allowTextEntry(true)
-    :transparent(true)
-    :shadow(false)
-    :level(hs.drawing.windowLevels.modalPanel)
-    :behavior(hs.drawing.windowBehaviors.moveToActiveSpace)
-    :windowCallback(function(action, _, state)
-      -- clicking elsewhere closes it; the first moments are ignored while it takes focus
-      if action == "focusChange" and state == false and ready and view == this then
-        hs.timer.doAfter(0, M.hide)
+  local this
+  local content = hs.webview.usercontent.new("picker"):setCallback(function(message)
+    local body = message.body
+    if type(body) == "table" and body.action == "cards" then
+      if view == this then
+        glaze(this, title, body.cards, w, h)
       end
-    end)
-    :html(html)
-    :show()
+    else
+      callback(message)
+    end
+  end)
+  this = hs.webview.new(rect, {}, content)
+  view = this
+  -- an error here must not leave a window on the screen
+  local ok, err = pcall(function()
+    this:windowStyle({ "borderless" })
+      :windowTitle(title)
+      :allowTextEntry(true)
+      :transparent(true)
+      :shadow(false)
+      :level(hs.drawing.windowLevels.modalPanel)
+      :behavior(hs.drawing.windowBehaviors.moveToActiveSpace)
+      :windowCallback(function(action, _, state)
+        -- clicking elsewhere closes it; the first moments are ignored while it takes focus
+        if action == "focusChange" and state == false and ready and view == this then
+          hs.timer.doAfter(0, M.hide)
+        end
+      end)
+      :html(html)
+    -- not seen until the glass is there, or a solid card would flash first
+    if has_glass then
+      this:alpha(0)
+    end
+    this:show()
+  end)
+  if not ok then
+    M.hide()
+    error(err, 0)
+  end
   hs.focus()
+  hs.timer.doAfter(0.2, function()
+    if view == this then
+      this:alpha(1)
+    end
+  end)
   hs.timer.doAfter(0.05, function()
     if view == this then
       this:bringToFront(true)
@@ -226,6 +328,8 @@ function M.open(name, html, w, h, callback)
         win:focus()
       end
       this:evaluateJavaScript("window.focusSearch && window.focusSearch()")
+      -- the first report can come before the window is there
+      this:evaluateJavaScript("window.reportCards && window.reportCards()")
     end
   end)
   hs.timer.doAfter(0.6, function()

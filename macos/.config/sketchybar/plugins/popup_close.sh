@@ -7,6 +7,11 @@ args=()
 for parent in skein clock battery cpu_load volume net; do
   args+=(--set "$parent" popup.drawing=off)
 done
+# the highlight of the row under the pointer does not hear the pointer leave a popup that closes
+for row in skein.{theme,agents,wallpaper,update,lock,sleep,restart,shutdown} {battery,volume,net}.settings \
+  cpu_load.monitor net.power; do
+  args+=(--set "$row" background.drawing=off)
+done
 sketchybar "${args[@]}"
 
 if [[ -f $pidfile ]]; then

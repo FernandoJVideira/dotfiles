@@ -1,10 +1,20 @@
 <!doctype html>
-<html class="/*MODE*/dark">
+<html class="/*MODE*/">
 <head>
 <meta charset="utf-8">
 <style>
 :root {
+  --tint: 0.9;
+  --rim: 0.14;
+  --dim: 0.85;
+  --hl: rgba(255, 255, 255, 0.07);
+  --on-accent: rgb(var(--bg));
   /*VARS*/
+}
+:root.light {
+  --dim: 1;
+  --hl: rgba(255, 255, 255, 0.55);
+  --on-accent: #fff;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
@@ -13,7 +23,7 @@ html, body {
   height: 100%;
   background: transparent;
   overflow: hidden;
-  font: 14px Geist, -apple-system, BlinkMacSystemFont, sans-serif;
+  font: 14px -apple-system, BlinkMacSystemFont, sans-serif;
   color: rgb(var(--fg));
 }
 
@@ -28,36 +38,35 @@ html, body {
   flex-direction: column;
   max-height: calc(100vh - 112px);
   padding: 26px 28px;
-  border-radius: 6px;
-  background: rgb(var(--bg));
-  border: 1px solid rgba(var(--fg), 0.14);
+  border-radius: 40px;
+  background: rgba(var(--bg), var(--tint));
+  border: 1px solid rgba(var(--fg), var(--rim));
 }
-/* the first draw only: the page is drawn again as answers arrive */
-.card.opening { animation: open 200ms cubic-bezier(0.33, 1, 0.68, 1); }
-@keyframes open { from { opacity: 0; } }
 
 header { display: flex; align-items: center; gap: 10px; }
 h1 { flex: 1; font-size: 22px; font-weight: 500; }
 
 button {
   padding: 7px 16px;
-  border-radius: 4px;
-  border: 1px solid rgba(var(--fg), 0.45);
-  background: rgba(var(--accent), 0.22);
+  border-radius: 999px;
+  border: 1px solid rgba(var(--fg), 0.3);
+  background: var(--hl);
   color: inherit;
   font: inherit;
   font-weight: 500;
   transition: background-color 120ms cubic-bezier(0.33, 1, 0.68, 1);
 }
-button:hover { background: rgba(var(--accent), 0.38); }
+button:hover { border-color: rgb(var(--accent)); }
 button:focus { outline: 1px solid rgb(var(--accent)); outline-offset: 2px; }
 
 p { margin-top: 14px; line-height: 1.45; }
-.note { font-size: 12px; opacity: 0.8; }
+.note { font-size: 12px; opacity: var(--dim); }
 .warn { font-weight: 500; }
 
 /* the padding holds the focus outline, which the list would cut off, and the scrollbar */
-ul { list-style: none; margin: 16px -12px 0 -6px; padding: 0 12px 0 6px; min-height: 0; overflow-y: auto; }
+ul { list-style: none; margin: 16px -12px 0 -6px; padding: 0 12px 0 6px; min-height: 0; overflow-y: auto;
+  /* rows fade out on a side where there is more to scroll to */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent); }
 li {
   display: flex;
   align-items: center;
@@ -66,12 +75,12 @@ li {
   border-top: 1px solid rgba(var(--fg), 0.16);
 }
 li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-li span { display: block; font-size: 12px; opacity: 0.8; }
-li button { padding: 3px 9px; font-size: 12px; }
+li span { display: block; font-size: 12px; opacity: var(--dim); }
+li button { padding: 3px 9px; font-size: 12px; scroll-margin: 24px 0; }
 button[aria-pressed="true"] {
   background: rgb(var(--accent));
   border-color: rgb(var(--accent));
-  color: rgb(var(--bg));
+  color: var(--on-accent);
 }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -125,6 +134,11 @@ function show() {
   if (running === "on") agents();
 
   add(card, "p", "Turning AI on or off adds or removes the shared instructions, skills, hooks and the brain and skein-core commands. Agent apps, your files and logins stay.", "note");
+}
+
+function fade(list) {
+  list.style.setProperty("--fade-top", list.scrollTop > 0 ? "20px" : "0px");
+  list.style.setProperty("--fade-bottom", list.scrollTop + list.clientHeight < list.scrollHeight - 1 ? "20px" : "0px");
 }
 
 // a button of one agent's row; its label for screen readers has the agent's name
@@ -190,8 +204,25 @@ window.focusSearch = () => {
   if (button) button.focus();
 };
 
-if (data.loading && !data.status) card.classList.add("opening");
+// the glass goes behind the card
+window.reportCards = () => {
+  const box = card.getBoundingClientRect();
+  const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius);
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.picker) {
+    window.webkit.messageHandlers.picker.postMessage({ action: "cards", cards: [[box.x, box.y, box.width, box.height, radius]] });
+  }
+};
+
 show();
+// after show(), since the note below the list takes from its height
+const list = card.querySelector("ul");
+if (list) {
+  list.addEventListener("scroll", () => fade(list));
+  // a button that gets the keyboard focus stays clear of the fade
+  list.addEventListener("focusin", event => { event.target.scrollIntoView({ block: "nearest" }); fade(list); });
+  fade(list);
+}
+new ResizeObserver(window.reportCards).observe(card);
 window.focusSearch();
 </script>
 </body>

@@ -13,6 +13,13 @@ let
     inherit config lib;
     inherit (skein) checkout;
   }) link linkFolder;
+
+  # The add-on that puts glass behind Hammerspoon's cards. The Lua functions it calls come from Hammerspoon.
+  glass = pkgs.runCommandCC "hammerspoon-glass" { } ''
+    mkdir -p $out
+    $CC -bundle -fobjc-arc -undefined dynamic_lookup -framework AppKit -I${pkgs.lua5_4}/include \
+      ${../macos/hammerspoon-glass/glass.m} -o $out/glass.so
+  '';
 in
 {
   # The names are paths in the home folder. mkMerge joins the sets into one.
@@ -49,6 +56,7 @@ in
 
     # Hammerspoon, which shows the theme picker.
     (linkFolder "macos" ".hammerspoon")
+    { ".hammerspoon/glass.so".source = "${glass}/glass.so"; }
 
     # SSH hosts whose keys come from Proton Pass. ~/.ssh/config itself is not here: it stays the user's.
     (linkFolder "common" ".ssh/config.d")

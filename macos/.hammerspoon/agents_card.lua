@@ -16,7 +16,7 @@ M.code_folder = home .. "/Developer"
 local view
 local tasks = {} -- kept, so that a running one is not collected
 
-local function render(data)
+local function render(data, glass_vars)
   local f = io.open(M.html_file, "r")
   if not f then
     return nil
@@ -27,7 +27,7 @@ local function render(data)
   -- "</" would end the script block early
   local json = hs.json.encode(data):gsub("</", "<\\/")
   local html = template:gsub("/%*MODE%*/", function() return dark and "dark" or "light" end)
-  html = html:gsub("/%*VARS%*/", function() return vars end)
+  html = html:gsub("/%*VARS%*/", function() return vars .. (glass_vars or "") end)
   return (html:gsub("/%*DATA%*/ null", function() return json end))
 end
 
@@ -88,7 +88,7 @@ function M.show()
   -- an answer for a card that was closed meanwhile is dropped
   local function update()
     if view == this and this:hswindow() then
-      this:html(render(data))
+      this:html(render(data, picker.glass_vars()))
     end
   end
 
