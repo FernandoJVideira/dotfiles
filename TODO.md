@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: try the update button (12.10) on the laptop, then 12.1.** The results of phase 12 are tried on the laptop.
+**Next step: try the desktop bug fixes (12.16) on the laptop, then 12.5.** The results of phase 12 are tried on the laptop.
 Then comes the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
 report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop,
@@ -625,18 +625,23 @@ On the physical machine:
 The owner's goal: the whole system is consistent in looks and in how it works, smooth but minimal, welcoming to people
 new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged against it.
 
-- [ ] 12.1 Review the whole desktop and list what is redundant, inconsistent or hard to find (Product, 6.3)
+- [x] 12.1 Review the whole desktop and list what is redundant, inconsistent or hard to find (Product, 6.3)
 - [ ] 12.2 Search: one place, good order, clear results (Product, 6.3). Super + Space works like Spotlight on macOS 27.
       The four scopes and their number keys exist. Missing: every setting and Skein menu entry as a result, calculations
       and conversions, and an order that learns from use. "Ask" only appears with AI on. File search uses `plocate`,
       which SkeinOS does not install
 - [ ] 12.3 Merge menus that overlap (Product, 6.3). The nested Skein menu is replaced. Every entry gets a new home
-      first, and direct shortcuts stay
-- [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2)
+      first, and direct shortcuts stay. From the review: Update holds unrelated entries; entries that open a terminal
+      become Settings pages where that is simple; Settings goes from 16 pages to about 12; Notifications gets its own
+      page; Help shows only the system it runs on, and includes Zsh
+- [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2). From the review:
+      visible focus and typing to search in Settings; fewer default shortcuts, with Super + comma for Settings
 - [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5). The tokens (colours, type, spacing,
       corners, borders, motion) come from the owner's two websites, and apply to every surface: the bar and its
       panels, Settings, search and menus, notifications, the lock and login screens, the themes of terminals and
-      apps, and the Mac's bar. Before any of this is built, the owner picks a direction from mockups
+      apps, and the Mac's bar. Before any of this is built, the owner picks a direction from mockups. Picked: "Lines +
+      tiles", which is solid surfaces, thin lines and small corners everywhere, with tiles only in the Control Center.
+      From the review: about 29 text sizes become 5, 14 corners 2 and 11 speeds 2, and a setting reduces motion
 - [ ] 12.6 Write the design system down
 - [ ] 12.7 Compare both systems as a whole (Product, 6.6)
 - [x] 12.8 The update check on SkeinOS saves its count. A missing list of updates made it write invalid JSON and stop;
@@ -648,9 +653,11 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       until tried on the laptop **(Linux)**
 - [ ] 12.10 The update button installs updates on Fedora, Arch and NixOS, on NixOS after a review (Product, 6.2).
       Open until tried on the laptop **(ask)** **(Linux)**
-- [ ] 12.11 A monochrome theme, dark and light, as the default for new installs, after 12.5 (Product, 6.4 and 6.5)
+- [ ] 12.11 A monochrome theme, dark and light, as the default for new installs, after 12.5 (Product, 6.4 and 6.5).
+      From the review: theme previews are drawn from the theme's colours
 - [ ] 12.12 One default bar with a system menu and the Control Center, without the preset gallery. Current users keep
-      their bar (Product, 6.3 and 6.4)
+      their bar (Product, 6.3 and 6.4). From the review: the right side holds the battery, Wi-Fi, the Control Center
+      and the clock
 - [ ] 12.13 Zsh is the default shell, set up like `common/.config/zsh` (Product, 8). Today SkeinOS installs Zsh and links
       this configuration, but Bash is still the login shell. Skein ships only a Bash configuration, so Fedora and Arch
       have no Zsh one. The plugins are cloned from GitHub at the first start, so a first start without a network has
@@ -660,6 +667,12 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       6.5). Open until both are tried
 - [x] 12.15 The Mac bar shows which workspace is selected, which have windows and which are empty, in every theme:
       a line under the selected one, a little faded with windows, faint when empty (Product, 6.2 and 6.4)
+- [ ] 12.16 Bugs from the review, and Settings categories. Open until tried on the laptop **(Linux)**
+  - [ ] Log out, Restart and Shut down in the menu ask first, also when found by searching (Product, 6.2)
+  - [ ] The Wi-Fi network and band show without `iw` (Product, 6.2)
+  - [ ] Esc closes every panel, also while typing in it (Product, 6.2)
+  - [ ] No empty power profile row, and SkeinOS runs the power profile service (Product, 6.2)
+  - [ ] The Settings sidebar has named categories (Product, 6.3)
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 

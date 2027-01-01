@@ -105,6 +105,7 @@ in
   security.pam.services.greetd.enableGnomeKeyring = true;
   security.pam.services.skein-lock = { };
   services.upower.enable = true;
+  services.power-profiles-daemon.enable = true;
   services.gvfs.enable = true;
   # GTK's GPU renderer loses the Wayland connection on VMSVGA.
   environment.sessionVariables.GSK_RENDERER = lib.mkIf virtualBox "cairo";
