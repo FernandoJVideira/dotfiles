@@ -13,50 +13,48 @@ html, body {
   height: 100%;
   background: transparent;
   overflow: hidden;
-  font: 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  font: 14px Geist, -apple-system, BlinkMacSystemFont, sans-serif;
   color: rgb(var(--fg));
 }
 
-/* One piece of the theme picker's glass, less see-through because it holds more text. The window is
-   bigger by 56px on every side, which holds the shadow. */
+/* One of the theme picker's cards. */
 .card {
   position: absolute;
   top: 56px;
   left: 56px;
   right: 56px;
-  /* never past the window's shadow border; the list takes what is left and scrolls */
+  /* never past the window's margin; the list takes what is left and scrolls */
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 112px);
   padding: 26px 28px;
-  border-radius: 32px;
-  background:
-    radial-gradient(120% 90% at 6% -20%, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 62%),
-    linear-gradient(170deg, rgba(var(--bg), 0.96), rgba(var(--bg), 0.92));
-  border: 1px solid rgba(255, 255, 255, var(--rim));
-  box-shadow:
-    0 20px 40px rgba(0, 0, 0, 0.36),
-    0 2px 8px rgba(0, 0, 0, 0.22),
-    inset 0 1.5px 1px rgba(255, 255, 255, var(--rim-top));
+  border-radius: 6px;
+  background: rgb(var(--bg));
+  border: 1px solid rgba(var(--fg), 0.14);
 }
+/* the first draw only: the page is drawn again as answers arrive */
+.card.opening { animation: open 200ms cubic-bezier(0.33, 1, 0.68, 1); }
+@keyframes open { from { opacity: 0; } }
 
 header { display: flex; align-items: center; gap: 10px; }
-h1 { flex: 1; font-size: 22px; font-weight: 600; }
+h1 { flex: 1; font-size: 22px; font-weight: 500; }
 
 button {
   padding: 7px 16px;
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid rgba(var(--fg), 0.45);
   background: rgba(var(--accent), 0.22);
   color: inherit;
-  font: 600 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  font: inherit;
+  font-weight: 500;
+  transition: background-color 120ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 button:hover { background: rgba(var(--accent), 0.38); }
-button:focus { outline: 3px solid rgb(var(--accent)); outline-offset: 2px; }
+button:focus { outline: 1px solid rgb(var(--accent)); outline-offset: 2px; }
 
 p { margin-top: 14px; line-height: 1.45; }
-.note { font-size: 13px; opacity: 0.8; }
-.warn { font-weight: 600; }
+.note { font-size: 12px; opacity: 0.8; }
+.warn { font-weight: 500; }
 
 /* the padding holds the focus outline, which the list would cut off, and the scrollbar */
 ul { list-style: none; margin: 16px -12px 0 -6px; padding: 0 12px 0 6px; min-height: 0; overflow-y: auto; }
@@ -74,8 +72,9 @@ button[aria-pressed="true"] {
   background: rgb(var(--accent));
   border-color: rgb(var(--accent));
   color: rgb(var(--bg));
-  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
 }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -191,6 +190,7 @@ window.focusSearch = () => {
   if (button) button.focus();
 };
 
+if (data.loading && !data.status) card.classList.add("opening");
 show();
 window.focusSearch();
 </script>

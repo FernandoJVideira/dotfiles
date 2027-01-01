@@ -47,6 +47,7 @@ let
   greeter = pkgs.runCommand "skein-greeter" { } ''
     mkdir -p "$out"
     cp ${root}/default/greeter/shell.qml "$out/"
+    if [[ -d ${root}/default/fonts ]]; then cp -r ${root}/default/fonts "$out/"; fi
     cat > "$out/Theme.qml" <<'QML'
     import QtQuick
     QtObject {
@@ -122,7 +123,7 @@ in
     "video/*" = "mpv.desktop";
   };
 
-  fonts.packages = with pkgs; [ adwaita-fonts nerd-fonts.jetbrains-mono nerd-fonts.symbols-only ];
+  fonts.packages = with pkgs; [ adwaita-fonts nerd-fonts.jetbrains-mono nerd-fonts.symbols-only geist-font ];
   environment.systemPackages = with pkgs; [
     runtime quickshell hypridle hyprsunset adwaita-icon-theme
     # Skein sets GTK preferences from both the shell and the command line.

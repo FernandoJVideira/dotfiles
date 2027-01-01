@@ -63,6 +63,7 @@ nix eval --json .#nixosConfigurations --apply '
       assert cfg.hardware.bluetooth.enable && cfg.services.pipewire.enable;
       assert cfg.services.greetd.enable && cfg.services.gvfs.enable;
       assert cfg.services.power-profiles-daemon.enable;
+      assert builtins.any (p: (p.pname or "") == "geist-font") cfg.fonts.packages;
       assert cfg.boot.loader.systemd-boot.configurationLimit == 10;
       assert builtins.all (name: builtins.elem name names) [
         "skein" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
