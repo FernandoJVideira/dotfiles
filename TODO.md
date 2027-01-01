@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the animations (12b.2): built and measured, they still have to be published and installed.** Then
+**Next step: the animations (12b.2): built, measured and published, they still have to be installed and checked.** Then
 the comparison of both systems (12.7). After that the ISO (phase 13) is the priority: first the `skeinos` repository
 (13.1), then the user's own name (13.13). The rest of phases 12 and 12b, and phase 12c, wait until the ISO works.
 13.12 still needs the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open
