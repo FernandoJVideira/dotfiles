@@ -219,6 +219,10 @@ The status line in `tmux.conf` uses plain ANSI color names, so it follows whatev
 
 `Ctrl+h/j/k/l` move between tmux panes, and so do `Super+h/j/k/l` on Linux. Neovim, `view` and `fzf` get the keys instead while they run. In a shell, `Ctrl+l` after the tmux prefix clears the screen.
 
+`Alt+Enter` splits the pane downwards and `Alt+Shift+Enter` to the right. Kitty sends tmux the same code for both on its own, so its settings give the second one its own code.
+
+On SkeinOS the Neovim and tmux files here are only linked with `skein.dotfiles.enable`, like the Zsh and Fastfetch ones. Other accounts get Skein's own.
+
 ## A note on safety
 
 Some of what these scripts touch is not easily undone: NVIDIA driver setup, `mkinitcpio` regeneration, macOS system defaults. I've run each install path against my own hardware before trusting it, but "works on my machine" is doing a lot of lifting here. Read a script before you run it, especially on Linux.

@@ -18,6 +18,10 @@
   options.skein.dotfiles.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
-    description = "Use the Zsh and Fastfetch files of this repository instead of the ones Skein ships.";
+    description = ''
+      Use the Zsh, Fastfetch, tmux and Neovim files of this repository instead of the ones Skein ships.
+      Before turning it on later, move ~/.config/nvim aside: Skein's copy is there, and the switch stops
+      instead of overwriting it.
+    '';
   };
 }

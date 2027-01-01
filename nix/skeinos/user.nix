@@ -31,6 +31,9 @@ in
       home.packages = [
         pkgs.zsh
         pkgs.mise
+        # Neovim builds tree-sitter parsers with a C compiler. Mason's stylua binary does not run on NixOS.
+        pkgs.gcc
+        pkgs.stylua
       ]
       ++ agents;
     };
