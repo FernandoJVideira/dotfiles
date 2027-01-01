@@ -60,8 +60,12 @@ Everything in the flake's folder is copied to the Nix store, which every user ca
 secrets out of it.
 
 The desktop user is `dev`. Give it a password before the first start: `users.users.dev.hashedPasswordFile`, pointing to
-a file outside the flake's folder that only root can read. NixOS uses it only when it creates the account. The shell and
-editor settings are links into `~/Projects/dotfiles`, so `dev` also needs a clone of this repository there.
+a file outside the flake's folder that only root can read. NixOS uses it only when it creates the account. The editor
+and tmux settings are links into `~/Projects/dotfiles`, so `dev` also needs a clone of this repository there. Update the
+clone with `git pull`; a rebuild does not.
+
+To use the Zsh and Fastfetch files of this repository too, instead of Skein's, add
+`imports = [ { skein.dotfiles.enable = true; } ];` to `host.nix`.
 
 Skein's AI and profile switches (`skein-ai on|off` and `skein-profile <name>`) build this flake from a copy with the new
 choice, without updating its lock file. The attribute must be named after the host name. They show the package changes and
