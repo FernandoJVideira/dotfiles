@@ -106,6 +106,8 @@ in
   services.gnome.gnome-keyring.enable = true;
   security.pam.services.greetd.enableGnomeKeyring = true;
   security.pam.services.skein-lock = { };
+  # The module lets the recorder's helper read the screen without a password.
+  programs.gpu-screen-recorder.enable = true;
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
   services.gvfs.enable = true;
@@ -169,6 +171,9 @@ in
       extraMakeWrapperArgs = [ "--add-flags" "--vo=wlshm" ];
     } else mpv)
     grim slurp hyprpicker satty
+    ffmpeg imagemagick file v4l-utils
+    # Only English, Skein's default for reading text: every language is 1.1 GB.
+    (tesseract.override { enableLanguages = [ "eng" ]; })
     bluetui
     jq socat procps
     # Skein's confirm needs it.
