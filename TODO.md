@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the animations (12b.2), starting with moving examples for the owner to pick from.** Then
+**Next step: the animations (12b.2): built, measured and published, they still have to be installed and checked.** Then
 the comparison of both systems (12.7). After that the ISO (phase 13) is the priority: first the `skeinos` repository
 (13.1), then the user's own name (13.13). The rest of phases 12 and 12b, and phase 12c, wait until the ISO works.
 13.12 still needs the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open
@@ -805,8 +805,13 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
 - [ ] 12b.1 The Dock and its page in Settings get a design review: the ready-made docks, the page's length and the dock
       itself. The owner picks from pictures first **(ask, Linux)**
 - [ ] 12b.2 Light animations across the whole system, as the final stage of the look. They show what changed and never
-      run on their own. One setting holds the speed, and its "Off" is the reduced motion of today. The owner picks the
-      details first **(ask)**
+      run on their own (Product, 6.2 and 6.5). The owner picked the details and approved the plan
+  - [x] One setting, "Animation speed": Off, Fast, Normal or Slow, for the shell, the Dock and Hyprland. It replaces
+        "Reduce motion", and "Off" is the reduced motion of before (Product, 6.5)
+  - [x] A closing panel fades and slides back up, and is never in a screenshot (Product, 6.2)
+  - [x] The line under the workspace number glides to the new number (Product, 6.2)
+  - [x] A notification that leaves fades, then the others close the gap (Product, 6.2)
+  - [x] Frame times and the processor use at rest are no worse than before, measured on the laptop **(Linux)** (Product, 6.5)
 
 ## Phase 12c: Skein on any Mac (Product, 13.1, 13.2 and 13.4; 08, 3)
 
