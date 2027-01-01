@@ -14,4 +14,10 @@
     default = "minimal";
     description = "Starting software profile for SkeinOS.";
   };
+
+  options.skein.dotfiles.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = "Use the Zsh and Fastfetch files of this repository instead of the ones Skein ships.";
+  };
 }

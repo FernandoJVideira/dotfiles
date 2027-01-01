@@ -217,6 +217,8 @@ Because Herdr has no include or theme files, its tracked config is `common/.conf
 
 The status line in `tmux.conf` uses plain ANSI color names, so it follows whatever palette the terminal has: the current theme's, live, with no hook or reload (kitty is re-rendered on every theme change on both Linux and macOS).
 
+`Ctrl+h/j/k/l` move between tmux panes, and so do `Super+h/j/k/l` on Linux. Neovim, `view` and `fzf` get the keys instead while they run. In a shell, `Ctrl+l` after the tmux prefix clears the screen.
+
 ## A note on safety
 
 Some of what these scripts touch is not easily undone: NVIDIA driver setup, `mkinitcpio` regeneration, macOS system defaults. I've run each install path against my own hardware before trusting it, but "works on my machine" is doing a lot of lifting here. Read a script before you run it, especially on Linux.

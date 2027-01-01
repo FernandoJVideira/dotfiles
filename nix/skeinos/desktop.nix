@@ -190,8 +190,21 @@ in
   home-manager.users.dev = { lib, ... }: {
     imports = [ (import ../vm-ai/home.nix { inherit ai root; }) ];
     home.file.".local/share/skein".source = root;
-    # Keep the shared Fastfetch layout and use the installed Skein artwork.
-    home.file.".config/fastfetch/ascii.txt".source = lib.mkForce "${root}/icon.txt";
+    home.file.".zshrc" = lib.mkIf (!config.skein.dotfiles.enable) { source = "${root}/default/zshrc"; };
+    home.file.".config/fastfetch/config.jsonc" = lib.mkIf (!config.skein.dotfiles.enable) {
+      source = "${root}/config/fastfetch/config.jsonc";
+    };
+    # Fastfetch's logo, which Settings lets you change: a copy, made once, as the other installers do.
+    # After Home Manager's links, so a file that a module links there wins. The same for Kitty below.
+    home.activation.skeinAboutLogo = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      logo="$HOME/.config/skein/branding/about.txt"
+      [[ -e $logo || -L $logo ]] || run install -Dm644 ${root}/icon.txt "$logo"
+    '';
+    # Kitty takes the theme's colors from this file, and Skein's font and size settings edit it.
+    home.activation.skeinKittyConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      kitty="$HOME/.config/kitty/kitty.conf"
+      [[ -e $kitty || -L $kitty ]] || run install -Dm644 ${root}/config/kitty/kitty.conf "$kitty"
+    '';
     xdg.configFile = {
       # VMSVGA reports 1280x800 as preferred even on a widescreen host.
       "hypr".source = if !virtualBox && !customKeyboard then "${root}/config/hypr" else

@@ -3,6 +3,16 @@ let
   agents = map (client: pkgs.skeinAgents.${client}) config.skein.ai.clients;
 in
 {
+  programs.zsh = {
+    enable = true;
+    # Skein's Zsh settings run compinit and set the prompt themselves.
+    enableGlobalCompInit = false;
+    promptInit = "";
+    # An account with no Zsh files gets a plain shell, not the questions for new users.
+    shellInit = "zsh-newuser-install() { :; }";
+  };
+  users.defaultUserShell = pkgs.zsh;
+
   users.users.dev = {
     isNormalUser = true;
     extraGroups = [

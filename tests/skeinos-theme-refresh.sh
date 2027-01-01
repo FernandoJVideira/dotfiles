@@ -80,7 +80,7 @@ echo "ok    a dry run changes nothing"
 
 activate
 cmp "$current/theme/colors.toml" "$tmp/runtime/themes/tokyo-night/colors.toml" || { cat "$tmp/log"; fail "old theme files"; }
-[[ -s $current/theme/hyprland.lua ]] || fail "the theme is not rendered"
+[[ -s $current/theme/hyprland.lua && -s $current/theme/starship.toml ]] || fail "the theme is not rendered"
 [[ $(< "$current/theme.name") == tokyo-night ]] || fail "the theme name changed"
 [[ $(readlink "$current/background") == theme/backgrounds/1-quattro.webp ]] || fail "the wallpaper changed"
 [[ $(< "$source") == "$tmp/runtime" ]] || fail "the new Skein is not recorded"

@@ -3,6 +3,7 @@
   config,
   checkout,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
@@ -39,9 +40,14 @@ in
   # Link files individually so plugins and generated files can live beside them.
   home.file = lib.mkMerge [
     { ".config/tmux/tmux.conf".source = link "common/.config/tmux/tmux.conf"; }
-    { ".zshenv".source = link "common/.zshenv"; }
-    (removeAttrs (linkFolder "common" ".config/zsh") [ ".config/zsh/.zprofile" ])
+    # Only SkeinOS can turn these off (skein.dotfiles.enable), to use Skein's Zsh and Fastfetch files.
+    (lib.mkIf (osConfig.skein.dotfiles.enable or true) (
+      lib.mkMerge [
+        { ".zshenv".source = link "common/.zshenv"; }
+        (removeAttrs (linkFolder "common" ".config/zsh") [ ".config/zsh/.zprofile" ])
+        (linkFolder "common" ".config/fastfetch")
+      ]
+    ))
     (linkFolder "common" ".config/nvim")
-    (linkFolder "common" ".config/fastfetch")
   ];
 }

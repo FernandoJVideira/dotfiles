@@ -59,6 +59,8 @@ nix eval --json .#nixosConfigurations --apply '
       assert ai || builtins.all (f: builtins.match "[.](agents|claude|codex|pi|gemini)/.*" f == null)
         (builtins.attrNames files);
       assert cfg.skein.virtualBox && cfg.programs.hyprland.enable;
+      assert cfg.programs.zsh.enable && !cfg.programs.zsh.enableGlobalCompInit && cfg.programs.zsh.promptInit == "";
+      assert cfg.users.defaultUserShell.pname == "zsh" && cfg.users.users.dev.shell.pname == "zsh";
       assert cfg.networking.networkmanager.enable && !(cfg.systemd.services ? dhcpcd);
       assert cfg.hardware.bluetooth.enable && cfg.services.pipewire.enable;
       assert cfg.services.greetd.enable && cfg.services.gvfs.enable;
@@ -128,6 +130,56 @@ nix eval --json .#nixosConfigurations --apply '
   ]) [ false true ]
 '
 echo "ok    every profile, AI on and off: no agent by default, every agent when asked, skills and instructions only with AI, and no local model runtime"
+
+# Whose Zsh and Fastfetch files the account gets
+nix eval --json .#nixosConfigurations.vm --apply '
+  vm:
+  let
+    off = vm.config.home-manager.users.dev;
+    on = (vm.extendModules { modules = [ { skein.dotfiles.enable = true; } ]; }).config.home-manager.users.dev;
+    mine = [ ".zshenv" ".config/zsh/.zshrc" ".config/fastfetch/ascii.txt" ];
+    shared = [ ".config/tmux/tmux.conf" ".config/nvim/init.lua" ];
+    fastfetch = user: toString user.home.file.".config/fastfetch/config.jsonc".source;
+    skeins = user: builtins.match ".*/share/skein/config/fastfetch/config.jsonc" (fastfetch user) != null;
+    has = user: name: builtins.hasAttr name user.home.file;
+  in
+  assert !vm.config.skein.dotfiles.enable;
+  assert builtins.match ".*/share/skein/default/zshrc" (toString off.home.file.".zshrc".source) != null;
+  assert !(builtins.any (has off) mine);
+  assert builtins.all (has on) mine && !(has on ".zshrc");
+  assert builtins.all (name: has off name && has on name) shared;
+  assert skeins off && !(skeins on);
+  assert off.home.activation ? skeinAboutLogo;
+  true
+' >/dev/null
+echo "ok    Skein's Zsh and Fastfetch files by default, this repository's with skein.dotfiles.enable"
+
+# What is copied once into the account, run on a throwaway home with stand-ins for the sources
+copies=$(mktemp -d)
+trap 'rm -rf "$copies"' EXIT
+echo skein >"$copies/source"
+for copy in skeinAboutLogo:.config/skein/branding/about.txt skeinKittyConfig:.config/kitty/kitty.conf; do
+  name=${copy%%:*} file=${copy#*:}
+  nix eval --raw ".#nixosConfigurations.vm.config.home-manager.users.dev.home.activation.$name.data" |
+    sed -E "s#/nix/store/[^ ]+/share/skein/[^ ]+#$copies/source#" >"$copies/$name"
+  activate() {
+    # shellcheck disable=SC2016 # expanded by the inner bash
+    HOME="$copies/$name.home" bash -euc 'run() { "$@"; }
+      install() { mkdir -p "${3%/*}" && cp "$2" "$3" && chmod "${1#-Dm}" "$3"; }
+      source "$1"' bash "$copies/$name"
+  }
+  activate
+  target=$copies/$name.home/$file
+  [[ -f $target && ! -L $target && -w $target && $(<"$target") == skein ]] || { echo "FAIL  $file is not copied"; exit 1; }
+  echo mine >"$target"
+  activate
+  [[ $(<"$target") == mine ]] || { echo "FAIL  your $file is replaced"; exit 1; }
+  rm "$target"
+  ln -s "$copies/nowhere" "$target"
+  activate
+  [[ -L $target && ! -e $copies/nowhere ]] || { echo "FAIL  your link at $file is replaced or followed"; exit 1; }
+done
+echo "ok    Kitty's configuration and the logo are copied once, and yours is left alone"
 
 # Only unfree agents may be allowed, and every one of them; Herdr and T3 Code are the Mac's.
 allowed=$(nix eval --json --file nix/agents.nix unfree)
