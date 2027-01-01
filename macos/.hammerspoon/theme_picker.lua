@@ -1,5 +1,5 @@
 -- A popup to pick a theme: a card in the current theme's colors, rounded, with a fuzzy-search
--- list where each theme has a thumbnail of its screenshot (a swatch of its palette when it has none).
+-- list where each theme has a small desktop drawn in its colors.
 -- Picking one runs `theme set`. The page is theme_picker.html, drawn in a borderless web view.
 -- Opened by `open -g hammerspoon://theme`, which a Hyprspace key runs (macos/.config/hyprspace).
 local M = {}
@@ -78,71 +78,15 @@ local function triplet(hex)
   return string.format("%d, %d, %d", math.floor(c.red * 255 + 0.5), math.floor(c.green * 255 + 0.5), math.floor(c.blue * 255 + 0.5))
 end
 
--- the palette as a strip of colors on the theme's background
-local function swatch(colors)
-  local w, h = 144, 90
-  local canvas = hs.canvas.new({ x = 0, y = 0, w = w, h = h })
-  canvas[1] = {
-    type = "rectangle",
-    action = "fill",
-    fillColor = rgb(valid_hex(colors.background) and colors.background or "#222222"),
-  }
-  local strip = {}
-  for _, key in ipairs({ "accent", "red", "yellow", "green", "cyan", "magenta" }) do
+-- the colors the page draws a theme's picture with; only #rrggbb gets through, a theme of your own is data
+local function drawing(colors)
+  local picked = {}
+  for _, key in ipairs({ "background", "lighter_background", "foreground", "accent", "red", "yellow", "green" }) do
     if valid_hex(colors[key]) then
-      strip[#strip + 1] = colors[key]
+      picked[key] = colors[key]
     end
   end
-  local cell = (w - 18) / math.max(#strip, 1)
-  for i, hex in ipairs(strip) do
-    canvas[#canvas + 1] = {
-      type = "rectangle",
-      action = "fill",
-      fillColor = rgb(hex),
-      frame = { x = 9 + (i - 1) * cell, y = 30, w = cell, h = 30 },
-    }
-  end
-  local image = canvas:imageFromCanvas()
-  canvas:delete()
-  return image
-end
-
-local thumbnails = {}
-
--- a data: URL, so the page needs no file access
-local function thumbnail(theme, colors)
-  local key = theme.name .. ":" .. (hs.fs.attributes(theme.dir .. "/preview.png") and "p" or "s")
-  if thumbnails[key] then
-    return thumbnails[key]
-  end
-  local url
-  local png = theme.dir .. "/preview.png"
-  if hs.fs.attributes(png) then
-    local image = hs.image.imageFromPath(png)
-    if image then
-      url = image:setSize({ w = 144, h = 90 }):encodeAsURLString(true, "JPEG")
-    end
-  end
-  url = url or swatch(colors):encodeAsURLString(true, "PNG")
-  thumbnails[key] = url
-  return url
-end
-
--- The screenshots are left out of the sparse clone of the themes until something asks for them (the
--- `theme` menu fetches them all, once). Ask for them here too, in the background, so they are there
--- the next time the popup opens.
-local previews_requested = false
-local function request_previews(themes)
-  if previews_requested or not hs.fs.attributes(M.skein_root .. "/.git") then
-    return
-  end
-  for _, theme in ipairs(themes) do
-    if theme.dir:find(M.theme_roots[1], 1, true) == 1 and not hs.fs.attributes(theme.dir .. "/preview.png") then
-      previews_requested = true
-      hs.task.new("/usr/bin/git", nil, { "-C", M.skein_root, "sparse-checkout", "add", "/themes/*/preview.png" }):start()
-      return
-    end
-  end
+  return picked
 end
 
 function M.current_name()
@@ -153,7 +97,6 @@ end
 function M.choices()
   local current = M.current_name()
   local themes = M.themes()
-  request_previews(themes)
   local choices = {}
   for _, theme in ipairs(themes) do
     local colors = M.parse_colors(read(theme.dir .. "/colors.toml") or "")
@@ -161,7 +104,7 @@ function M.choices()
       name = theme.name,
       mode = colors.mode or "dark",
       current = theme.name == current,
-      thumb = thumbnail(theme, colors),
+      colors = drawing(colors),
     }
   end
   return choices, current

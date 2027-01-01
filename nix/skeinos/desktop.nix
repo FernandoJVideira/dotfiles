@@ -27,18 +27,19 @@ let
     '';
   };
   root = "${runtime}/share/skein";
-  colors = builtins.fromTOML (builtins.readFile "${skein}/themes/tokyo-night/colors.toml");
+  defaultTheme = "monochrome-dark";
+  colors = builtins.fromTOML (builtins.readFile "${skein}/themes/${defaultTheme}/colors.toml");
   # Render once, then seed a writable copy only on first login setup.
   initialTheme = pkgs.runCommand "skein-initial-theme" { nativeBuildInputs = [ pkgs.jq ]; } ''
     export HOME="$TMPDIR"
     export SKEIN_CONFIG_HOME="$TMPDIR/skein"
     mkdir -p "$SKEIN_CONFIG_HOME/current"
     cd "$SKEIN_CONFIG_HOME/current"
-    cp -R --no-preserve=mode ${root}/themes/tokyo-night next-theme
+    cp -R --no-preserve=mode ${root}/themes/${defaultTheme} next-theme
     ${root}/libexec/skein-theme-set-templates
     mv next-theme theme
-    ln -s theme/backgrounds/0-winding-road.webp background
-    echo tokyo-night > theme.name
+    ln -s theme/backgrounds/1-threads.webp background
+    echo ${defaultTheme} > theme.name
     mv "$SKEIN_CONFIG_HOME/current" "$out"
   '';
   logo = lib.concatStringsSep "\n" (lib.filter
@@ -111,6 +112,14 @@ in
   # GTK's GPU renderer loses the Wayland connection on VMSVGA.
   environment.sessionVariables.GSK_RENDERER = lib.mkIf virtualBox "cairo";
   programs.dconf.enable = true;
+  # Defaults, not locks: a font someone picked stays.
+  programs.dconf.profiles.user.databases = [{
+    settings."org/gnome/desktop/interface" = {
+      font-name = "Geist 11";
+      document-font-name = "Geist 12";
+      monospace-font-name = "JetBrainsMono Nerd Font 10.5";
+    };
+  }];
 
   # System defaults leave each user's own mimeapps.list in control.
   xdg.mime.defaultApplications = {
@@ -227,9 +236,25 @@ in
     };
     home.activation.skeinSetup = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       run ${root}/distro/nixos/init-migrations.sh
+      # The current theme is a copy, so a new Skein renders it again.
+      themeSource="$HOME/.local/state/skein/theme-source"
+      record=
       if [[ ! -e "$HOME/.config/skein/current" ]]; then
         run mkdir -p "$HOME/.config/skein"
         run cp -R --no-preserve=mode ${initialTheme} "$HOME/.config/skein/current"
+        record=1
+      elif [[ $(cat "$themeSource" 2>/dev/null || true) != ${root} ]]; then
+        if themeName=$(head -n 1 "$HOME/.config/skein/current/theme.name") &&
+           run env PATH="${lib.makeBinPath (with pkgs; [ bash coreutils findutils gawk gnugrep gnused util-linux ])}:$PATH" \
+             SKEIN_ROOT=${root} SKEIN_THEME_FILES_ONLY=1 ${root}/libexec/skein-theme-set "$themeName"; then
+          record=1
+        else
+          warnEcho "Skein could not refresh the current theme's files. Pick a theme again to get new ones."
+        fi
+      fi
+      if [[ -n $record ]]; then
+        run mkdir -p "$HOME/.local/state/skein"
+        run cp --no-preserve=mode ${pkgs.writeText "skein-theme-source" root} "$themeSource"
       fi
     '';
   };

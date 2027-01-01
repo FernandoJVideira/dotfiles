@@ -89,15 +89,28 @@ html, body {
   border-color: rgba(var(--fg), 0.14);
 }
 
+/* a small desktop in the theme's colors (--t-*, set per row): wallpaper, bar, one window */
 .thumb {
   flex: none;
+  position: relative;
+  overflow: hidden;
   width: 66px;
   height: 41px;
   border-radius: 4px;
-  background-size: cover;
-  background-position: center;
+  background: var(--t-lighter_background, var(--t-background, #222));
   border: 1px solid rgba(var(--fg), 0.14);
 }
+.thumb i, .thumb b { position: absolute; display: block; }
+.thumb .bar, .thumb .win { background: var(--t-background, #222); }
+.thumb .bar { top: 0; left: 0; right: 0; height: 5px; }
+.thumb .win { top: 9px; left: 7px; right: 7px; bottom: 4px; border: 1px solid var(--t-accent, #888); border-radius: 3px; }
+.thumb .line { top: 4px; left: 4px; width: 30px; height: 2px; background: var(--t-foreground, #eee); }
+.thumb .line + .line { top: 9px; width: 22px; opacity: 0.5; }
+.thumb b { bottom: 4px; width: 4px; height: 4px; border-radius: 2px; }
+.thumb b:nth-of-type(1) { left: 4px; background: var(--t-accent); }
+.thumb b:nth-of-type(2) { left: 11px; background: var(--t-red); }
+.thumb b:nth-of-type(3) { left: 18px; background: var(--t-yellow); }
+.thumb b:nth-of-type(4) { left: 25px; background: var(--t-green); }
 
 .text { flex: 1; min-width: 0; }
 .name { font-size: 16px; }
@@ -180,11 +193,12 @@ function render() {
     const row = document.createElement("div");
     row.className = "row" + (index === sel ? " sel" : "");
     row.innerHTML =
-      '<div class="thumb"></div>' +
+      '<div class="thumb"><i class="bar"></i><i class="win"><i class="line"></i><i class="line"></i><b></b><b></b><b></b><b></b></i></div>' +
       '<div class="text"><div class="name"></div><div class="meta"></div></div>' +
       (item.current ? '<div class="tag">current</div>' : "") +
       (index < 9 ? '<div class="key">⌘' + (index + 1) + "</div>" : "");
-    row.querySelector(".thumb").style.backgroundImage = 'url("' + item.thumb + '")';
+    const thumb = row.querySelector(".thumb");
+    for (const [key, value] of Object.entries(item.colors)) thumb.style.setProperty("--t-" + key, value);
     row.querySelector(".name").textContent = item.name;
     row.querySelector(".meta").textContent = item.mode;
     row.addEventListener("click", () => pick(index));

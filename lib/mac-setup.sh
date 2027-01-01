@@ -17,7 +17,7 @@ source "$MAC_ROOT/lib/draft.sh"
 # shellcheck source=lib/claude.sh
 source "$MAC_ROOT/lib/claude.sh"
 
-MAC_FIRST_THEME=gruvbox-classic
+MAC_FIRST_THEME=monochrome-dark
 
 # The last version 2 of Affinity Photo. Homebrew has disabled its cask, and version 3 needs another licence. Not a
 # Nix package either: a build stops when a download is gone, and this one can disappear. The hash is Homebrew's.
