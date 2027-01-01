@@ -67,8 +67,8 @@ nix eval --json .#nixosConfigurations --apply '
       assert builtins.any (p: (p.pname or "") == "geist-font") cfg.fonts.packages;
       assert cfg.boot.loader.systemd-boot.configurationLimit == 10;
       assert builtins.all (name: builtins.elem name names) [
-        "skein" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
-        "wl-clipboard" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux" "gum"
+        "skein" "skein-cursors" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
+        "wl-clipboard" "brightnessctl" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux" "gum"
         "gpu-screen-recorder" "ffmpeg" "imagemagick" "file" "v4l-utils" "tesseract"
       ];
       assert builtins.all (name: builtins.elem name home) [
