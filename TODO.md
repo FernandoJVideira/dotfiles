@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: glass menus on the Mac (12.20), then the Control Center with rows (12.19).** The
+**Next step: the Control Center with rows (12.19). The Mac's glass menus (12.20) wait for a switch.** The
 results of phase 12 are tried on the laptop. Then comes the ISO, starting with the laptop's baseline in 9.1 and the
 `skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
@@ -725,9 +725,11 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       switch is only there. The owner first picked tiles for this one panel (12.5) and changed it **(Linux)**
 - [ ] 12.20 The Mac's menus look like macOS: rounded glass in the theme's colours and Apple's font, as the owner picked
       from a picture. Linux keeps its solid look (Product, 6.5 and 6.6) **(Mac)**
-  - [ ] The bar's menus and panels, with a highlight under the pointer
-  - [ ] The theme picker, like Spotlight, and the Agents card
-  - [ ] A switch restarts Hammerspoon when its files changed. It kept old code with a new page, which showed no themes
+  - [ ] The bar's menus and panels, with a highlight under the pointer. Built; open until tried with a real pointer
+  - [ ] The theme picker, like Spotlight, and the Agents card. Built and looked at, dark and light; open until the keys
+        are tried on the glass a switch installs
+  - [ ] A switch restarts Hammerspoon when its files changed. It kept old code with a new page, which showed no themes.
+        Built; open until a real switch did it
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 

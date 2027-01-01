@@ -1,10 +1,20 @@
 <!doctype html>
-<html class="/*MODE*/dark">
+<html class="/*MODE*/">
 <head>
 <meta charset="utf-8">
 <style>
 :root {
+  --tint: 0.9;
+  --rim: 0.14;
+  --dim: 0.85;
+  --ph: 0.7;
+  --hl: rgba(255, 255, 255, 0.07);
   /*VARS*/
+}
+:root.light {
+  --dim: 1;
+  --ph: 0.8;
+  --hl: rgba(255, 255, 255, 0.55);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
@@ -13,7 +23,7 @@ html, body {
   height: 100%;
   background: transparent;
   overflow: hidden;
-  font: 14px Geist, -apple-system, BlinkMacSystemFont, sans-serif;
+  font: 14px -apple-system, BlinkMacSystemFont, sans-serif;
   color: rgb(var(--fg));
 }
 
@@ -26,19 +36,17 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  animation: open 200ms cubic-bezier(0.33, 1, 0.68, 1);
 }
-@keyframes open { from { opacity: 0; } }
 
 .glass {
   position: relative;
-  background: rgb(var(--bg));
-  border: 1px solid rgba(var(--fg), 0.14);
+  background: rgba(var(--bg), var(--tint));
+  border: 1px solid rgba(var(--fg), var(--rim));
 }
 
 .pill {
   height: 86px;
-  border-radius: 6px;
+  border-radius: 43px;
   display: flex;
   align-items: center;
   gap: 18px;
@@ -51,16 +59,16 @@ html, body {
   border: 0;
   outline: 0;
   color: inherit;
-  font: inherit;
-  font-size: 22px;
+  font: 300 33px -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.012em;
   caret-color: rgb(var(--accent));
   -webkit-user-select: text; user-select: text;
 }
-#q::placeholder { color: rgba(var(--fg), 0.40); }
+#q::placeholder { color: rgba(var(--fg), var(--ph)); }
 .pill svg { flex: none; opacity: 0.55; }
 
 .panel {
-  border-radius: 6px;
+  border-radius: 40px;
   padding: 14px;
 }
 .list {
@@ -70,6 +78,8 @@ html, body {
   max-height: 508px;
   overflow-y: auto;
   scrollbar-width: none;
+  /* rows fade out on a side where there is more to scroll to */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent);
 }
 .list::-webkit-scrollbar { display: none; }
 
@@ -80,14 +90,11 @@ html, body {
   gap: 20px;
   height: 60px;
   padding: 0 26px 0 12px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  transition: background-color 120ms cubic-bezier(0.33, 1, 0.68, 1), border-color 120ms cubic-bezier(0.33, 1, 0.68, 1);
+  border-radius: 28px;
+  scroll-margin: 20px 0;
+  transition: background-color 120ms cubic-bezier(0.33, 1, 0.68, 1);
 }
-.row.sel {
-  background-color: rgba(var(--accent), 0.30);
-  border-color: rgba(var(--fg), 0.14);
-}
+.row.sel { background-color: var(--hl); }
 
 /* a small desktop in the theme's colors (--t-*, set per row): wallpaper, bar, one window */
 .thumb {
@@ -96,7 +103,7 @@ html, body {
   overflow: hidden;
   width: 66px;
   height: 41px;
-  border-radius: 4px;
+  border-radius: 10px;
   background: var(--t-lighter_background, var(--t-background, #222));
   border: 1px solid rgba(var(--fg), 0.14);
 }
@@ -113,29 +120,28 @@ html, body {
 .thumb b:nth-of-type(4) { left: 25px; background: var(--t-green); }
 
 .text { flex: 1; min-width: 0; }
-.name { font-size: 16px; }
-.row.sel .name { font-weight: 500; }
-.meta { margin-top: 1px; font-size: 12px; opacity: 0.5; }
+.name { font-size: 21px; font-weight: 500; letter-spacing: -0.008em; }
+.meta { margin-top: 1px; font-size: 12.5px; opacity: var(--dim); }
+.row.sel .meta, .row.sel .key { opacity: 1; }
 
 .tag {
   flex: none;
   padding: 3px 12px;
-  border-radius: 4px;
+  border-radius: 999px;
   font-size: 12px;
-  font-weight: 500;
-  background: rgba(var(--accent), 0.28);
-  border: 1px solid rgba(var(--fg), 0.14);
+  font-weight: 600;
+  border: 1px solid rgb(var(--accent));
 }
 
 .key {
   flex: none;
   min-width: 40px;
   text-align: right;
-  font-size: 14px;
-  opacity: 0.34;
+  font-size: 20px;
+  opacity: var(--dim);
 }
 
-.empty { padding: 30px 0; text-align: center; font-size: 16px; opacity: 0.45; }
+.empty { padding: 30px 0; text-align: center; font-size: 17px; opacity: var(--dim); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -187,6 +193,7 @@ function render() {
   list.innerHTML = "";
   if (visible.length === 0) {
     list.innerHTML = '<div class="empty">No theme matches</div>';
+    fade();
     return;
   }
   visible.forEach((item, index) => {
@@ -215,7 +222,14 @@ function mark() {
 function reveal(block) {
   const row = list.children[sel];
   if (row && row.scrollIntoView) row.scrollIntoView({ block: block || "nearest" });
+  fade();
 }
+
+function fade() {
+  list.style.setProperty("--fade-top", list.scrollTop > 0 ? "20px" : "0px");
+  list.style.setProperty("--fade-bottom", list.scrollTop + list.clientHeight < list.scrollHeight - 1 ? "20px" : "0px");
+}
+list.addEventListener("scroll", fade);
 
 function move(delta) {
   if (visible.length === 0) return;
@@ -241,6 +255,15 @@ document.addEventListener("keydown", event => {
 });
 
 window.focusSearch = () => input.focus();
+
+// the glass goes behind these
+const cards = [...document.querySelectorAll(".glass")];
+window.reportCards = () => post({ action: "cards", cards: cards.map(card => {
+  const box = card.getBoundingClientRect();
+  return [box.x, box.y, box.width, box.height, parseFloat(getComputedStyle(card).borderTopLeftRadius)];
+}) });
+const resized = new ResizeObserver(window.reportCards);
+cards.forEach(card => resized.observe(card));
 
 filter();
 sel = Math.max(0, visible.findIndex(item => item.current));

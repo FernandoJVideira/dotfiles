@@ -146,6 +146,40 @@ in
   home-manager.users.${config.system.primaryUser} =
     { lib, ... }:
     {
+      # Hammerspoon keeps the code it has loaded, so it is restarted when its files differ from those of the last
+      # switch. By content: the links point into the checkout. tests/mac-hammerspoon-restart.sh runs this text.
+      home.activation.hammerspoonConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        restartHammerspoon() {
+          # a signal, not AppleScript: that needs the Automation permission and can wait on its prompt
+          pkill -x Hammerspoon || return 1
+          # opening it while it is still quitting fails (error -609)
+          for _ in {1..50}; do
+            if ! pgrep -x Hammerspoon >/dev/null; then
+              # without the switch's sudo and Nix variables. Right after the exit, macOS can still refuse (error -600).
+              for _ in {1..5}; do
+                env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin:/usr/sbin:/sbin open -g -a Hammerspoon && return
+                sleep 1
+              done
+              return 1
+            fi
+            sleep 0.1
+          done
+          return 1
+        }
+        hammerspoonConfig() {
+          local PATH="$PATH:/usr/bin" state="''${XDG_STATE_HOME:-$HOME/.local/state}/skein/hammerspoon.sum" sum
+          sum="$(cd "$HOME/.hammerspoon" 2>/dev/null && shasum -- *.lua *.html *.so 2>/dev/null)" || true
+          [[ $sum != "$(cat "$state" 2>/dev/null)" ]] || return 0
+          if pgrep -x Hammerspoon >/dev/null && ! run restartHammerspoon; then
+            warnEcho "Hammerspoon did not restart: quit and open it to load the new files."
+            return 0
+          fi
+          run mkdir -p "''${state%/*}" && run tee "$state" <<<"$sum" >/dev/null \
+            || warnEcho "Hammerspoon's files were not noted; the next switch restarts it again."
+        }
+        hammerspoonConfig
+      '';
+
       home.activation.sketchybarConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         if items="$(${lib.getExe pkgs.sketchybar} --query bar 2>/dev/null | ${lib.getExe pkgs.jq} '.items | length')"; then
           if [[ $items == 0 ]]; then
