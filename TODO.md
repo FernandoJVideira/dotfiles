@@ -3,9 +3,9 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: a plan for replacing the nested menu (12.3), after the new bar (12.12) is installed on the laptop.** The
-results of phase 12 are tried there.
-Then comes the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs
+**Next step: the missing tools on SkeinOS (the open part of 12.3), then recording tried on the laptop.** The
+results of phase 12 are tried on the laptop. Then comes the ISO, starting with the laptop's baseline in 9.1 and the
+`skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
 report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop,
 the only Linux machine here. The rest of 3.4 waits for a Mac without Dank Mono.
@@ -633,8 +633,21 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       which SkeinOS does not install
 - [ ] 12.3 Merge menus that overlap (Product, 6.3). The nested Skein menu is replaced. Every entry gets a new home
       first, and direct shortcuts stay. From the review: Update holds unrelated entries; entries that open a terminal
-      become Settings pages where that is simple; Settings goes from 16 pages to about 12; Notifications gets its own
-      page; Help shows only the system it runs on, and includes Zsh
+      become Settings pages where that is simple; Settings goes from 16 pages to 15, as the owner approved, with Advanced
+      for config files and defaults; Notifications gets its own page; a small Capture panel holds screenshots and
+      recording; Help shows only the system it runs on, and includes Zsh
+  - [x] Settings: the 15 pages, with the old page names still opening the right one (6.3) **(Linux)**
+  - [ ] The Capture panel, reminders in the clock panel, and the logo menu with your own entries (6.2 and 6.3). Tried on
+        the laptop, except recording and the choice of a webcam, which need a recorder there **(Linux)**
+  - [x] `skein-menu` only sends each old name to its new place, so every shortcut and `skeinctl menu` still work (6.2)
+        **(Linux)**
+  - [x] The old menu, its search index and `extensions/menu.sh` are gone, and a migration brings the change to Fedora, Arch
+        and CachyOS (6.3) **(Linux)**
+  - [x] The bar is never restarted while the screen is locked, on every system (6.2) **(Linux)**
+  - [x] Settings, search and the Capture panel hide what cannot work on SkeinOS (6.3) **(Linux)**
+  - [ ] SkeinOS gets the tools that are missing there: screen recording, text recognition and picture or video conversion.
+        Until then these entries are hidden (6.2). The owner said yes **(Linux)**
+  - [x] Looked at on the laptop in a dark and a light theme, at the smallest and the largest text size (6.5)
 - [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2). From the review:
       visible focus and typing to search in Settings; fewer default shortcuts, with Super + comma for Settings
 - [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5). The tokens (colours, type, spacing,
@@ -673,7 +686,7 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] The theme switcher draws each theme from its colours, without screenshots (6.5). Tried on the laptop **(Linux)**
   - [x] SkeinOS starts with Monochrome Dark, on its login screen too (6.4) **(Linux)**
   - [ ] A new Mac starts with Monochrome Dark, and its theme picker draws the themes too (6.6) **(Mac)**
-- [ ] 12.12 One default bar with a system menu and the Control Center, without the preset gallery. Current users keep
+- [x] 12.12 One default bar with a system menu and the Control Center, without the preset gallery. Current users keep
       their bar (Product, 6.3 and 6.4). From the review: the right side holds the battery, Wi-Fi, the Control Center
       and the clock **(Linux)**
   - [x] The new default: logo and workspaces on the left, the middle empty. What is in the bar's list shows, and
@@ -681,7 +694,7 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] The logo opens a short system menu, which asks before it logs out, restarts or shuts down (6.3 and 6.4)
   - [x] The clock opens one panel with the calendar, the weather and the notifications (6.2)
   - [x] No gallery in Settings, and a button that gives any bar the new default (6.3)
-  - [ ] An update keeps the bar of current users. On SkeinOS, which is not released, a bar nobody arranged becomes the
+  - [x] An update keeps the bar of current users. On SkeinOS, which is not released, a bar nobody arranged becomes the
         new one (6.4)
   - [x] Tried on the laptop in a dark and a light theme, with the keyboard only, at the smallest and largest text size
 - [ ] 12.13 Zsh is the default shell, set up like `common/.config/zsh` (Product, 8). Today SkeinOS installs Zsh and links
