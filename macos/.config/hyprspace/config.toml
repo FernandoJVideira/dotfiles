@@ -45,16 +45,16 @@ outer.top = [{ monitor."built-in" = 10 }, { monitor."main" = 46 }, 46]
 # ---------- MAIN KEY BINDINGS -----------
 
 [mode.main.binding]
-cmd-enter = 'exec-and-forget open -na kitty'
-cmd-shift-w = 'exec-and-forget open -na Search'
-cmd-shift-e = 'exec-and-forget open -na Zed'
-alt-m = 'new-window-or-open Spotify'
-alt-shift-p = 'exec-and-forget open -na kitty --args ~/.nix-profile/bin/btop'
-alt-shift-t = 'exec-and-forget open -g hammerspoon://theme'
-alt-shift-m = 'exec-and-forget ~/.config/sketchybar/plugins/menubar.sh'
+cmd-enter = 'exec-and-forget open -na kitty' # Open the terminal
+cmd-shift-w = 'exec-and-forget open -na Search' # Open the web browser
+cmd-shift-e = 'exec-and-forget open -na Zed' # Open the editor
+alt-m = 'new-window-or-open Spotify' # Open Spotify
+alt-shift-p = 'exec-and-forget open -na kitty --args ~/.nix-profile/bin/btop' # Show what is running (btop)
+alt-shift-t = 'exec-and-forget open -g hammerspoon://theme' # Choose a theme
+alt-shift-m = 'exec-and-forget ~/.config/sketchybar/plugins/menubar.sh' # Show the macOS menu bar
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#workspace
-ctrl-1 = 'workspace 1'
+ctrl-1 = 'workspace 1' # to ctrl-0: Go to a workspace
 ctrl-2 = 'workspace 2'
 ctrl-3 = 'workspace 3'
 ctrl-4 = 'workspace 4'
@@ -66,7 +66,7 @@ ctrl-9 = 'workspace 9'
 ctrl-0 = 'workspace 10'
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
-ctrl-shift-1 = ['move-node-to-workspace 1', 'workspace 1']
+ctrl-shift-1 = ['move-node-to-workspace 1', 'workspace 1'] # to ctrl-shift-0: Move the window to a workspace
 ctrl-shift-2 = ['move-node-to-workspace 2', 'workspace 2']
 ctrl-shift-3 = ['move-node-to-workspace 3', 'workspace 3']
 ctrl-shift-4 = ['move-node-to-workspace 4', 'workspace 4']
@@ -77,25 +77,25 @@ ctrl-shift-8 = ['move-node-to-workspace 8', 'workspace 8']
 ctrl-shift-9 = ['move-node-to-workspace 9', 'workspace 9']
 ctrl-shift-0 = ['move-node-to-workspace 10', 'workspace 10']
 
-alt-h = 'focus left'
-alt-j = 'focus down'
-alt-k = 'focus up'
-alt-l = 'focus right'
+alt-h = 'focus left' # Focus the window on the left
+alt-j = 'focus down' # Focus the window below
+alt-k = 'focus up' # Focus the window above
+alt-l = 'focus right' # Focus the window on the right
 
-alt-shift-h = 'move left'
-alt-shift-j = 'move down'
-alt-shift-k = 'move up'
-alt-shift-l = 'move right'
+alt-shift-h = 'move left' # Move the window left
+alt-shift-j = 'move down' # Move the window down
+alt-shift-k = 'move up' # Move the window up
+alt-shift-l = 'move right' # Move the window right
 
-alt-tab = 'focus-back-and-forth'
-alt-shift-space = 'layout floating tiling'
-alt-shift-semicolon = 'mode service'
-alt-shift-slash = 'layout tiles horizontal vertical'
-alt-shift-comma = 'layout accordion horizontal vertical'
-alt-minus = 'resize smart -50'
-alt-equal = 'resize smart +50'
-alt-f = 'fullscreen'
-alt-cmd-f = 'macos-native-fullscreen'
+alt-tab = 'focus-back-and-forth' # Go back to the previous window
+alt-shift-space = 'layout floating tiling' # Float or tile the window
+alt-shift-semicolon = 'mode service' # Service mode, to reload or reset the layout
+alt-shift-slash = 'layout tiles horizontal vertical' # Tile the windows, or turn the split
+alt-shift-comma = 'layout accordion horizontal vertical' # Stack the windows, or turn the stack
+alt-minus = 'resize smart -50' # Make the window smaller
+alt-equal = 'resize smart +50' # Make the window bigger
+alt-f = 'fullscreen' # Full screen
+alt-cmd-f = 'macos-native-fullscreen' # macOS full screen
 
 # ---------- SERVICE MODE -----------
 

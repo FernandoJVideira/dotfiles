@@ -3,9 +3,9 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the animations (12b.2): built, measured and published, they still have to be installed and checked.** Then
-the comparison of both systems (12.7). After that the ISO (phase 13) is the priority: first the `skeinos` repository
-(13.1), then the user's own name (13.13). The rest of phases 12 and 12b, and phase 12c, wait until the ISO works.
+**Next step: the comparison of both systems, Linux and Mac (12.7): built, it still has to be switched to and looked at
+on the Mac.** After that the ISO (phase 13) is the priority: first the `skeinos` repository (13.1), then the user's own
+name (13.13). The rest of phases 12 and 12b, and phase 12c, wait until the ISO works.
 13.12 still needs the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open
 part of 9.2 for a report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of
 6.5 need the laptop, the only Linux machine here. The rest of 3.4 waits for a Mac without Dank Mono.
@@ -679,7 +679,13 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
         installed system was activated again **(Mac)**
   - [x] Looked at in a dark and a light theme, at the smallest and the largest text size (6.5)
 - [ ] 12.6 Write the design system down
-- [ ] 12.7 Compare both systems as a whole (Product, 6.6)
+- [ ] 12.7 Compare both systems as a whole (Product, 6.6). Themes, the logo, the clock, the workspace line and the
+      theme of a new computer already match. Rounded glass, Apple's font, Spotlight, macOS's own notifications and
+      settings, and `Ctrl` and `Alt` instead of `Super` stay different on purpose. The rest:
+  - [ ] The logo menu has the order and names of Linux, with About, Settings, Keyboard shortcuts and Log out (6.6) **(Mac)**
+  - [ ] The bar's right side has the order of Linux. Volume and the processor stay, as there is no Control Center of
+        Skein's there, and stay awake is always shown, as the owner chose (6.6) **(Mac)**
+  - [ ] A card lists the keyboard shortcuts, read from the window manager's own file (6.3, 6.6) **(Mac)**
 - [x] 12.8 The update check on SkeinOS saves its count. A missing list of updates made it write invalid JSON and stop;
       Nix, Cargo and Flatpak were also reported as errors there (Product, 6.2). Now a missing list is empty, a missing
       tool is unavailable, and the check asks GitHub for the newest revision of the flake's inputs. The button shows only
@@ -804,7 +810,7 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
 
 - [ ] 12b.1 The Dock and its page in Settings get a design review: the ready-made docks, the page's length and the dock
       itself. The owner picks from pictures first **(ask, Linux)**
-- [ ] 12b.2 Light animations across the whole system, as the final stage of the look. They show what changed and never
+- [x] 12b.2 Light animations across the whole system, as the final stage of the look. They show what changed and never
       run on their own (Product, 6.2 and 6.5). The owner picked the details and approved the plan
   - [x] One setting, "Animation speed": Off, Fast, Normal or Slow, for the shell, the Dock and Hyprland. It replaces
         "Reduce motion", and "Off" is the reduced motion of before (Product, 6.5)

@@ -1,0 +1,123 @@
+<!doctype html>
+<html class="/*MODE*/">
+<head>
+<meta charset="utf-8">
+<style>
+:root {
+  --tint: 0.9;
+  --rim: 0.14;
+  /*VARS*/
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+
+html, body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font: 14px -apple-system, BlinkMacSystemFont, sans-serif;
+  color: rgb(var(--fg));
+}
+
+/* One of the theme picker's cards. */
+.card {
+  position: absolute;
+  top: 56px;
+  left: 56px;
+  right: 56px;
+  /* never past the window's margin; the list takes what is left and scrolls */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 112px);
+  padding: 26px 28px;
+  border-radius: 40px;
+  background: rgba(var(--bg), var(--tint));
+  border: 1px solid rgba(var(--fg), var(--rim));
+}
+
+h1 { font-size: 22px; font-weight: 500; }
+p { margin-top: 14px; line-height: 1.45; }
+
+/* the padding holds the focus outline, which the list would cut off, and the scrollbar */
+ul { list-style: none; margin: 16px -12px 0 -6px; padding: 0 12px 0 6px; min-height: 0; overflow-y: auto;
+  /* rows fade out on a side where there is more to scroll to */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent); }
+li {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(var(--fg), 0.16);
+}
+li span { flex: 0 0 104px; font-weight: 500; }
+li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+ul:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="card" id="card"><h1>Keyboard shortcuts</h1></main>
+
+<script>
+const data = /*DATA*/ null;
+
+const card = document.getElementById("card");
+
+function post(action) {
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.picker) {
+    window.webkit.messageHandlers.picker.postMessage({ action });
+  }
+}
+
+function add(parent, tag, text) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  parent.appendChild(element);
+  return element;
+}
+
+function fade(list) {
+  list.style.setProperty("--fade-top", list.scrollTop > 0 ? "20px" : "0px");
+  list.style.setProperty("--fade-bottom", list.scrollTop + list.clientHeight < list.scrollHeight - 1 ? "20px" : "0px");
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") { post("close"); event.preventDefault(); }
+});
+
+// the list takes the keyboard focus, so that the arrows scroll it
+window.focusSearch = () => {
+  const list = card.querySelector("ul");
+  if (list) list.focus();
+};
+
+// the glass goes behind the card
+window.reportCards = () => {
+  const box = card.getBoundingClientRect();
+  const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius);
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.picker) {
+    window.webkit.messageHandlers.picker.postMessage({ action: "cards", cards: [[box.x, box.y, box.width, box.height, radius]] });
+  }
+};
+
+// an empty Lua table can arrive as an object
+if (Array.isArray(data) && data.length) {
+  const list = add(card, "ul");
+  list.tabIndex = 0;
+  list.setAttribute("aria-label", "Keyboard shortcuts");
+  for (const entry of data) {
+    const row = add(list, "li");
+    add(row, "span", entry.keys);
+    add(row, "div", entry.text);
+  }
+  list.addEventListener("scroll", () => fade(list));
+  fade(list);
+} else {
+  add(card, "p", "No key in the Hyprspace settings has a description.");
+}
+new ResizeObserver(window.reportCards).observe(card);
+window.focusSearch();
+</script>
+</body>
+</html>
