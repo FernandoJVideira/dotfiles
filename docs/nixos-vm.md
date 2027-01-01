@@ -267,8 +267,9 @@ UWSM and Hyprland. The user service manager starts Skein's desktop
 through `skein-session.target`. Hyprland uses 1920×1080 at 60 Hz and 1× scale.
 
 A test activation can start the greeter and replace the text console on
-VT1. Use SSH for the rebuild. The first activation seeds Tokyo Night in
-`~/.config/skein/current`. Later activations keep that directory intact.
+VT1. Use SSH for the rebuild. The first activation seeds Monochrome Dark in
+`~/.config/skein/current`. When Skein itself changed, a later activation
+renders the current theme's files again and keeps the theme and wallpaper.
 The greeter uses the packaged palette so it can start without reading
 a user's home directory.
 

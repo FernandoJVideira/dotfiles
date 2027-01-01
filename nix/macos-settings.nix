@@ -141,14 +141,18 @@ in
       || echo "warning: the Dock's apps were not set" >&2
   '';
 
-  # A new Mac starts SketchyBar before Home Manager has linked its config, and it then stays empty.
+  # A new Mac starts SketchyBar before Home Manager has linked its config, and it then stays empty: such a bar is
+  # restarted. A bar that has items reloads, to show a changed config or font.
   home-manager.users.${config.system.primaryUser} =
     { lib, ... }:
     {
       home.activation.sketchybarConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        if items="$(${lib.getExe pkgs.sketchybar} --query bar 2>/dev/null | ${lib.getExe pkgs.jq} '.items | length')" \
-          && [[ $items == 0 ]]; then
-          run /bin/launchctl kickstart -k "gui/$(id -u)/org.nixos.sketchybar" || warnEcho "SketchyBar did not start again."
+        if items="$(${lib.getExe pkgs.sketchybar} --query bar 2>/dev/null | ${lib.getExe pkgs.jq} '.items | length')"; then
+          if [[ $items == 0 ]]; then
+            run /bin/launchctl kickstart -k "gui/$(id -u)/org.nixos.sketchybar" || warnEcho "SketchyBar did not start again."
+          elif [[ -n $items ]]; then
+            run ${lib.getExe pkgs.sketchybar} --reload || warnEcho "SketchyBar did not reload its configuration."
+          fi
         fi
       '';
     };

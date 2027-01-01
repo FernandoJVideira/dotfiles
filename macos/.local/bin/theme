@@ -8,7 +8,7 @@
 #   theme bg              pick a wallpaper of the current theme (fzf, with previews)
 #   theme bg next         cycle to the theme's next wallpaper
 #   theme update          pull the latest themes from the Skein fork
-#   theme preview <name>  show a theme's palette (and its screenshot, in kitty/ghostty)
+#   theme preview <name>  show a theme's palette
 #
 # The themes, the palette rules and the templates are Skein's own, so a theme looks
 # the same here as on the Linux machines: this keeps a sparse clone of the fork in
@@ -75,8 +75,8 @@ clear_stale_git_locks() {
   return 0
 }
 
-# Only what rendering needs. Wallpapers and previews are the big files; a theme's wallpapers are added
-# by fetch_backgrounds the first time it is applied.
+# Only what rendering needs. Wallpapers are the big files; a theme's are added by fetch_backgrounds the first
+# time it is applied. A Skein ref from before the drawn theme pictures also has 14 MB of preview.png.
 set_sparse_checkout() {
   git -C "$SKEIN_ROOT" sparse-checkout set --no-cone \
     '/lib/common/' '/libexec/skein-theme-color' '/libexec/skein-theme-set-templates' \
@@ -125,7 +125,7 @@ ensure_repo() {
 }
 
 # Older clones are on Skein's `nobara` branch, which has since become part of `master`. The sparse
-# patterns stay as they are, with the wallpapers and previews already fetched.
+# patterns stay as they are, with the wallpapers already fetched.
 update_themes() {
   if [[ "$(skein_branch)" != "$SKEIN_REF" ]]; then
     git -C "$SKEIN_ROOT" fetch -q --depth 1 origin "$SKEIN_REF" &&
@@ -136,17 +136,6 @@ update_themes() {
     git -C "$SKEIN_ROOT" pull -q --ff-only || die "couldn't update $SKEIN_ROOT"
   fi
   echo "Themes updated."
-}
-
-# The menu shows every theme's screenshot, and fzf may kill a preview at any moment, so
-# the ~14 MB of them are fetched once, here, instead of one by one inside the preview
-# (a kill in the middle of a git run is what leaves lock files behind).
-fetch_all_previews() {
-  git -C "$SKEIN_ROOT" sparse-checkout list 2>/dev/null | grep -qxF '/themes/*/preview.png' && return 0
-  echo "Fetching the theme previews (once, ~14 MB)..."
-  git -C "$SKEIN_ROOT" sparse-checkout add '/themes/*/preview.png' >/dev/null 2>&1 ||
-    warn "couldn't fetch the theme previews (offline?) - the menu will show palettes only"
-  return 0
 }
 
 normalize() {
@@ -350,9 +339,6 @@ set_theme() {
   echo "Theme applied: $name"
 }
 
-# Lines of text the preview prints above the screenshot; the image is placed below them.
-PREVIEW_TEXT_LINES=9
-
 # Can this terminal draw images with the kitty graphics protocol (kitty, ghostty; tmux
 # passes it through, and kitten icat detects tmux by itself)?
 can_draw_images() {
@@ -386,10 +372,9 @@ draw_image() {
 # 24-bit color helpers for the preview: "#rrggbb" -> "r;g;b"
 rgb() { local h=${1#\#}; printf '%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }
 
-# Show a theme: its palette rendered in the terminal's own colors, then its
-# preview.png (what the Linux menu shows) where the terminal can draw images.
+# Show a theme: its palette rendered in the terminal's own colors.
 preview() {
-  local name=$1 file pal mode k v img h
+  local name=$1 file pal mode k v
   ensure_repo
   file="$USER_THEMES_DIR/$name/colors.toml"
   [[ -f $file ]] || file="$THEMES_DIR/$name/colors.toml"
@@ -413,17 +398,6 @@ preview() {
     done
     printf '\n'
   done
-
-  # The screenshot is one ~0.5 MB file per theme: fetched the first time it's shown.
-  img="$USER_THEMES_DIR/$name/preview.png"
-  if [[ ! -f $img ]]; then
-    img="$THEMES_DIR/$name/preview.png"
-    [[ -f $img || ! -d $THEMES_DIR/$name || -n ${THEME_NO_FETCH:-} ]] ||
-      git -C "$SKEIN_ROOT" sparse-checkout add "/themes/$name/preview.png" >/dev/null 2>&1 || true
-  fi
-  [[ -f $img ]] || return 0
-  draw_image "$img" "$PREVIEW_TEXT_LINES"
-  return 0
 }
 
 # All wallpapers of a theme: the checkout's (copied into the current theme dir) plus the
@@ -518,7 +492,6 @@ theme_menu() {
   ensure_repo
   if command -v fzf >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
     # fzf rather than gum: it can show a preview pane next to the list
-    fetch_all_previews
     self=$(printf '%q' "$0")
     index=$(list_themes | grep -n -x -F -- "${current:-}" | head -n 1 | cut -d: -f1 || true)
     choice=$(list_themes | fzf --prompt 'Theme > ' --header "current: ${current:-none}" \
@@ -550,7 +523,7 @@ main_preview() {
   case "$item" in
     Theme)
       printf ' \033[1mPick a theme\033[0m\n Current: %s\n\n' "${current:-none}"
-      [[ -n $current ]] && THEME_NO_FETCH=1 preview "$current"
+      [[ -n $current ]] && preview "$current"
       ;;
     Wallpaper)
       printf ' \033[1mPick a wallpaper\033[0m\n Of the current theme (%s)\n\n' "${current:-none}"
