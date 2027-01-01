@@ -3,7 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: one default bar (12.12), planned with mockups first.** The results of phase 12 are tried on the laptop.
+**Next step: a plan for replacing the nested menu (12.3), after the new bar (12.12) is installed on the laptop.** The
+results of phase 12 are tried there.
 Then comes the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
 report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop,
@@ -648,8 +649,8 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] Settings, with a switch to reduce motion (6.3 and 6.5) **(Linux)**
   - [x] Search, notifications, the dock, the lock screen and the login screen (6.5). Unlocking and logging in
         were tried on the laptop **(Linux)**
-  - [ ] Windows, their movement, and Geist as the app font (6.5). SkeinOS did not set the app font yet: it becomes the
-        system default there, and a font someone picked stays. Open until it shows on the laptop **(Linux)**
+  - [x] Windows, their movement, and Geist as the app font (6.5). SkeinOS did not set the app font yet: it becomes the
+        system default there, and a font someone picked stays. Seen in Files on the laptop **(Linux)**
   - [ ] The Mac's bar, its menus, the theme picker and the Agents card (6.6). The bar was tried. Open until the
         menus, the picker and the card are looked at **(Mac)**
   - [ ] A switch of the Mac reloads the running bar, so a changed configuration shows at once (6.6) **(Mac)**
@@ -670,11 +671,19 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] Monochrome Dark and Monochrome Light with their own wallpapers; dark is Skein's default (6.4 and 6.5). Both were
         tried on the laptop
   - [x] The theme switcher draws each theme from its colours, without screenshots (6.5). Tried on the laptop **(Linux)**
-  - [ ] SkeinOS starts with Monochrome Dark, on its login screen too (6.4) **(Linux)**
+  - [x] SkeinOS starts with Monochrome Dark, on its login screen too (6.4) **(Linux)**
   - [ ] A new Mac starts with Monochrome Dark, and its theme picker draws the themes too (6.6) **(Mac)**
 - [ ] 12.12 One default bar with a system menu and the Control Center, without the preset gallery. Current users keep
       their bar (Product, 6.3 and 6.4). From the review: the right side holds the battery, Wi-Fi, the Control Center
-      and the clock
+      and the clock **(Linux)**
+  - [x] The new default: logo and workspaces on the left, the middle empty. What is in the bar's list shows, and
+        nothing else decides it (6.3)
+  - [x] The logo opens a short system menu, which asks before it logs out, restarts or shuts down (6.3 and 6.4)
+  - [x] The clock opens one panel with the calendar, the weather and the notifications (6.2)
+  - [x] No gallery in Settings, and a button that gives any bar the new default (6.3)
+  - [ ] An update keeps the bar of current users. On SkeinOS, which is not released, a bar nobody arranged becomes the
+        new one (6.4)
+  - [x] Tried on the laptop in a dark and a light theme, with the keyboard only, at the smallest and largest text size
 - [ ] 12.13 Zsh is the default shell, set up like `common/.config/zsh` (Product, 8). Today SkeinOS installs Zsh and links
       this configuration, but Bash is still the login shell. Skein ships only a Bash configuration, so Fedora and Arch
       have no Zsh one. The plugins are cloned from GitHub at the first start, so a first start without a network has
