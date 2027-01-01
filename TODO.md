@@ -3,7 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the Control Center with rows (12.19). The Mac's glass menus (12.20) wait for a switch.** The
+**Next step: Zsh and the Hyprland settings as Skein's defaults (12.13 and 12.22).** The Control Center (12.19) and the
+cursor (12.21) are built and wait for a last look on the laptop. The
 results of phase 12 are tried on the laptop. Then comes the ISO, starting with the laptop's baseline in 9.1 and the
 `skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
@@ -13,7 +14,7 @@ the only Linux machine here. The rest of 3.4 waits for a Mac without Dank Mono.
 ## How to use this list
 
 - Phases are in working order. Do one step at a time, and start a phase only when what it **needs** is done.
-  Phase 4 can run next to phases 1 to 3. Phase 13 waits until phase 12 is done.
+  Phase 4 can run next to phases 1 to 3. Phase 13 waits until phases 12 and 12b are done.
 - Before a step, read the spec sections named in brackets. After it, check the result against them, tick it here and
   move the "Next step" line.
 - The order in the list is the order of work. A step that is added later gets the next free number and is put where
@@ -650,7 +651,7 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] Looked at on the laptop in a dark and a light theme, at the smallest and the largest text size (6.5)
 - [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2). From the review:
       visible focus and typing to search in Settings; fewer default shortcuts, with Super + comma for Settings
-- [ ] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5). The tokens (colours, type, spacing,
+- [x] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5). The tokens (colours, type, spacing,
       corners, borders, motion) come from the owner's two websites, and apply to every surface: the bar and its
       panels, Settings, search and menus, notifications, the lock and login screens, the themes of terminals and
       apps, and the Mac's bar. Before any of this is built, the owner picks a direction from mockups. Picked: "Lines +
@@ -664,9 +665,9 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
         were tried on the laptop **(Linux)**
   - [x] Windows, their movement, and Geist as the app font (6.5). SkeinOS did not set the app font yet: it becomes the
         system default there, and a font someone picked stays. Seen in Files on the laptop **(Linux)**
-  - [ ] The Mac's bar, its menus, the theme picker and the Agents card (6.6). The bar was tried. Open until the
-        menus, the picker and the card are looked at **(Mac)**
-  - [ ] A switch of the Mac reloads the running bar, so a changed configuration shows at once (6.6) **(Mac)**
+  - [x] The Mac's bar, its menus, the theme picker and the Agents card (6.6). Tried, in the look of 12.20 **(Mac)**
+  - [x] A switch of the Mac reloads the running bar, so a changed configuration shows at once (6.6). Seen when the
+        installed system was activated again **(Mac)**
   - [x] Looked at in a dark and a light theme, at the smallest and the largest text size (6.5)
 - [ ] 12.6 Write the design system down
 - [ ] 12.7 Compare both systems as a whole (Product, 6.6)
@@ -674,9 +675,9 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       Nix, Cargo and Flatpak were also reported as errors there (Product, 6.2). Now a missing list is empty, a missing
       tool is unavailable, and the check asks GitHub for the newest revision of the flake's inputs. The button shows only
       when it has something to say. Tried on the laptop
-- [ ] 12.9 A right click on the bar's control centre opens Settings on the Menu Bar page. It runs `qs` through
-      `skein-exec`, which only starts Skein's own scripts (Product, 6.2). Changed in Skein to run `qs` directly. Open
-      until tried on the laptop **(Linux)**
+- [x] 12.9 A right click on the bar's control centre opens Settings on the Menu Bar page. It ran `qs` through
+      `skein-exec`, which only starts Skein's own scripts (Product, 6.2). Changed in Skein to run `qs` directly.
+      Tried on the laptop **(Linux)**
 - [x] 12.10 The update button installs updates on Fedora, Arch and NixOS, on NixOS after a review (Product, 6.2).
       Tried on the laptop **(Linux)**
 - [ ] 12.11 A monochrome theme, dark and light, as the default for new installs, after 12.5 (Product, 6.4 and 6.5).
@@ -685,7 +686,8 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
         tried on the laptop
   - [x] The theme switcher draws each theme from its colours, without screenshots (6.5). Tried on the laptop **(Linux)**
   - [x] SkeinOS starts with Monochrome Dark, on its login screen too (6.4) **(Linux)**
-  - [ ] A new Mac starts with Monochrome Dark, and its theme picker draws the themes too (6.6) **(Mac)**
+  - [ ] A new Mac starts with Monochrome Dark, and its theme picker draws the themes too (6.6). The picker was seen.
+        Open until a new Mac was set up: that it starts with this theme was only checked with stand-ins **(Mac)**
 - [x] 12.12 One default bar with a system menu and the Control Center, without the preset gallery. Current users keep
       their bar (Product, 6.3 and 6.4). From the review: the right side holds the battery, Wi-Fi, the Control Center
       and the clock **(Linux)**
@@ -697,11 +699,17 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] An update keeps the bar of current users. On SkeinOS, which is not released, a bar nobody arranged becomes the
         new one (6.4)
   - [x] Tried on the laptop in a dark and a light theme, with the keyboard only, at the smallest and largest text size
-- [ ] 12.13 Zsh is the default shell, set up like `common/.config/zsh` (Product, 8). Today SkeinOS installs Zsh and links
-      this configuration, but Bash is still the login shell. Skein ships only a Bash configuration, so Fedora and Arch
-      have no Zsh one. The plugins are cloned from GitHub at the first start, so a first start without a network has
-      none. Where the shared configuration will live is still open. Changing an existing user's login shell needs a
-      separate yes (08, 3.6) **(ask)**
+- [ ] 12.13 Zsh is the default shell, and Skein carries its own copy of the configuration in `common/.config/zsh`
+      (Product, 8). Today SkeinOS installs Zsh and links this configuration, but Bash is still the login shell, and
+      Skein ships only a Bash configuration. Comes right after 12.21, in one plan with 12.22. Changing an existing
+      user's login shell needs a separate yes (08, 3.6) **(ask)**
+  - [ ] Skein has the history, completion, fzf, suggestions, colours, prompt and aliases, with the package commands of
+        each distribution. `grep` stays `grep`
+  - [ ] The plugins no longer come from GitHub at the first start, so they work without a network
+  - [ ] Vim keys on the command line are off, with one setting to turn them on
+  - [ ] The files here stay as they are, on the Mac and on Linux, and win over Skein's defaults on the owner's computers,
+        Vim keys included. What is about one person or one machine is only here: the SSH agent, conda, Spicetify,
+        OrbStack, Herdr, `hdev` and `switch`
 - [x] 12.14 The first button of the bar shows the Skein logo in the theme's colours, on Linux and the Mac (Product,
       6.5). Seen on both
 - [x] 12.15 The Mac bar shows which workspace is selected, which have windows and which are empty, in every theme:
@@ -722,16 +730,39 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] Only a button with a logo loads the picture, and the About page waits for its logo. The checks find new ones
 - [ ] 12.19 The Control Center uses rows with switches and thin sliders instead of tiles, as in the owner's picture, so
       it looks like the other panels (Product, 6.2 and 6.5). A click on a name opens its page in Settings; the Dock
-      switch is only there. The owner first picked tiles for this one panel (12.5) and changed it **(Linux)**
-- [ ] 12.20 The Mac's menus look like macOS: rounded glass in the theme's colours and Apple's font, as the owner picked
+      switch is only there. The owner first picked tiles for this one panel (12.5) and changed it. Tried on the laptop
+      from a temporary copy. Open until the sliders are dragged and the brightness changes on the installed one, which
+      SkeinOS could not do without `brightnessctl` **(Linux)**
+- [x] 12.20 The Mac's menus look like macOS: rounded glass in the theme's colours and Apple's font, as the owner picked
       from a picture. Linux keeps its solid look (Product, 6.5 and 6.6) **(Mac)**
-  - [ ] The bar's menus and panels, with a highlight under the pointer. Built; open until tried with a real pointer
-  - [ ] The theme picker, like Spotlight, and the Agents card. Built and looked at, dark and light; open until the keys
-        are tried on the glass a switch installs
-  - [ ] A switch restarts Hammerspoon when its files changed. It kept old code with a new page, which showed no themes.
-        Built; open until a real switch did it
+  - [x] The bar's menus and panels, with a highlight under the pointer. Tried with a real pointer
+  - [x] The theme picker, like Spotlight, and the Agents card. Tried after a switch
+  - [x] A switch restarts Hammerspoon when its files changed. It kept old code with a new page, which showed no themes.
+        Seen in a real switch
+- [ ] 12.21 One cursor in the style of macOS, Capitaine, instead of the one Hyprland draws itself (Product, 6.2). Skein
+      carries the files, so every distribution gets the same one without a download. A cursor theme the user chose
+      stays **(Linux)**
+  - [ ] The desktop, GTK apps and the browser
+  - [ ] The login screen
+  - [ ] An update brings it to a computer that already has Skein
+- [ ] 12.22 The Hyprland settings in `linux/` become Skein's defaults on every distribution (Product, 6.2 and 8)
+      **(Linux)**
+  - [ ] The gaps, the blur, and each monitor at its best resolution and refresh rate with five workspaces
+  - [ ] `Super+h/j/k/l` also moves between the panes of a terminal
+  - [ ] Settings > Input can make Caps Lock a second Super key, except in games. Without it, Caps Lock is normal
+  - [ ] The files here stay as they are and win over Skein's defaults on the owner's computers, Caps Lock as Super
+        included. Monitor names are only here
+  - [ ] An update does not change settings that a user already has
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
+
+## Phase 12b: the Dock and animations (Product, 6.2, 6.4 and 6.5)
+
+- [ ] 12b.1 The Dock and its page in Settings get a design review: the ready-made docks, the page's length and the dock
+      itself. The owner picks from pictures first **(ask, Linux)**
+- [ ] 12b.2 Light animations across the whole system, as the final stage of the look. They show what changed and never
+      run on their own. One setting holds the speed, and its "Off" is the reduced motion of today. The owner picks the
+      details first **(ask)**
 
 ## Phase 13: the ISO and its installer (08, 2; Product, 11; Roadmap, P10; 09, 5)
 

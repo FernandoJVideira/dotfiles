@@ -63,6 +63,10 @@ let
     }
     QML
   '';
+  cursors = pkgs.runCommand "skein-cursors" { } ''
+    mkdir -p "$out/share/icons"
+    if [[ -d ${root}/default/cursors ]]; then cp -r ${root}/default/cursors/. "$out/share/icons/"; fi
+  '';
   splash = pkgs.runCommand "skein-plymouth" { } ''
     dir="$out/share/plymouth/themes/sliced"
     mkdir -p "$dir"
@@ -96,12 +100,12 @@ in
     enable = true;
     settings.default_session.command =
       let
-        cageEnv = lib.optional virtualBox "WLR_RENDERER=pixman QT_QUICK_BACKEND=software"
+        cageEnv = [ "XCURSOR_THEME=capitaine-cursors" "XCURSOR_SIZE=24" "XCURSOR_PATH=${cursors}/share/icons" ]
+          ++ lib.optional virtualBox "WLR_RENDERER=pixman QT_QUICK_BACKEND=software"
           ++ lib.optional customKeyboard "XKB_DEFAULT_LAYOUT=${lib.escapeShellArg keyboard.layout}"
           ++ lib.optional (keyboard.variant != "") "XKB_DEFAULT_VARIANT=${lib.escapeShellArg keyboard.variant}";
-        renderer = lib.optionalString (cageEnv != [ ]) "env ${toString cageEnv} ";
       in
-      "${renderer}${pkgs.cage}/bin/cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 ${pkgs.quickshell}/bin/qs -p ${greeter}";
+      "env ${toString cageEnv} ${pkgs.cage}/bin/cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 ${pkgs.quickshell}/bin/qs -p ${greeter}";
   };
   services.gnome.gnome-keyring.enable = true;
   security.pam.services.greetd.enableGnomeKeyring = true;
@@ -114,12 +118,13 @@ in
   # GTK's GPU renderer loses the Wayland connection on VMSVGA.
   environment.sessionVariables.GSK_RENDERER = lib.mkIf virtualBox "cairo";
   programs.dconf.enable = true;
-  # Defaults, not locks: a font someone picked stays.
+  # Defaults, not locks: a font or cursor someone picked stays.
   programs.dconf.profiles.user.databases = [{
     settings."org/gnome/desktop/interface" = {
       font-name = "Geist 11";
       document-font-name = "Geist 12";
       monospace-font-name = "JetBrainsMono Nerd Font 10.5";
+      cursor-theme = "capitaine-cursors";
     };
   }];
 
@@ -136,7 +141,7 @@ in
 
   fonts.packages = with pkgs; [ adwaita-fonts nerd-fonts.jetbrains-mono nerd-fonts.symbols-only geist-font ];
   environment.systemPackages = with pkgs; [
-    runtime quickshell hypridle hyprsunset adwaita-icon-theme
+    runtime quickshell hypridle hyprsunset adwaita-icon-theme cursors
     # Skein sets GTK preferences from both the shell and the command line.
     adw-gtk3 yaru-theme
     # Yaru no longer ships the gray variants named by White and Vantablack.
@@ -164,7 +169,7 @@ in
         wrapProgram "$out/bin/kitty" --set LIBGL_ALWAYS_SOFTWARE 1
       '';
     })
-    fcitx5 xdg-terminal-exec wl-clipboard libnotify playerctl
+    fcitx5 xdg-terminal-exec wl-clipboard libnotify playerctl brightnessctl
     brave-origin nautilus
     # VMSVGA rejects the DMA buffers used by mpv's default video output.
     (if virtualBox then mpv.override {
