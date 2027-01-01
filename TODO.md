@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the Monochrome theme and the theme refresh on SkeinOS (12.11 and 12.17).** The results of phase 12 are tried on the laptop.
+**Next step: one default bar (12.12), planned with mockups first.** The results of phase 12 are tried on the laptop.
 Then comes the ISO, starting with the laptop's baseline in 9.1 and the `skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
 report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of 6.5 need the laptop,
@@ -690,11 +690,14 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] Esc closes every panel, also while typing in it (Product, 6.2)
   - [x] No empty power profile row, and SkeinOS runs the power profile service (Product, 6.2)
   - [x] The Settings sidebar has named categories (Product, 6.3)
-- [ ] 12.17 SkeinOS applies the current theme again when an update changes the theme files. Skein's migrations do not run
-      there after the first install, so theme files copied before an update stay old (Product, 6.5). Passes on
-      throwaway homes. Open until an update does it on the laptop **(Linux)**
-- [ ] 12.18 The bar shows soon after it starts. On the laptop it takes 8 to 10 seconds of processor time, in every theme
-      (Product, 7.5). Find the cause first, before the bar is rebuilt in 12.12 **(Linux)**
+- [x] 12.17 SkeinOS applies the current theme again when an update changes the theme files. Skein's migrations do not run
+      there after the first install, so theme files copied before an update stay old (Product, 6.5). An
+      update did it on the laptop, and the chosen theme and wallpaper stayed **(Linux)**
+- [x] 12.18 The bar shows soon after it starts. On the laptop it takes 8 to 10 seconds of processor time, in every theme
+      (Product, 7.5). The cause: every button of the bar holds a picture for a logo, and without a logo Qt looks
+      for an icon without a name in every icon folder, about 100 times in all. Without those searches the bar shows
+      after 1 second instead of 10, tried on the laptop from a copy **(Linux)**
+  - [x] Only a button with a logo loads the picture, and the About page waits for its logo. The checks find new ones
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 
