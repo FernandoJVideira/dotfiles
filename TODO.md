@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: search and the same behaviour everywhere (12.2 and 12.4), in one plan.** Then the animations (12b.2), and
+**Next step: the animations (12b.2), starting with moving examples for the owner to pick from.** Then
 the comparison of both systems (12.7). After that the ISO (phase 13) is the priority: first the `skeinos` repository
 (13.1), then the user's own name (13.13). The rest of phases 12 and 12b, and phase 12c, wait until the ISO works.
 13.12 still needs the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open
@@ -630,10 +630,13 @@ The owner's goal: the whole system is consistent in looks and in how it works, s
 new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged against it.
 
 - [x] 12.1 Review the whole desktop and list what is redundant, inconsistent or hard to find (Product, 6.3)
-- [ ] 12.2 Search: one place, good order, clear results (Product, 6.3). Super + Space works like Spotlight on macOS 27.
-      The four scopes and their number keys exist. Missing: every setting and Skein menu entry as a result, calculations
-      and conversions, and an order that learns from use. "Ask" only appears with AI on. File search uses `plocate`,
-      which SkeinOS does not install
+- [x] 12.2 Search: one place, good order, clear results (Product, 6.3). Super + Space works like Spotlight on macOS 27.
+      Currency, web results and previews of files are left out: they need the network or were not asked for. The Mac uses
+      Apple's Spotlight, which 12.7 compares
+  - [x] Settings and Skein's actions as results, the best match on top, an order that learns, and clear states for
+        files (6.3) **(Linux)**
+  - [x] Calculations and conversions, and "Ask" only with AI on (6.3) **(Linux)**
+  - [x] File search without an index, which also works on SkeinOS (6.3) **(Linux)**
 - [x] 12.3 Merge menus that overlap (Product, 6.3). The nested Skein menu is replaced. Every entry gets a new home
       first, and direct shortcuts stay. From the review: Update holds unrelated entries; entries that open a terminal
       become Settings pages where that is simple; Settings goes from 16 pages to 15, as the owner approved, with Advanced
@@ -651,8 +654,12 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] SkeinOS gets the tools that are missing there: screen recording, text recognition and picture or video conversion.
         Each was tried on the laptop, with sound, microphone and webcam (6.2) **(Linux)**
   - [x] Looked at on the laptop in a dark and a light theme, at the smallest and the largest text size (6.5)
-- [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2). From the review:
+- [x] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2). From the review:
       visible focus and typing to search in Settings; fewer default shortcuts, with Super + comma for Settings
+  - [x] Every control in Settings, the Control Center and the bar's panels from the keyboard, with visible focus
+        (6.2) **(Linux)**
+  - [x] A setting that fails says so, and each thing has one name everywhere (6.2) **(Linux)**
+  - [x] A new computer starts with fewer shortcuts. Existing ones, and the owner's, keep theirs (6.2) **(Linux)**
 - [x] 12.5 Shared design tokens, used by Linux and the Mac (Product, 6.5). The tokens (colours, type, spacing,
       corners, borders, motion) come from the owner's two websites, and apply to every surface: the bar and its
       panels, Settings, search and menus, notifications, the lock and login screens, the themes of terminals and

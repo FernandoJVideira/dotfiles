@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Arguments go to Nix: tests/skeinos-modules.sh [--override-input skein path:...]
 cd "$(dirname "$0")/.."
 
 # The skills SkeinOS should link, as a Nix list: every folder but the two that need the Brain.
@@ -8,7 +9,7 @@ for dir in common/.agents/skills/*/; do
   case $(basename "$dir") in brain | sync) ;; *) shared+="\"$(basename "$dir")\" " ;; esac
 done
 
-nix eval --json .#nixosConfigurations --apply '
+nix eval "$@" --json .#nixosConfigurations --apply '
   systems:
   let
     shared = [ '"$shared"' ];
@@ -71,7 +72,7 @@ nix eval --json .#nixosConfigurations --apply '
       assert builtins.all (name: builtins.elem name names) [
         "skein" "skein-cursors" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
         "wl-clipboard" "brightnessctl" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux" "gum"
-        "gpu-screen-recorder" "ffmpeg" "imagemagick" "file" "v4l-utils" "tesseract"
+        "gpu-screen-recorder" "ffmpeg" "imagemagick" "file" "v4l-utils" "tesseract" "fd" "libqalculate"
       ];
       assert builtins.all (name: builtins.elem name home) [
         "zsh" "starship" "tmux" "neovim" "ripgrep" "fzf" "tree-sitter"
@@ -132,7 +133,7 @@ nix eval --json .#nixosConfigurations --apply '
 echo "ok    every profile, AI on and off: no agent by default, every agent when asked, skills and instructions only with AI, and no local model runtime"
 
 # Whose Zsh, Fastfetch, tmux and Neovim files the account gets
-nix eval --json .#nixosConfigurations.vm --apply '
+nix eval "$@" --json .#nixosConfigurations.vm --apply '
   vm:
   let
     off = vm.config.home-manager.users.dev;
@@ -161,7 +162,7 @@ trap 'rm -rf "$copies"' EXIT
 echo skein >"$copies/source"
 for copy in skeinAboutLogo:.config/skein/branding/about.txt skeinKittyConfig:.config/kitty/kitty.conf; do
   name=${copy%%:*} file=${copy#*:}
-  nix eval --raw ".#nixosConfigurations.vm.config.home-manager.users.dev.home.activation.$name.data" |
+  nix eval "$@" --raw ".#nixosConfigurations.vm.config.home-manager.users.dev.home.activation.$name.data" |
     sed -E "s#/nix/store/[^ ]+/share/skein/[^ ]+#$copies/source#" >"$copies/$name"
   activate() {
     # shellcheck disable=SC2016 # expanded by the inner bash
@@ -188,7 +189,7 @@ for file in .stylua.toml init.lua lazy-lock.json lua/themes/skein.lua; do
   echo skein >"$copies/nvchad/$file"
   chmod a-w "$copies/nvchad/$file"
 done
-nix eval --raw .#nixosConfigurations.vm.config.home-manager.users.dev.home.activation.skeinNvimConfig.data |
+nix eval "$@" --raw .#nixosConfigurations.vm.config.home-manager.users.dev.home.activation.skeinNvimConfig.data |
   sed -E "s#/nix/store/[^ ]+/share/skein/default/nvchad#$copies/nvchad#" >"$copies/skeinNvimConfig"
 new_nvim() { # <name>
   home=$copies/$1
@@ -249,15 +250,32 @@ activate_nvim
 [[ $(holds) == "$all" ]] || { echo "FAIL  an interrupted copy is not finished"; exit 1; }
 echo "ok    Skein's Neovim setup is copied once, writable, and yours is left alone"
 
+# Skein's Hyprland files as the build leaves them, from stand-ins: the shortcuts that come with skein.dotfiles.enable
+mkdir "$copies/hypr"
+echo skein >"$copies/hypr/bindings.lua"
+for enable in false true; do
+  nix eval "$@" --raw .#nixosConfigurations.vm --apply \
+    "vm: (vm.extendModules { modules = [ { skein.dotfiles.enable = $enable; } ]; }).config.home-manager.users.dev.xdg.configFile.hypr.source.buildCommand" |
+    sed -E "s#/nix/store/[^ ]+/share/skein/config/hypr#$copies/hypr#g" >"$copies/hyprBuild"
+  # shellcheck disable=SC2016 # expanded by the inner bash
+  (cd "$copies" && out=$copies/hypr-$enable bash -euc 'substituteInPlace() { :; }; source "$1"' bash "$copies/hyprBuild")
+done
+[[ $(<"$copies/hypr-false/bindings.lua") == skein ]] || { echo "FAIL  bindings.lua is changed without skein.dotfiles.enable"; exit 1; }
+[[ $(head -n 1 "$copies/hypr-true/bindings.lua") == 'require("default.hypr.bindings.extra")' &&
+  $(sed -n 2p "$copies/hypr-true/bindings.lua") == skein &&
+  $(grep -c '^o\.bind("SUPER + SHIFT + .*webapp = ' "$copies/hypr-true/bindings.lua") == 4 ]] ||
+  { echo "FAIL  skein.dotfiles.enable does not bring the extra shortcuts"; exit 1; }
+echo "ok    the extra and web app shortcuts come with skein.dotfiles.enable only"
+
 # Only unfree agents may be allowed, and every one of them; Herdr and T3 Code are the Mac's.
-allowed=$(nix eval --json --file nix/agents.nix unfree)
+allowed=$(nix eval "$@" --json --file nix/agents.nix unfree)
 # shellcheck disable=SC2016 # the ${} belongs to Nix
-nix eval --json .#nixosConfigurations.vm.pkgs.skeinAgents --apply \
+nix eval "$@" --json .#nixosConfigurations.vm.pkgs.skeinAgents --apply \
   'agents: builtins.filter (n: agents.${n}.meta.unfree) (builtins.attrNames (builtins.removeAttrs agents [ "herdr" ]))' |
-  jq -e --argjson allowed "$allowed" --argjson table "$(nix eval --json --file nix/agents.nix table)" \
+  jq -e --argjson allowed "$allowed" --argjson table "$(nix eval "$@" --json --file nix/agents.nix table)" \
     '[.[] | $table[.]] | sort == ($allowed | sort)' >/dev/null
 for client in herdr t3-code; do
-  if nix eval --json .#nixosConfigurations.vm --apply \
+  if nix eval "$@" --json .#nixosConfigurations.vm --apply \
     "vm: (vm.extendModules { modules = [ { skein.ai.clients = [ \"$client\" ]; } ]; }).config.environment.etc.\"skein/clients\".text" \
     >/dev/null 2>&1; then
     echo "FAIL  SkeinOS accepts $client"

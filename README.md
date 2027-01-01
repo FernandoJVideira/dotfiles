@@ -221,7 +221,7 @@ The status line in `tmux.conf` uses plain ANSI color names, so it follows whatev
 
 `Alt+Enter` splits the pane downwards and `Alt+Shift+Enter` to the right. Kitty sends tmux the same code for both on its own, so its settings give the second one its own code.
 
-On SkeinOS the Neovim and tmux files here are only linked with `skein.dotfiles.enable`, like the Zsh and Fastfetch ones. Other accounts get Skein's own.
+On SkeinOS the Neovim and tmux files here are only linked with `skein.dotfiles.enable`, like the Zsh and Fastfetch ones. Other accounts get Skein's own. The same option adds the shortcuts Skein leaves out for new computers: Maps, ChatGPT, Grok, YouTube, and the ones for reminders, weather, notifications and zoom.
 
 ## A note on safety
 
