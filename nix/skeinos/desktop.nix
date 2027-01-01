@@ -181,6 +181,8 @@ in
     (tesseract.override { enableLanguages = [ "eng" ]; })
     bluetui
     jq socat procps
+    # Search finds files and does sums with these.
+    fd libqalculate
     # Skein's confirm needs it.
     gum
   ] ++ lib.optionals ai [
@@ -224,7 +226,7 @@ in
     '';
     xdg.configFile = {
       # VMSVGA reports 1280x800 as preferred even on a widescreen host.
-      "hypr".source = if !virtualBox && !customKeyboard then "${root}/config/hypr" else
+      "hypr".source = if !virtualBox && !customKeyboard && !config.skein.dotfiles.enable then "${root}/config/hypr" else
         pkgs.runCommand (if virtualBox then "skein-vm-hypr" else "skein-hypr") { } (''
           cp -R ${root}/config/hypr "$out"
           chmod u+w "$out"
@@ -237,7 +239,19 @@ in
         '' + lib.optionalString (keyboard.variant != "") ''
           substituteInPlace "$out/input.lua" \
             --replace-fail ${lib.escapeShellArg ''-- kb_variant = "intl",''} ${lib.escapeShellArg "kb_variant = ${builtins.toJSON keyboard.variant},"}
-        ''));
+        '') + lib.optionalString config.skein.dotfiles.enable ''
+          # The shortcuts Skein leaves out for new computers, which this repository's owner uses.
+          chmod u+w "$out/bindings.lua"
+          { echo 'require("default.hypr.bindings.extra")'; cat ${root}/config/hypr/bindings.lua; cat <<'LUA'
+
+          o.bind("SUPER + SHIFT + M", "Google Maps", { webapp = "https://maps.google.com/", focus = true })
+          o.bind("SUPER + SHIFT + A", "ChatGPT", { webapp = "https://chatgpt.com" })
+          o.bind("SUPER + SHIFT + ALT + A", "Grok", { webapp = "https://grok.com" })
+          o.bind("SUPER + SHIFT + Y", "YouTube", { webapp = "https://youtube.com/" })
+          LUA
+          } > bindings.lua
+          cp bindings.lua "$out/bindings.lua"
+        '');
       "uwsm/default".source = "${root}/config/uwsm/default";
       "uwsm/env".text = builtins.readFile "${skein}/config/uwsm/env" + ''
         # Hyprland starts the first-run and clipboard helpers by name.
