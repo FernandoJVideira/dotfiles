@@ -18,7 +18,9 @@ has one owner, even when both modules need it.
 Every profile starts with Minimal.
 
 - NixOS, greetd, Hyprland, Quickshell, Skein, the lock screen, themes and fonts.
-- Audio, networking, Bluetooth, screenshots, clipboard and system utilities.
+- Audio, networking, Bluetooth, screenshots, screen recording, reading text from the screen, clipboard and system
+  utilities.
+- ffmpeg and ImageMagick, which convert pictures and videos.
 - Brave Origin as the default browser, Nautilus for files and mpv for media.
 - Kitty, Zsh, Starship, Tmux, Git and Neovim. Keep the shared shell and editor
   settings and CLI tools from [Home Manager](../nix/home-common.nix), including
@@ -48,7 +50,7 @@ and measured tuning. Keep hardware detection independent of the profile.
 
 ## Separate choices
 
-Spotify, Spicetify, ani-cli, Helium, OBS Studio, GPU Screen Recorder, OpenDeck,
+Spotify, Spicetify, ani-cli, Helium, OBS Studio, OpenDeck,
 Cloudflare WARP, Hydra Launcher and GOverlay are optional on every profile.
 No profile starts their background services by default.
 

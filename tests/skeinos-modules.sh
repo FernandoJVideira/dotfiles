@@ -63,11 +63,13 @@ nix eval --json .#nixosConfigurations --apply '
       assert cfg.hardware.bluetooth.enable && cfg.services.pipewire.enable;
       assert cfg.services.greetd.enable && cfg.services.gvfs.enable;
       assert cfg.services.power-profiles-daemon.enable;
+      assert cfg.security.wrappers ? gsr-kms-server;
       assert builtins.any (p: (p.pname or "") == "geist-font") cfg.fonts.packages;
       assert cfg.boot.loader.systemd-boot.configurationLimit == 10;
       assert builtins.all (name: builtins.elem name names) [
         "skein" "quickshell" "brave-origin" "nautilus" "mpv-with-scripts"
         "wl-clipboard" "grim" "slurp" "satty" "hyprpicker" "bluetui" "xdg-utils" "util-linux" "gum"
+        "gpu-screen-recorder" "ffmpeg" "imagemagick" "file" "v4l-utils" "tesseract"
       ];
       assert builtins.all (name: builtins.elem name home) [
         "zsh" "starship" "tmux" "neovim" "ripgrep" "fzf" "tree-sitter"
@@ -114,7 +116,7 @@ nix eval --json .#nixosConfigurations --apply '
         "steam" "steam-run" "heroic" "lutris" "gamescope" "gamemode" "mangohud" "discord"
       ];
       assert builtins.all (name: !(builtins.elem name (names ++ home))) [
-        "falcond" "goverlay" "gpu-screen-recorder"
+        "falcond" "goverlay"
       ];
       name;
   in

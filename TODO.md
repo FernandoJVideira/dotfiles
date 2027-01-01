@@ -3,7 +3,7 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the missing tools on SkeinOS (the open part of 12.3), then recording tried on the laptop.** The
+**Next step: glass menus on the Mac (12.20), then the Control Center with rows (12.19).** The
 results of phase 12 are tried on the laptop. Then comes the ISO, starting with the laptop's baseline in 9.1 and the
 `skeinos` repository in 13.1. 13.12 still needs
 the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open part of 9.2 for a
@@ -631,22 +631,22 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       The four scopes and their number keys exist. Missing: every setting and Skein menu entry as a result, calculations
       and conversions, and an order that learns from use. "Ask" only appears with AI on. File search uses `plocate`,
       which SkeinOS does not install
-- [ ] 12.3 Merge menus that overlap (Product, 6.3). The nested Skein menu is replaced. Every entry gets a new home
+- [x] 12.3 Merge menus that overlap (Product, 6.3). The nested Skein menu is replaced. Every entry gets a new home
       first, and direct shortcuts stay. From the review: Update holds unrelated entries; entries that open a terminal
       become Settings pages where that is simple; Settings goes from 16 pages to 15, as the owner approved, with Advanced
       for config files and defaults; Notifications gets its own page; a small Capture panel holds screenshots and
       recording; Help shows only the system it runs on, and includes Zsh
   - [x] Settings: the 15 pages, with the old page names still opening the right one (6.3) **(Linux)**
-  - [ ] The Capture panel, reminders in the clock panel, and the logo menu with your own entries (6.2 and 6.3). Tried on
-        the laptop, except recording and the choice of a webcam, which need a recorder there **(Linux)**
+  - [x] The Capture panel, reminders in the clock panel, and the logo menu with your own entries (6.2 and 6.3). Tried on
+        the laptop, which has one webcam: the choice between several was not tried **(Linux)**
   - [x] `skein-menu` only sends each old name to its new place, so every shortcut and `skeinctl menu` still work (6.2)
         **(Linux)**
   - [x] The old menu, its search index and `extensions/menu.sh` are gone, and a migration brings the change to Fedora, Arch
         and CachyOS (6.3) **(Linux)**
   - [x] The bar is never restarted while the screen is locked, on every system (6.2) **(Linux)**
   - [x] Settings, search and the Capture panel hide what cannot work on SkeinOS (6.3) **(Linux)**
-  - [ ] SkeinOS gets the tools that are missing there: screen recording, text recognition and picture or video conversion.
-        Until then these entries are hidden (6.2). The owner said yes **(Linux)**
+  - [x] SkeinOS gets the tools that are missing there: screen recording, text recognition and picture or video conversion.
+        Each was tried on the laptop, with sound, microphone and webcam (6.2) **(Linux)**
   - [x] Looked at on the laptop in a dark and a light theme, at the smallest and the largest text size (6.5)
 - [ ] 12.4 The same focus, keyboard, closing, feedback and wording everywhere (Product, 6.2). From the review:
       visible focus and typing to search in Settings; fewer default shortcuts, with Super + comma for Settings
@@ -720,6 +720,14 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
       for an icon without a name in every icon folder, about 100 times in all. Without those searches the bar shows
       after 1 second instead of 10, tried on the laptop from a copy **(Linux)**
   - [x] Only a button with a logo loads the picture, and the About page waits for its logo. The checks find new ones
+- [ ] 12.19 The Control Center uses rows with switches and thin sliders instead of tiles, as in the owner's picture, so
+      it looks like the other panels (Product, 6.2 and 6.5). A click on a name opens its page in Settings; the Dock
+      switch is only there. The owner first picked tiles for this one panel (12.5) and changed it **(Linux)**
+- [ ] 12.20 The Mac's menus look like macOS: rounded glass in the theme's colours and Apple's font, as the owner picked
+      from a picture. Linux keeps its solid look (Product, 6.5 and 6.6) **(Mac)**
+  - [ ] The bar's menus and panels, with a highlight under the pointer
+  - [ ] The theme picker, like Spotlight, and the Agents card
+  - [ ] A switch restarts Hammerspoon when its files changed. It kept old code with a new page, which showed no themes
 
 **Finished when** Product, 15 "Skein Linux" and "Skein macOS" are true.
 
@@ -807,3 +815,4 @@ Differences the owner approved.
 | The audit also reports on agent configuration and offers choices for each finding (05, 4.2 and 6.2) | `skein-core clean` does not. That is left to Claude's own `/doctor prompt-audit` and `/memory` | The owner chose history and Brain records only, and Claude already has those tools |
 | Each project can also have its agent integration disabled or be marked merged or renamed (05, 6.1) | Neither choice is offered, and Codex is only listed | Claude's history and the Brain's records are the parts that pile up |
 | The present look is the starting point (Product, 6.1 and 6.5) | A monochrome default with a macOS-like menu layout | The owner's choice: three searches and a nested menu that repeats Settings make the desktop hard to learn |
+| Linux and the Mac share their visual tokens and typography where practical (Product, 6.6) | They share the themes' colours. The Mac's menus are rounded glass in Apple's font; Linux stays solid, in Geist | The owner wants Skein on the Mac to look like a part of macOS |
