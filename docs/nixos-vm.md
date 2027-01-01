@@ -181,11 +181,16 @@ may lack the shared modules and files.
 `nix/home-common.nix` supplies the Git alias, CLI packages and links for Zsh,
 Tmux, Neovim and Fastfetch. Each host supplies its checkout path. The Mac
 adds its own apps, Git identity, credential helpers and activation steps.
-On SkeinOS, Zsh is the login shell of every account. The Zsh and Fastfetch links
-are only made with `skein.dotfiles.enable = true`; without it, which is the
-default, Skein's own Zsh settings, Fastfetch layout and logo apply (the logo is
-yours to edit in `~/.config/skein/branding/about.txt`). Kitty's configuration, which
-follows the theme, is copied to `~/.config/kitty/kitty.conf` once, and is yours too. Neovim, and Zsh with the links, can fetch
+On SkeinOS, Zsh is the login shell of every account. After the update that
+brings it, restart the computer: logging out is not always enough, because the
+session can keep the old shell.
+The Zsh, Fastfetch, tmux and Neovim
+links are only made with `skein.dotfiles.enable = true`; without it, which is the
+default, Skein's own files apply (Fastfetch's logo is yours to edit in
+`~/.config/skein/branding/about.txt`). Kitty's configuration, which follows the
+theme, and the Neovim setup are copied to `~/.config/kitty/kitty.conf` and
+`~/.config/nvim` once, and are yours too. Before you turn the option on later, move
+`~/.config/nvim` aside: the switch does not overwrite it. Neovim, and Zsh with the links, can fetch
 plugins on first interactive use. Tmux starts without its optional plugin manager.
 
 To try the configuration without changing the boot default, run

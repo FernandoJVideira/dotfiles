@@ -131,14 +131,15 @@ nix eval --json .#nixosConfigurations --apply '
 '
 echo "ok    every profile, AI on and off: no agent by default, every agent when asked, skills and instructions only with AI, and no local model runtime"
 
-# Whose Zsh and Fastfetch files the account gets
+# Whose Zsh, Fastfetch, tmux and Neovim files the account gets
 nix eval --json .#nixosConfigurations.vm --apply '
   vm:
   let
     off = vm.config.home-manager.users.dev;
     on = (vm.extendModules { modules = [ { skein.dotfiles.enable = true; } ]; }).config.home-manager.users.dev;
-    mine = [ ".zshenv" ".config/zsh/.zshrc" ".config/fastfetch/ascii.txt" ];
-    shared = [ ".config/tmux/tmux.conf" ".config/nvim/init.lua" ];
+    mine = [ ".zshenv" ".config/zsh/.zshrc" ".config/fastfetch/ascii.txt" ".config/nvim/init.lua" ];
+    tmux = user: toString user.home.file.".config/tmux/tmux.conf".source;
+    skeinsTmux = user: builtins.match ".*/share/skein/config/tmux/tmux.conf" (tmux user) != null;
     fastfetch = user: toString user.home.file.".config/fastfetch/config.jsonc".source;
     skeins = user: builtins.match ".*/share/skein/config/fastfetch/config.jsonc" (fastfetch user) != null;
     has = user: name: builtins.hasAttr name user.home.file;
@@ -147,12 +148,12 @@ nix eval --json .#nixosConfigurations.vm --apply '
   assert builtins.match ".*/share/skein/default/zshrc" (toString off.home.file.".zshrc".source) != null;
   assert !(builtins.any (has off) mine);
   assert builtins.all (has on) mine && !(has on ".zshrc");
-  assert builtins.all (name: has off name && has on name) shared;
+  assert skeinsTmux off && !(skeinsTmux on);
   assert skeins off && !(skeins on);
-  assert off.home.activation ? skeinAboutLogo;
+  assert off.home.activation ? skeinAboutLogo && off.home.activation ? skeinNvimConfig;
   true
 ' >/dev/null
-echo "ok    Skein's Zsh and Fastfetch files by default, this repository's with skein.dotfiles.enable"
+echo "ok    Skein's Zsh, Fastfetch and tmux files by default, this repository's and its Neovim setup with skein.dotfiles.enable"
 
 # What is copied once into the account, run on a throwaway home with stand-ins for the sources
 copies=$(mktemp -d)
@@ -180,6 +181,73 @@ for copy in skeinAboutLogo:.config/skein/branding/about.txt skeinKittyConfig:.co
   [[ -L $target && ! -e $copies/nowhere ]] || { echo "FAIL  your link at $file is replaced or followed"; exit 1; }
 done
 echo "ok    Kitty's configuration and the logo are copied once, and yours is left alone"
+
+# Skein's Neovim setup, from a source as read-only as the store
+mkdir -p "$copies/nvchad/lua/themes"
+for file in .stylua.toml init.lua lazy-lock.json lua/themes/skein.lua; do
+  echo skein >"$copies/nvchad/$file"
+  chmod a-w "$copies/nvchad/$file"
+done
+nix eval --raw .#nixosConfigurations.vm.config.home-manager.users.dev.home.activation.skeinNvimConfig.data |
+  sed -E "s#/nix/store/[^ ]+/share/skein/default/nvchad#$copies/nvchad#" >"$copies/skeinNvimConfig"
+new_nvim() { # <name>
+  home=$copies/$1
+  nvim=$home/.config/nvim
+  mkdir -p "$nvim"
+}
+plain='run() { "$@"; }'
+activate_nvim() { # [<stand-in for run>]
+  # shellcheck disable=SC2016 # expanded by the inner bash
+  HOME="$home" bash -euc 'eval "$2"
+    install() { mkdir -p "${3%/*}" && cp "$2" "$3" && chmod "${1#-Dm}" "$3"; }
+    source "$1"' bash "$copies/skeinNvimConfig" "${1:-$plain}"
+}
+holds() { (cd "$nvim" && find . ! -type d | sed 's#^./##' | LC_ALL=C sort | tr '\n' ' '); }
+all=".stylua.toml init.lua lazy-lock.json lua/themes/skein.lua "
+
+new_nvim new
+rmdir "$nvim"
+activate_nvim
+[[ $(holds) == "$all" ]] || { echo "FAIL  a new home lacks Neovim files: $(holds)"; exit 1; }
+for file in $all; do
+  [[ ! -L $nvim/$file && -w $nvim/$file ]] || { echo "FAIL  $file is not a writable copy"; exit 1; }
+done
+
+for own in init.lua init.vim; do
+  new_nvim "own-$own"
+  echo mine >"$nvim/$own"
+  activate_nvim
+  [[ $(holds) == "$own " && $(<"$nvim/$own") == mine ]] || { echo "FAIL  your $own is touched"; exit 1; }
+done
+new_nvim linked-init
+ln -s "$copies/nowhere" "$nvim/init.lua"
+activate_nvim
+[[ $(holds) == "init.lua " && ! -e $copies/nowhere ]] || { echo "FAIL  your link at init.lua is followed"; exit 1; }
+new_nvim linked-folder
+mkdir "$home/elsewhere"
+rmdir "$nvim"
+ln -s "$home/elsewhere" "$nvim"
+activate_nvim
+[[ -z $(ls -A "$home/elsewhere") ]] || { echo "FAIL  files are added to your linked Neovim folder"; exit 1; }
+
+new_nvim leftover
+echo mine >"$nvim/lazy-lock.json"
+activate_nvim
+[[ $(holds) == "$all" && $(<"$nvim/lazy-lock.json") == mine ]] || { echo "FAIL  a leftover file is overwritten"; exit 1; }
+
+new_nvim dry
+activate_nvim 'run() { :; }'
+[[ -z $(holds) ]] || { echo "FAIL  a dry run writes: $(holds)"; exit 1; }
+
+new_nvim interrupted
+if activate_nvim 'run() { [[ $* != *lazy-lock.json* ]] && "$@"; }'; then
+  echo "FAIL  a failed copy is not reported"
+  exit 1
+fi
+[[ ! -e $nvim/init.lua ]] || { echo "FAIL  an interrupted copy counts as complete"; exit 1; }
+activate_nvim
+[[ $(holds) == "$all" ]] || { echo "FAIL  an interrupted copy is not finished"; exit 1; }
+echo "ok    Skein's Neovim setup is copied once, writable, and yours is left alone"
 
 # Only unfree agents may be allowed, and every one of them; Herdr and T3 Code are the Mac's.
 allowed=$(nix eval --json --file nix/agents.nix unfree)

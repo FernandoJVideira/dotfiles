@@ -194,6 +194,9 @@ in
     home.file.".config/fastfetch/config.jsonc" = lib.mkIf (!config.skein.dotfiles.enable) {
       source = "${root}/config/fastfetch/config.jsonc";
     };
+    home.file.".config/tmux/tmux.conf" = lib.mkIf (!config.skein.dotfiles.enable) {
+      source = "${root}/config/tmux/tmux.conf";
+    };
     # Fastfetch's logo, which Settings lets you change: a copy, made once, as the other installers do.
     # After Home Manager's links, so a file that a module links there wins. The same for Kitty below.
     home.activation.skeinAboutLogo = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
@@ -204,6 +207,20 @@ in
     home.activation.skeinKittyConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       kitty="$HOME/.config/kitty/kitty.conf"
       [[ -e $kitty || -L $kitty ]] || run install -Dm644 ${root}/config/kitty/kitty.conf "$kitty"
+    '';
+    # Skein's Neovim setup is a copy too: lazy.nvim writes its lock file there. init.lua comes last, so the
+    # next switch finishes an interrupted copy.
+    home.activation.skeinNvimConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      nvim="$HOME/.config/nvim"
+      if [[ ! -L $nvim && ! -e $nvim/init.lua && ! -L $nvim/init.lua && ! -e $nvim/init.vim && ! -L $nvim/init.vim ]]; then
+        nvchad=${root}/default/nvchad
+        files=$(cd "$nvchad" && find . -type f ! -path ./init.lua)
+        while IFS= read -r file; do
+          file=''${file#./}
+          [[ -e $nvim/$file || -L $nvim/$file ]] || run install -Dm644 "$nvchad/$file" "$nvim/$file"
+        done <<<"$files"
+        run install -Dm644 "$nvchad/init.lua" "$nvim/init.lua"
+      fi
     '';
     xdg.configFile = {
       # VMSVGA reports 1280x800 as preferred even on a widescreen host.
