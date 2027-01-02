@@ -42,53 +42,18 @@
       ];
       # Builds the same output once per system, handing it that system's packages.
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      # SkeinOS without a host, which adds its hardware module, disks and boot loader.
-      skeinos = {
-        imports = [
-          { nixpkgs.overlays = [ ((import ./nix/agents.nix).overlay nixpkgs-unstable) ]; }
-          ./nix/skeinos/base.nix
-          ./nix/skeinos/user.nix
-          ./nix/skeinos/profile.nix
-          home-manager.nixosModules.home-manager
-          (import ./nix/skeinos/desktop.nix { inherit skein; })
-        ];
-      };
-      vm = nixpkgs.lib.nixosSystem {
-        modules = [
-          ./nix/hosts/vm.nix
-          skeinos
-        ];
-      };
-
-      withProfile = profile: vm.extendModules { modules = [ { skein.profile = profile; } ]; };
-      withAI = system: system.extendModules { modules = [ { skein.ai.enable = true; } ]; };
-      gaming = withProfile "gaming";
-      work = withProfile "work-development";
-      hybrid = withProfile "hybrid";
     in
     {
-      nixosModules.default = skeinos;
-
-      nixosConfigurations = {
-        inherit vm;
-        vm-ai = withAI vm;
-        vm-gaming = gaming;
-        vm-gaming-ai = withAI gaming;
-        vm-work = work;
-        vm-work-ai = withAI work;
-        vm-hybrid = hybrid;
-        vm-hybrid-ai = withAI hybrid;
-      };
-
       # `darwin-rebuild switch --flake .#mac`: the whole Mac, system and home folder together.
       darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
         modules = [
           ./nix/mac.nix
           ./nix/hosts/mac.nix
+          "${skein}/nix/ai-option.nix"
           {
             # An overlay replaces or adds packages inside `pkgs`. The stable release's versions of the first two are old.
             nixpkgs.overlays = [
-              ((import ./nix/agents.nix).overlay nixpkgs-unstable)
+              ((import "${skein}/nix/agents.nix").overlay nixpkgs-unstable)
               (final: prev: {
                 inherit (nixpkgs-unstable.legacyPackages.aarch64-darwin) mole-cleaner proton-pass-cli;
                 skein-core = final.callPackage "${skein}/core/package.nix" { };

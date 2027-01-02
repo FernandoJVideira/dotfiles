@@ -6,8 +6,6 @@ let
   cfg = config.skein;
 in
 {
-  imports = [ ./ai-option.nix ];
-
   options.skein = {
     checkout = mkOption {
       type = types.str;

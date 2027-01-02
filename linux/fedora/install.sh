@@ -10,6 +10,7 @@ source "$SCRIPT_DIR/../../lib/monitors.sh"
 source "$SCRIPT_DIR/../../lib/secrets.sh"
 source "$SCRIPT_DIR/../../lib/profile.sh"
 source "$SCRIPT_DIR/../../lib/static-theme.sh"
+source "$SCRIPT_DIR/../../lib/skein-files.sh"
 source "$SCRIPT_DIR/../../lib/grub.sh"
 source "$SCRIPT_DIR/../../lib/fedora-gaming.sh"
 source "$SCRIPT_DIR/../../lib/fedora-eac.sh"
@@ -95,12 +96,14 @@ for pkg in wl-clipboard hack-nerd-fonts; do
 done
 
 log "Symlinking Fedora-specific dotfiles..."
-# the apps profile leaves out the Hyprland and Skein parts
-distro_excl=(.claude/skills system) # skills are linked per folder below; system/ holds files for /etc and /usr
+# the apps profile leaves out the Hyprland and Skein parts; the skein profile uses Skein's own Zsh and Kitty files
+distro_excl=(.claude/skills system .config/hypr) # skills are linked per folder below; system/ holds files for /etc and /usr
 common_excl=()
 if is_apps_profile; then
-  distro_excl+=(.config/hypr .config/skein .config/systemd/user/hyprland-session.target .config/xdg-terminals.list)
-  common_excl=(.config/hypr .config/skein .local/bin/capslock-mode .config/fontconfig)
+  distro_excl+=(.config/skein .config/systemd/user/hyprland-session.target)
+  common_excl=(.config/fontconfig)
+else
+  distro_excl+=(.config/zsh)
 fi
 symlink_dotfiles "$SCRIPT_DIR" "${distro_excl[@]}"
 # earlier versions linked system/ into the home folder too
@@ -108,18 +111,23 @@ if [[ -d $HOME/system && ! -L $HOME/system ]]; then
   find "$HOME/system" -type l -lname "$SCRIPT_DIR/system/*" -delete
   find "$HOME/system" -depth -type d -empty -delete
 fi
-# what both Linux distros share (Caps Lock as Super, see linux/common/.config/hypr/capslock.lua)
-symlink_dotfiles "$SCRIPT_DIR/../common" "${common_excl[@]}"
+# what both Linux distros share
+symlink_dotfiles "$SCRIPT_DIR/../common" ${common_excl[@]+"${common_excl[@]}"}
 # Skein links its own diagnose-crash as a folder, and `ln -sf` would write through it into Skein. Its link stays.
 link_skills "$SCRIPT_DIR/.claude/skills" "$(cd "$SCRIPT_DIR/../.." && pwd)"
+if is_apps_profile; then
+  symlink_dotfiles "$SCRIPT_DIR/../apps"
+else
+  setup_skein_files "$(cd "$SCRIPT_DIR/../.." && pwd)" "$SCRIPT_DIR" "$SKEIN_DIR"
+fi
 
 # Monitor layout: the fastest monitor becomes the primary at 0x0, the rest chain
-# to its right. Written into the (symlinked) monitors.lua. Needs a running Hyprland to read the mode lists, so on a first
+# to its right. Written into Skein's monitors.lua. Needs a running Hyprland to read the mode lists, so on a first
 # install from a TTY it is skipped - re-run this script from the desktop.
 if ! is_apps_profile; then
   log "Detecting monitors..."
   MONITORS="$(detect_monitors || true)"
-  sync_hypr_monitors "$SCRIPT_DIR/.config/hypr/monitors.lua" "$MONITORS" || true
+  sync_hypr_monitors "$HOME/.config/hypr/monitors.lua" "$MONITORS" || true
 else
   log "Apps profile: skipping the monitor layout."
 fi
@@ -361,6 +369,10 @@ if ! is_apps_profile; then
   mkdir -p "$HOME/.config/skein/defaults" "$HOME/.local/state/skein/toggles"
   echo claude >"$HOME/.config/skein/defaults/agent"
   touch "$HOME/.local/state/skein/toggles/screensaver-off"
+  # Here and not earlier: common/install.sh has just installed Dank Mono.
+  seed_skein_logo "$SKEIN_DIR" "$SCRIPT_DIR/../../common/.config/fastfetch/ascii.txt" \
+    || log "WARNING: Fastfetch's picture wasn't set (see above)."
+  seed_skein_settings "$SKEIN_DIR" || log "WARNING: Skein's settings weren't seeded (see above) - rerun ./bootstrap.sh to retry."
 else
   log "Apps profile: skipping the Skein preferences."
 fi
@@ -369,7 +381,7 @@ if is_apps_profile; then
   apply_static_theme || log "WARNING: the static theme failed - run: apply_static_theme (lib/static-theme.sh)."
 else
   remove_static_theme
-  # The matte-black theme is re-applied so kitty's and starship's themed files exist.
+  # The matte-black theme is re-applied so kitty's themed file exists.
   theme="$(cat "$HOME/.config/skein/current/theme.name" 2>/dev/null || echo matte-black)"
   # First run only: start from matte-black instead of Skein's own default theme; later
   # runs keep whatever theme was picked since.
@@ -380,10 +392,6 @@ else
   fi
   skeinctl theme set "$theme" \
     || log "WARNING: theme re-apply failed - run: skeinctl theme set matte-black from the desktop."
-
-  # Themed starship prompt: needs the shared symlinks (script + template) from above
-  log "Rendering the starship prompt for the current theme..."
-  "$HOME/.local/bin/starship-theme-sync" || log "WARNING: starship-theme-sync failed - the prompt keeps its static colors."
 
   # Zed's theme follows the OS theme too (same shared-symlinks dependency)
   log "Rendering the Zed theme for the current theme..."

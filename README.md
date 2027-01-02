@@ -17,19 +17,23 @@ If you found this by browsing GitHub: feel free to steal whatever's useful, but 
 bootstrap.sh         entry point, dispatches by OS (and by distro, on Linux)
 common/               dotfiles shared by all machines (zsh, nvim, tmux, git)
 macos/                the Mac's own dotfiles (Hyprspace, sketchybar, Hammerspoon, the `theme` command)
-flake.nix, nix/       what Nix installs and links on the Mac (nix-darwin, Home Manager), and SkeinOS
+flake.nix, nix/       what Nix installs and links on the Mac (nix-darwin, Home Manager), and my additions to SkeinOS
 linux/
-  arch/                Arch + Skein install flow, Hyprland config
+  arch/                Arch + Skein install flow
   fedora/              Fedora + Skein install flow
-  common/              what both Linux distros share (Caps Lock as Super)
+  common/              what both Linux distros share (Git, the SSH agent, the font)
+  personal/            my additions to Skein's defaults, for Arch, Fedora and SkeinOS
+  apps/                what only the apps profile links, which has no Skein
 brain/                the `brain` command, in Go: searches the notes vault, saves approved notes, resumes work and checks the notes (docs/brain-command.md)
 lib/                  shared bash helpers (symlinking, logging, the Mac's checks)
-tests/                tests for the Mac setup
+tests/                tests for the Mac and the Linux setup
 docs/                 the guides
 TODO.md               how far the move to Nix and SkeinOS is
 ```
 
-Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/fedora/` mirrors `$HOME` exactly. A file at `common/.config/zsh/.zshrc` becomes a symlink at `~/.config/zsh/.zshrc`, pointing back into this repo. Edit the file here, and the change is live immediately, no reinstall step. On the Mac, Home Manager makes these links (`nix/dotfiles.nix`); on Linux the installers do. Zed's `settings.json` is the exception on the Mac, see [Zed](#zed).
+SkeinOS itself, the NixOS system, is in [its own repository](https://github.com/FernandoJVideira/skeinos).
+
+Every `.config` folder under `common/`, `macos/` or a folder of `linux/` mirrors `$HOME` exactly. A file at `common/.config/zsh/.zshrc` becomes a symlink at `~/.config/zsh/.zshrc`, pointing back into this repo. Edit the file here, and the change is live immediately, no reinstall step. On Linux with Skein, the shell, tmux, Neovim, Fastfetch and Kitty files are Skein's own, and this repository only adds to them (see [What is mine on Linux](#what-is-mine-on-linux)). On the Mac, Home Manager makes these links (`nix/dotfiles.nix`); on Linux the installers do. Zed's `settings.json` is the exception on the Mac, see [Zed](#zed).
 
 ## Running it
 
@@ -37,7 +41,7 @@ Every `.config` folder under `common/`, `macos/`, `linux/arch/`, or `linux/fedor
 ./bootstrap.sh
 ```
 
-On the Mac it checks, previews, and asks before it changes anything (see macOS below). On Linux it checks `/etc/os-release`: Fedora (or anything `ID_LIKE=fedora`) goes to `linux/fedora/install.sh`, Nobara is refused, SkeinOS is sent to its own commands (see [SkeinOS on a machine](docs/skeinos-hardware.md)) with nothing changed, and everything else goes to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
+On the Mac it checks, previews, and asks before it changes anything (see macOS below). On Linux it checks `/etc/os-release`: Fedora (or anything `ID_LIKE=fedora`) goes to `linux/fedora/install.sh`, Nobara is refused, SkeinOS is sent to its own commands (see [SkeinOS on a machine](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-hardware.md)) with nothing changed, and everything else goes to `linux/arch/install.sh`. Both end by calling `common/install.sh` (see Common below). It also asks which install profile to use (see Linux install profiles below). Every script is idempotent, so rerunning one just reapplies the current state.
 
 ## macOS
 
@@ -62,9 +66,9 @@ The Mac is set up from a Nix Flake. [nix-darwin](https://github.com/nix-darwin/n
 | `nix/homebrew.nix` | Homebrew itself, through [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), and the apps and command-line tools it installs |
 | `nix/desktop.nix` | sketchybar and the window borders, both as background services, and the fonts (JetBrains Mono for icons, Hack for Zed's terminal, Geist) |
 | `nix/proton-pass.nix` | The Proton Pass SSH agents |
-| `nix/skeinos/` | The NixOS side (SkeinOS): the base system, the desktop, the four profiles (`profile.nix`, `development.nix`, `gaming.nix`), the test VM's hardware and the physical hardware part (microcode, and Intel, AMD and NVIDIA graphics, chosen from a hardware report). See [docs/skeinos-profiles.md](docs/skeinos-profiles.md), [docs/skeinos-hardware.md](docs/skeinos-hardware.md) and [docs/skeinos-measuring.md](docs/skeinos-measuring.md) |
+| `nix/nixos.nix` | My additions to SkeinOS. A SkeinOS flake with this repository as an input imports the file; see [Your own files and shortcuts](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-hardware.md#your-own-files-and-shortcuts) |
 
-SkeinOS runs in the test VM and on a physical laptop with Intel graphics and an NVIDIA card. AMD is untested on hardware, and there is no installer or ISO yet. Skein's AI and profile switches also work on a machine whose configuration has a [`skein.json`](docs/skeinos-hardware.md#a-physical-host).
+[SkeinOS](https://github.com/FernandoJVideira/skeinos) runs in the test VM and on a physical laptop with Intel graphics and an NVIDIA card. AMD is untested on hardware, and there is no installer or ISO yet. Skein's AI and profile switches also work on a machine whose configuration has a [`skein.json`](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-hardware.md#a-physical-host).
 
 There are four profiles: `minimal`, `work-development`, `hybrid` (work and games) and `gaming`. The AI integration (`skein.ai.enable`) is a separate choice and is off by default. It links the shared `AGENTS.md`, for Codex too, Claude Code's instructions and hooks, and the skills, and adds this repository's hooks and settings to `~/.claude/settings.json`. It also installs two commands: `brain`, for the notes, and [`skein-core`](https://github.com/FernandoJVideira/skein/tree/master/core), built from the Skein repository, which starts Claude Code with the notes that match a task. Plain `claude` works as before.
 
@@ -72,7 +76,7 @@ On the Mac, the Skein icon's menu has the same order and names as the one on Lin
 
 The menu's **Agents…** entry opens a card (`hammerspoon://agents`) that shows whether AI is on and, when it is, the agents that `skein-core` finds. Each agent has buttons: **Default** chooses it (or none), and **Start**, **Update** and **Remove** run `skein-core` in Kitty; one that is not installed has **Install**. The button at the top runs `skein-ai on` or `skein-ai off` in Kitty. The command writes `nix/hosts/mac.json` and runs `./bootstrap.sh`, which shows the changes and asks before it switches; when the new choice does not reach the system, the file gets its old choice again. `skein-ai status` prints the running and the chosen state as JSON.
 
-On the Mac and SkeinOS, coding agents come from nixpkgs-unstable. `skein-core install|update|remove <agent>` and `skein-core default` manage them, and `skein-core login <agent>` starts an agent's own sign-in; underneath, `skein-ai install|remove <agent>` and `skein-ai update` change the configuration, show the changes and ask before they switch. `skein-core clean` reports what agents left of every project and changes nothing; `skein-core clean <project>` asks what to clean up for one, and backs it up first (see [its README](https://github.com/FernandoJVideira/skein/tree/master/core#cleaning-up-projects)). With AI off there is no `skein-core`, so use `skein-ai` directly (on SkeinOS, `skein-exec skein-ai`). On SkeinOS the update button in the bar moves every input of the machine's flake, shows the changes and asks before it switches. See [docs/mac.md](docs/mac.md#agents) and [docs/skeinos-hardware.md](docs/skeinos-hardware.md#a-physical-host).
+On the Mac and SkeinOS, coding agents come from nixpkgs-unstable. `skein-core install|update|remove <agent>` and `skein-core default` manage them, and `skein-core login <agent>` starts an agent's own sign-in; underneath, `skein-ai install|remove <agent>` and `skein-ai update` change the configuration, show the changes and ask before they switch. `skein-core clean` reports what agents left of every project and changes nothing; `skein-core clean <project>` asks what to clean up for one, and backs it up first (see [its README](https://github.com/FernandoJVideira/skein/tree/master/core#cleaning-up-projects)). With AI off there is no `skein-core`, so use `skein-ai` directly (on SkeinOS, `skein-exec skein-ai`). On SkeinOS the update button in the bar moves every input of the machine's flake, shows the changes and asks before it switches. See [docs/mac.md](docs/mac.md#agents) and [SkeinOS on a machine](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-hardware.md#a-physical-host).
 
 ### Switching themes
 
@@ -99,9 +103,11 @@ On Linux, `./bootstrap.sh` asks once, after the token questions, which profile t
 
 The answer is saved in `~/.local/state/dotfiles/profile` and reused on reruns. `DOTFILES_PROFILE=skein|apps` overrides it. A machine with a Skein checkout (`~/.local/share/skein`) defaults to `skein` without asking, and so does a run with no terminal. An installer run directly never asks.
 
-The `apps` profile skips Skein, the Hyprland and Quickshell packages, the `hypr`, `skein` and fontconfig links, `capslock-mode`, monitor detection, the greeter, the Skein preferences, the GRUB or Limine theme and the default-browser setting. Brave still installs. The static theme lives in `linux/apps-theme/one-dark`, is linked to `~/.config/dotfiles/theme`, and the starship, Zed and Herdr sync scripts fall back to it. Neovim uses NvChad's `onedark`, and Spotify keeps its default look.
+The `apps` profile skips Skein, the Hyprland and Quickshell packages, the `hypr`, `skein` and fontconfig links, monitor detection, the greeter, the Skein preferences, the GRUB or Limine theme and the default-browser setting. Brave still installs. The static theme lives in `linux/apps-theme/one-dark`, is linked to `~/.config/dotfiles/theme`, and the starship, Zed and Herdr sync scripts fall back to it. Neovim uses NvChad's `onedark`, and Spotify keeps its default look.
 
-To switch a machine, set `DOTFILES_PROFILE` (or edit the saved file) and rerun `./bootstrap.sh`. Switching from `apps` to `skein` removes the static theme link. Switching from `skein` to `apps` does not uninstall Skein. The Linux sections below describe the `skein` profile.
+It links the shell, tmux, Neovim, Fastfetch and Kitty files of `common/` and `linux/apps/`, because there is no Skein to bring its own.
+
+To switch a machine, set `DOTFILES_PROFILE` (or edit the saved file) and rerun `./bootstrap.sh`. Switching from `apps` to `skein` removes the static theme link. Switching from `skein` to `apps` does not uninstall Skein, and a file there that differs from the one here is kept next to it as `<name>.bak`. The Linux sections below describe the `skein` profile.
 
 ## Linux (Arch + Skein)
 
@@ -110,9 +116,9 @@ To switch a machine, set `DOTFILES_PROFILE` (or edit the saved file) and rerun `
 1. Installs `gum` (for the prompts below), `zsh` (set as the default shell), `git` and `base-devel`.
 2. Asks a few questions interactively via `gum`: whether to set up gaming tools, install Discord, and install OBS.
 3. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer, with its AI integration on (Settings > Agents changes it). On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
-4. Symlinks the Arch-specific dotfiles after Skein is in place, so my configs win over its defaults, then installs the remaining packages: Zed, Element, kitty, the zsh config's tools, and from the AUR Brave Origin, Proton Pass CLI, OpenDeck and Spotify.
+4. Adds [my files](#what-is-mine-on-linux) to Skein's, then installs the remaining packages: Zed, Element, kitty, the zsh config's tools, and from the AUR Brave Origin, Proton Pass CLI, OpenDeck and Spotify.
 5. Enables the Proton Pass SSH agents (the main one and the Deploy-vault one). Its personal access token lives in the login keyring (GNOME Keyring, read with `secret-tool`); a token left in the old `~/.config/proton-pass-cli/pat` is moved into the keyring and the file deleted on the next run. The unit is skipped, not failed, until the keyring holds the token.
-6. Runs the shared dotfiles installer, re-applies the current theme with `skeinctl theme set`, and renders the starship prompt and the Zed theme.
+6. Runs the shared dotfiles installer, re-applies the current theme with `skeinctl theme set`, and renders the Zed theme.
 
 The previous Arch flow (CachyOS + Omarchy through omarshell) is preserved at the `arch-omarshell-final` tag. This flow has been tested in a VM only; Plymouth, NVIDIA driver packages and real-hardware features (Bluetooth, fingerprint, FIDO2) are not set up or verified yet. On Arch, monitors are set directly in `~/.config/hypr/monitors.lua`.
 
@@ -122,7 +128,7 @@ The previous Arch flow (CachyOS + Omarchy through omarshell) is preserved at the
 
 1. Installs `zsh` and sets it as the default shell, same as the Arch flow, plus `git`, and enables RPM Fusion and the other repositories.
 2. Clones Skein into `~/.local/share/skein` over HTTPS and runs its installer, with its AI integration on (Settings > Agents changes it). On a machine that already has the checkout it only fast-forwards it (use `skeinctl update` to apply updates).
-3. Symlinks the Fedora-specific dotfiles after Skein is in place, so my configs win over its defaults. `linux/fedora/system/` is left out: its files are for `/etc` and `/usr`.
+3. Adds [my files](#what-is-mine-on-linux) to Skein's, and the Fedora-only ones: the crash watcher, rounded window corners and what starts with the session. `linux/fedora/system/` is left out: its files are for `/etc` and `/usr`.
 4. Installs the remaining packages: Zed, Discord, Spotify, the zsh config's tools, Proton Pass CLI, Brave Origin, and mise itself, with `libatomic`, which Node needs, and `gcc`, which builds Herdr's navigation plugin. It asks about the gaming tools and the NVIDIA driver.
 5. Enables the Proton Pass agents (main and Deploy) and the crash watcher.
 6. Sets up the Easy Anti-Cheat boot entry and its Secure Boot keys, which asks for a password to confirm at the next boot.
@@ -133,11 +139,21 @@ Both Linux installers make sure the login screen is Skein's Quickshell greeter: 
 
 The greeter has not been tested on a fresh Fedora or Arch machine yet, and neither has the PAM keyring change.
 
-### Caps Lock as Super
+### What is mine on Linux
 
-On both Linux machines the Caps Lock key is a second Super key, and it goes back to being Caps Lock while a game has focus. `linux/common/.config/hypr/capslock.lua` sets the xkb option `caps:super` (replacing Skein's `compose:caps`) and, on every focus change, runs `~/.local/bin/capslock-mode`. That script decides whether the focused window is a game and changes the option to match. It recognizes a game by its class (Proton's `steam_app_<id>`, gamescope, `.exe` names) or by a launcher above it in the process tree (Steam's `reaper`, Lutris's `lutris-wrapper`, umu, Heroic), so anything started from Steam, Lutris or Heroic counts without a list of games, while the launchers' own windows don't. `Super+Ctrl+F12` forces real Caps Lock for a game it misses, and again to undo; `capslock-mode status` shows what it sees. The decision logic is tested against a fake process tree; the live switch needs Hyprland, so it has only been tried where that runs.
+Skein brings the shell, the prompt, tmux, Neovim, Fastfetch, Kitty and Hyprland settings that used to be here, so on Linux this repository only holds what differs or is personal:
 
-On Linux, `Super+h/j/k/l` also moves between Herdr panes and Neovim splits, next to `Ctrl+h/j/k/l`, which keep working. `linux/common/.config/hypr/panes.lua` binds those four keys so that a focused terminal (kitty, ghostty, Alacritty or foot) receives Ctrl+h/j/k/l, which `herdr-nvim-nav` already handles, while any other window still gets Hyprland's window focus. Skein's own `bindings.lua` gives the same keys to window focus, so the module runs after it and rebinds them; from a terminal, `Super+arrows` still move between windows. The logic is tested against a stand-in for Hyprland's Lua API; the key forwarding itself needs Hyprland.
+| What | Where |
+|---|---|
+| `grep` as `rg`, a few aliases, `switch`, the SSH agent, conda, Go and Spicetify | `linux/personal/.zshrc.d/personal.zsh`, `linux/personal/.zshenv` |
+| See-through Kitty, and the tmux plugins | `personal.conf` in `linux/personal/.config/kitty` and `.config/tmux`, which Skein's files load |
+| The Claude and Herdr plugins of Neovim | `claude.lua` in `common/`, `herdr.lua` in `linux/personal/` |
+| Fastfetch's picture, Vim keys, Caps Lock as Super, Dank Mono | set once through Skein's own settings (`lib/skein-seed.sh`), so a later choice in Settings stays |
+| The monitor layout | Skein's `~/.config/hypr/monitors.lua`, filled in by `lib/monitors.sh` |
+
+A machine that still has the old links gets Skein's file in the place of each one. Only links into this repository are removed. A file of your own stays as it is, and the installer says so. `lib/skein-files.sh` does this, and SkeinOS gets the same files through `nix/nixos.nix`.
+
+With Caps Lock as Super, the key is Caps Lock again while a game has focus, and `Super+Ctrl+F12` forces that for a game it misses. `Super+h/j/k/l` moves between the panes of a terminal and between windows everywhere else. Both are part of Skein.
 
 ## ani-cli and OnlyOffice
 
@@ -223,7 +239,7 @@ The status line in `tmux.conf` uses plain ANSI color names, so it follows whatev
 
 `Alt+Enter` splits the pane downwards and `Alt+Shift+Enter` to the right. Kitty sends tmux the same code for both on its own, so its settings give the second one its own code.
 
-On SkeinOS the Neovim and tmux files here are only linked with `skein.dotfiles.enable`, like the Zsh and Fastfetch ones. Other accounts get Skein's own. The same option adds the shortcuts Skein leaves out for new computers: Maps, ChatGPT, Grok, YouTube, and the ones for reminders, weather, notifications and zoom.
+On Linux with Skein, the Neovim and tmux files are Skein's own, which started as a copy of the ones here. The Mac and the `apps` profile use the files here.
 
 ## A note on safety
 

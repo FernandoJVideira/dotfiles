@@ -49,7 +49,7 @@ _replace_generated_block() {
   awk -v name="$name" -v body="$body" '
     $0 ~ "^-- BEGIN generated: " name { print; while ((getline l < body) > 0) print l; skip = 1; next }
     $0 ~ "^-- END generated: " name { skip = 0 }
-    !skip { print }' "$file" >"$file.new" && mv "$file.new" "$file"
+    !skip { print }' "$file" >"$file.new" && cat "$file.new" >"$file" && rm -f "$file.new"
 }
 
 # sync_hypr_monitors <monitors.lua> [detect_monitors output]

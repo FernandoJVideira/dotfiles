@@ -95,7 +95,7 @@ in
   programs.git = {
     settings = {
       user.name = "FernandoJVideira";
-      user.email = "03.pleaser-minster@icloud.com";
+      user.email = "92525561+FernandoJVideira@users.noreply.github.com";
 
       # Log in to GitHub over HTTPS with gh. The empty entry clears helpers set elsewhere.
       # Nix replaces ${pkgs.gh} with gh's folder in /nix/store, so the path is right on any OS.

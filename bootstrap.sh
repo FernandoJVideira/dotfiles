@@ -148,9 +148,9 @@ fi
 if [[ $os_id == nixos ]]; then
   cat >&2 <<'EOF'
 bootstrap.sh does not set up SkeinOS: NixOS does, from /etc/nixos. Nothing was changed.
-  Update:           sudo nix flake update dotfiles --flake /etc/nixos && sudo nixos-rebuild switch
+  Update:           sudo nix flake update skeinos --flake /etc/nixos && sudo nixos-rebuild switch
   AI or profile:    Skein's Settings, or skein-exec skein-ai on|off and skein-exec skein-profile <name>
-  A new machine:    docs/skeinos-hardware.md
+  A new machine:    https://github.com/FernandoJVideira/skeinos
 EOF
   exit 1
 fi
