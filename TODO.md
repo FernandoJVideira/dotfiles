@@ -3,9 +3,8 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the `skeinos` repository (13.1), together with Skein's defaults (12.27).** The ISO
-(phase 13) is the priority. After these comes the user's own name (13.13). The rest of phase 12, and phase 12c, wait
-until the ISO works.
+**Next step: the installer (13.4 to 13.7, and Secure Boot, 13.14), with its own plan.** The ISO (phase 13) is the priority.
+It starts in a virtual machine today and has no installer. The rest of phase 12, and phase 12c, wait until the ISO works.
 13.12 still needs the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open
 part of 9.2 for a report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of
 6.5 need the laptop, the only Linux machine here. The rest of 3.4 waits for a Mac without Dank Mono.
@@ -784,15 +783,19 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] Skein's tmux file gains what only the one here has, such as a description for every key. No plugins
   - [ ] SkeinOS uses Skein's Neovim and tmux files. Since 12.27 the laptop does too, with the owner's additions. Still to
         try on a real account without them
+- [ ] 12.28 The timers for updates, weather and the battery, and the crash watcher, start at every login (Product, 6.2).
+      They started before the session had named its desktop, so a low battery or an update could stay unannounced.
+      Found while trying the live image. Fixed and tested in a virtual machine. Open until it was seen on the laptop
+      after a login **(Linux)**
 - [ ] 12.27 On Linux this repository keeps only what differs from Skein's defaults (Product, 8). What is the same is only
       in Skein. Comes after 12.13, 12.22 and 12.26 are published, with its own plan **(ask)** **(Linux)**
   - [x] Every Zsh, prompt, tmux, Hyprland, Fastfetch and Kitty setting here is compared with Skein's. The list of what is
         the same, what differs and what is personal is shown to the owner first
   - [x] Linux-only files that are the same are deleted. Files that the Mac uses too stay for the Mac until phase 12c, and
         Linux no longer links them
-  - [ ] What differs stays as a small addition on top of Skein: the personal parts, the monitor names, Caps Lock as Super,
+  - [x] What differs stays as a small addition on top of Skein: the personal parts, the monitor names, Caps Lock as Super,
         Vim keys, the Fastfetch picture and the Neovim setup
-  - [ ] A computer that already has Skein gets Skein's files where a link from here goes away, because an update of Skein
+  - [x] A computer that already has Skein gets Skein's files where a link from here goes away, because an update of Skein
         does not add them there
   - [x] Skein's Kitty and tmux files load a personal file when there is one, and Kitty gets the padding, cursor, text size
         and zoom keys of the one here, but stays solid (Product, 6.2)
@@ -851,22 +854,38 @@ Skein's defaults where they differ. The steps are an outline until the plan is a
 
 ## Phase 13: the ISO and its installer (08, 2; Product, 11; Roadmap, P10; 09, 5)
 
-- [ ] 13.1 Create the `skeinos` repository **(ask)** and move the system modules there; personal settings stay here
+- [x] 13.1 Create the `skeinos` repository **(ask)** and move the system modules there; personal settings stay here
       (Product, 13). The owner chose to do this first, with its own plan
   - [x] The repository holds the system, its four profiles, the hardware part, the test VMs, their tests and their docs, and
         nothing personal. It is public, under the MIT licence
   - [x] The list of agents and the AI option are in Skein, because the Mac and SkeinOS both use them (Product, 13)
   - [x] `nix/nixos.nix` holds the owner's additions. Importing it replaces `skein.dotfiles.enable`
-  - [ ] The laptop's own configuration uses the new repository, and its system is the same before and after **(ask)**
+  - [x] The laptop's own configuration uses the new repository, and its system is the same before and after **(ask)**
         **(Linux)**
-- [ ] 13.13 The user's name is a choice (Product, 11.2). The modules fix it as `dev` today, and its dotfiles need a clone
-      in `~/Projects/dotfiles`. Since 13.1 nothing in SkeinOS looks for that clone
-- [ ] 13.2 Choose the live session's graphics: full drivers or a safe mode, decided by testing (Product, 11.6)
-- [ ] 13.3 An ISO that starts in a virtual machine
+- [x] 13.13 The user's name is a choice (Product, 11.2): `skein.user.name`, `dev` unless a system says otherwise. The
+      live image is the first system with another name
+- [ ] 13.2 Choose the live session's graphics: full drivers or a safe mode, decided by testing (Product, 11.6).
+      Chosen: the kernel's open drivers, and a second menu entry without a graphics driver. NVIDIA's own driver is left
+      out, because its branches for old and new cards exclude each other. Both entries start in a virtual machine. Open
+      until the image has started on a computer with an AMD or NVIDIA card
+- [x] 13.3 An ISO that starts in a virtual machine. The owner tried it in a window on the laptop
 - [ ] 13.4 The installer: scan, profile, hardware, disk and user, AI switch, review, install (see the open questions)
   - [ ] A script does the work and can be used in a plain terminal, also when the graphics fail (Product, 11.6)
   - [ ] A window in Skein's look on top of that script, for people who are new to Linux (Product, 11.2)
 - [ ] 13.5 The disk step shows exactly what is erased, and does nothing before a yes
+  - [ ] The choices: erase a disk, or install alongside another system. Both make the partitions by themselves, and show
+        them before the yes (Product, 11.2, step 4). Asked for by the owner
+  - [ ] Find Windows and other systems on every disk and name them. Their disks are never chosen in advance (not in the
+        spec)
+  - [ ] The installer can shrink Windows to make room. It first shows the sizes, and refuses when Windows is encrypted
+        with BitLocker, hibernated or has disk errors. It says what to do then (not in the spec)
+  - [ ] SkeinOS gets its own EFI partition. Installed systems start with Limine, because NixOS cannot sign GRUB for Secure
+        Boot. The installer and each update look for Windows on every disk and add it to the start menu (not in the spec)
+  - [ ] Tests in a virtual machine with a stand-in for Windows, on the same disk and on another: every file is
+        the same afterwards, and only a partition the user chose to shrink is smaller. Then a real Windows **(ask)**
+- [ ] 13.14 Secure Boot on the installed system, with its own keys. Microsoft's keys always stay, because Windows and some
+      graphics cards need them. The installer explains the firmware's setup mode and never does this silently **(ask)**
+      (not in the spec)
 - [ ] 13.6 The result is a readable Nix configuration, checked before it is applied
 - [ ] 13.7 Clear errors and a manual choice when detection fails
 - [ ] 13.8 Tests in a virtual machine: UEFI, encryption, four profiles, AI off and on, no network
@@ -874,6 +893,8 @@ Skein's defaults where they differ. The steps are an outline until the plan is a
 - [ ] 13.10 Recovery and rollback on an installed system
 - [ ] 9.6 Install it from the ISO on the laptop, on a separate disk or partition **(ask)** **(Linux)**.
       Its present SkeinOS must still start (Roadmap, 8). Check the graphics in the live session first, if 13.2 allows it
+- [ ] 13.15 The USB stick also starts while Secure Boot is on. After the first version. Until then it is turned off for the
+      installation (not in the spec)
 - [ ] 13.11 Install size and image size measured; no unused drivers installed
 - [ ] 13.12 Switch the profile and AI from Skein on a physical machine, with a review before it is applied
       (Product, 6.7.1 and 10.5). Moved forward at the owner's request
