@@ -15,12 +15,12 @@ nix --extra-experimental-features 'nix-command flakes' eval --impure --no-write-
   vm:
   let
     dotfiles = builtins.fetchGit "'"$repo"'";
-    check = ai:
+    check = user: ai:
       let
         cfg = (vm.extendModules {
-          modules = [ "${dotfiles}/nix/nixos.nix" { skein.ai.enable = ai; } ];
+          modules = [ "${dotfiles}/nix/nixos.nix" { skein.ai.enable = ai; skein.user.name = user; } ];
         }).config;
-        home = cfg.home-manager.users.dev;
+        home = cfg.home-manager.users.${user};
         files = home.home.file;
         has = name: builtins.hasAttr name files;
         # Whether the home file holds what the file of the repository does.
@@ -44,6 +44,7 @@ nix --extra-experimental-features 'nix-command flakes' eval --impure --no-write-
         bindings = home.xdg.configFile.hypr.source.buildCommand;
         env = files.".zshenv".source;
       in
+      assert builtins.attrNames cfg.home-manager.users == [ user ];
       assert builtins.all (name: has name && same name "linux/personal/${name}") personal;
       assert same ".config/nvim/lua/plugins/claude.lua" "common/.config/nvim/lua/plugins/claude.lua";
       assert builtins.all (needle: contains needle bindings) [
@@ -67,6 +68,6 @@ nix --extra-experimental-features 'nix-command flakes' eval --impure --no-write-
       assert builtins.isString cfg.system.build.toplevel.drvPath;
       true;
   in
-  check false && check true
+  check "dev" false && check "dev" true && check "ana" true
 ' >/dev/null
-echo "ok    SkeinOS with this repository's module, AI off and on"
+echo "ok    SkeinOS with this repository's module, AI off and on, and another account name"

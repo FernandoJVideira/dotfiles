@@ -24,7 +24,7 @@ in
     o.bind("SUPER + SHIFT + Y", "YouTube", { webapp = "https://youtube.com/" })
   '';
 
-  home-manager.users.dev = { lib, pkgs, ... }: {
+  home-manager.users.${config.skein.user.name} = { lib, pkgs, ... }: {
     home.file = lib.mkMerge [
       (builtins.listToAttrs (map (file: {
         name = lib.removePrefix "${toString personal}/" (toString file);
