@@ -3,9 +3,9 @@
 Every step from here to the two final products: a macOS bootstrap script and one universal SkeinOS ISO.
 How to keep this list: `AGENTS.md`.
 
-**Next step: the comparison of both systems, Linux and Mac (12.7): built, it still has to be switched to and looked at
-on the Mac.** After that the ISO (phase 13) is the priority: first the `skeinos` repository (13.1), then the user's own
-name (13.13). The rest of phases 12 and 12b, and phase 12c, wait until the ISO works.
+**Next step: the `skeinos` repository (13.1), together with Skein's defaults (12.27).** The ISO
+(phase 13) is the priority. After these comes the user's own name (13.13). The rest of phase 12, and phase 12c, wait
+until the ISO works.
 13.12 still needs the profile switch tried on a physical machine. The rest of 9.8 waits for a controller, and the open
 part of 9.2 for a report from a physical AMD machine. The last check of 9.11 needs the VM. 4.5 and the last checks of
 6.5 need the laptop, the only Linux machine here. The rest of 3.4 waits for a Mac without Dank Mono.
@@ -13,8 +13,8 @@ part of 9.2 for a report from a physical AMD machine. The last check of 9.11 nee
 ## How to use this list
 
 - Phases are in working order. Do one step at a time, and start a phase only when what it **needs** is done.
-  Phase 4 can run next to phases 1 to 3. Phase 13 comes right after 12.26, 12.2, 12.4, 12b.2
-  and 12.7, before the rest of phases 12 and 12b, and phase 12c.
+  Phase 4 can run next to phases 1 to 3. Phase 13 comes right after 12.26, 12.2, 12.4, 12b,
+  12.7 and 12.27, before the rest of phase 12, and phase 12c.
 - Before a step, read the spec sections named in brackets. After it, check the result against them, tick it here and
   move the "Next step" line.
 - The order in the list is the order of work. A step that is added later gets the next free number and is put where
@@ -48,7 +48,7 @@ documents each number them differently.
 | 12. Skein's interface | Skein | 4, 10, 11 |
 | 12b. The Dock and animations | Skein | 12 |
 | 12c. Skein on any Mac | Skein, dotfiles | 2, 3, 12 |
-| 13. The ISO and its installer | skeinos (new) | 8, 9 except what waits for hardware, 10, 11, and 12.2, 12.4, 12.7, 12.26, 12b.2 |
+| 13. The ISO and its installer | skeinos (new) | 8, 9 except what waits for hardware, 10, 11, and 12.2, 12.4, 12.7, 12.26, 12.27, 12b |
 | 14. Release | all | 2, 12c, 13 |
 
 ## Rules for every phase
@@ -383,14 +383,14 @@ machine.
 ## Phase 8: the four profiles on NixOS (Roadmap, P6; Product, 10; 09, 4)
 
 - [x] 8.1 Agree on what each profile contains, starting from the Linux installers in this repository **(ask)**
-  - [x] Record the installer differences and approved defaults in [SkeinOS profiles](docs/skeinos-profiles.md) (Roadmap, P6; Product, 10; 09, 4)
+  - [x] Record the installer differences and approved defaults in [SkeinOS profiles](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-profiles.md) (Roadmap, P6; Product, 10; 09, 4)
 - [x] 8.2 Separate modules: base, desktop, user, development, gaming, hardware
   - [x] Split the VM configuration and keep hardware and AI independent of software selection (Roadmap, P6; Product, 10.5)
   - [x] Check module selection for all four profiles with AI off and on (Roadmap, P6; 09, 4)
 - [x] 8.3 Minimal: a complete Skein desktop without the extra apps
   - [x] Supply the approved desktop apps, defaults and Skein utilities without development or gaming bundles (Product, 10.1; 09, 4)
   - [x] Evaluate Minimal with AI off and on (Roadmap, P6; Product, 10.1)
-  - [x] Build and boot Minimal in both AI states and run the [VM checks](docs/nixos-vm.md#minimal-desktop) (Roadmap, P6; Product, 10.1)
+  - [x] Build and boot Minimal in both AI states and run the [VM checks](https://github.com/FernandoJVideira/skeinos/blob/master/docs/nixos-vm.md#minimal-desktop) (Roadmap, P6; Product, 10.1)
 - [x] 8.4 Work/Development
   - [x] Add the approved toolchains, applications and local containers to the shared development module (Product, 10.2; 09, 4)
   - [x] Evaluate Work/Development with AI off and on and check isolation from Gaming and Minimal (Roadmap, P6; Product, 10.2)
@@ -421,13 +421,13 @@ In the virtual machine:
 
 - [ ] 9.1 Measure first: start time, idle memory and processor use, services, installed size, frame times (Product, 9.2)
   - [x] Calculate frame times from MangoHud logs and refuse logs that skip frames (Product, 9.2)
-  - [x] Run the [measuring script](docs/skeinos-measuring.md) in the VM and record installed size and services (Product, 9.1 and 9.2)
+  - [x] Run the [measuring script](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-measuring.md) in the VM and record installed size and services (Product, 9.1 and 9.2)
   - [x] Record a real MangoHud log in the VM with the documented options and read it with the script (Product, 9.2)
   - [ ] Record the baseline on the laptop, without any tuning (Roadmap, P7)
 - [ ] 9.2 Processor: detect AMD or Intel, and pick the microcode
   - [ ] Vendor, model, features and core layout detected by nixos-facter, tested on recorded machines (Product, 9.3 and 11.5).
         Missing: a recording from a physical AMD machine; its test report is handwritten
-  - [x] A [hardware module](docs/skeinos-hardware.md) for physical machines that selects the microcode, next to the VM's (Product, 11.5)
+  - [x] A [hardware module](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-hardware.md) for physical machines that selects the microcode, next to the VM's (Product, 11.5)
   - [x] Check on the physical machine that the microcode loads (Roadmap, P7). Checked with Intel: it loads early at boot
         and raises the revision. AMD microcode is not tested on hardware
 - [x] 9.3 NVIDIA: a driver that fits the card and the pinned Nixpkgs
@@ -478,7 +478,7 @@ On the physical machine:
       as a patch; with it, the swap works in both directions. A swap while HDR is turned on is not tested. Missing:
       controllers (none at hand)
 - [x] 9.9 Tune one thing at a time and keep only what measurably helps. No overclocking or undervolting. Only a frame
-      limit was tried. It is [documented](docs/skeinos-measuring.md#result-with-a-frame-limit) as an option per game,
+      limit was tried. It is [documented](https://github.com/FernandoJVideira/skeinos/blob/master/docs/skeinos-measuring.md#result-with-a-frame-limit) as an option per game,
       and no system tuning was needed or kept
 - [x] 9.14 Remove `SDL_VIDEODRIVER` from Skein's session settings, pin that version here, and check on the laptop that
       the same 32-bit game uses the NVIDIA card with only `nvidia-offload` (Product, 7.2; owner request). After a
@@ -679,13 +679,13 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
         installed system was activated again **(Mac)**
   - [x] Looked at in a dark and a light theme, at the smallest and the largest text size (6.5)
 - [ ] 12.6 Write the design system down
-- [ ] 12.7 Compare both systems as a whole (Product, 6.6). Themes, the logo, the clock, the workspace line and the
+- [x] 12.7 Compare both systems as a whole (Product, 6.6). Themes, the logo, the clock, the workspace line and the
       theme of a new computer already match. Rounded glass, Apple's font, Spotlight, macOS's own notifications and
       settings, and `Ctrl` and `Alt` instead of `Super` stay different on purpose. The rest:
-  - [ ] The logo menu has the order and names of Linux, with About, Settings, Keyboard shortcuts and Log out (6.6) **(Mac)**
-  - [ ] The bar's right side has the order of Linux. Volume and the processor stay, as there is no Control Center of
+  - [x] The logo menu has the order and names of Linux, with About, Settings, Keyboard shortcuts and Log out (6.6) **(Mac)**
+  - [x] The bar's right side has the order of Linux. Volume and the processor stay, as there is no Control Center of
         Skein's there, and stay awake is always shown, as the owner chose (6.6) **(Mac)**
-  - [ ] A card lists the keyboard shortcuts, read from the window manager's own file (6.3, 6.6) **(Mac)**
+  - [x] A card lists the keyboard shortcuts, read from the window manager's own file (6.3, 6.6) **(Mac)**
 - [x] 12.8 The update check on SkeinOS saves its count. A missing list of updates made it write invalid JSON and stop;
       Nix, Cargo and Flatpak were also reported as errors there (Product, 6.2). Now a missing list is empty, a missing
       tool is unavailable, and the check asks GitHub for the newest revision of the flake's inputs. The button shows only
@@ -782,18 +782,24 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
   - [x] Neovim follows the current theme on every distribution, as the setup here does with its own hook
   - [x] A computer that already has Skein keeps its Neovim files, LazyVim included, and they still follow the theme
   - [x] Skein's tmux file gains what only the one here has, such as a description for every key. No plugins
-  - [ ] SkeinOS uses Skein's Neovim and tmux files, unless `skein.dotfiles.enable` is on. Still to try on a real
-        account with the option off: the laptop has it on
+  - [ ] SkeinOS uses Skein's Neovim and tmux files. Since 12.27 the laptop does too, with the owner's additions. Still to
+        try on a real account without them
 - [ ] 12.27 On Linux this repository keeps only what differs from Skein's defaults (Product, 8). What is the same is only
       in Skein. Comes after 12.13, 12.22 and 12.26 are published, with its own plan **(ask)** **(Linux)**
-  - [ ] Every Zsh, prompt, tmux, Hyprland, Fastfetch and Kitty setting here is compared with Skein's. The list of what is
+  - [x] Every Zsh, prompt, tmux, Hyprland, Fastfetch and Kitty setting here is compared with Skein's. The list of what is
         the same, what differs and what is personal is shown to the owner first
-  - [ ] Linux-only files that are the same are deleted. Files that the Mac uses too stay for the Mac until phase 12c, and
+  - [x] Linux-only files that are the same are deleted. Files that the Mac uses too stay for the Mac until phase 12c, and
         Linux no longer links them
   - [ ] What differs stays as a small addition on top of Skein: the personal parts, the monitor names, Caps Lock as Super,
         Vim keys, the Fastfetch picture and the Neovim setup
   - [ ] A computer that already has Skein gets Skein's files where a link from here goes away, because an update of Skein
         does not add them there
+  - [x] Skein's Kitty and tmux files load a personal file when there is one, and Kitty gets the padding, cursor, text size
+        and zoom keys of the one here, but stays solid (Product, 6.2)
+  - [ ] On a change from the apps profile to Skein, Skein's installer writes its files through the old links into this
+        checkout before they are removed. Nothing is lost (Git shows it), but the links should go first. To fix with 12.21's
+        test on Arch and Fedora
+  - [ ] Tried on the laptop **(ask)**. Arch and Fedora were only checked on throwaway homes: no computer here runs them
 - [ ] 12.22 The Hyprland settings in `linux/` become Skein's defaults on every distribution (Product, 6.2 and 8)
       **(Linux)**
   - [x] The gaps, the blur, and each monitor at its best resolution and refresh rate with five workspaces
@@ -808,8 +814,12 @@ new to Linux and good for experienced ones. Steps 12.1 to 12.7 are judged agains
 
 ## Phase 12b: the Dock and animations (Product, 6.2, 6.4 and 6.5)
 
-- [ ] 12b.1 The Dock and its page in Settings get a design review: the ready-made docks, the page's length and the dock
+- [x] 12b.1 The Dock and its page in Settings get a design review: the ready-made docks, the page's length and the dock
       itself. The owner picks from pictures first **(ask, Linux)**
+  - [x] The owner picked the page and a short line under open apps from pictures
+  - [x] The page shows only its switch while the Dock is off, and what is rarely changed is under "More". Apps are
+        ordered by dragging or from a menu that also works with the keyboard (Product, 6.2 and 6.4)
+  - [x] A Dock that was set up before keeps its settings (Product, 6.4). Tried on the laptop **(Linux)**
 - [x] 12b.2 Light animations across the whole system, as the final stage of the look. They show what changed and never
       run on their own (Product, 6.2 and 6.5). The owner picked the details and approved the plan
   - [x] One setting, "Animation speed": Off, Fast, Normal or Slow, for the shell, the Dock and Hyprland. It replaces
@@ -843,10 +853,14 @@ Skein's defaults where they differ. The steps are an outline until the plan is a
 
 - [ ] 13.1 Create the `skeinos` repository **(ask)** and move the system modules there; personal settings stay here
       (Product, 13). The owner chose to do this first, with its own plan
+  - [x] The repository holds the system, its four profiles, the hardware part, the test VMs, their tests and their docs, and
+        nothing personal. It is public, under the MIT licence
+  - [x] The list of agents and the AI option are in Skein, because the Mac and SkeinOS both use them (Product, 13)
+  - [x] `nix/nixos.nix` holds the owner's additions. Importing it replaces `skein.dotfiles.enable`
   - [ ] The laptop's own configuration uses the new repository, and its system is the same before and after **(ask)**
         **(Linux)**
 - [ ] 13.13 The user's name is a choice (Product, 11.2). The modules fix it as `dev` today, and its dotfiles need a clone
-      in `~/Projects/dotfiles`. Without `skein.dotfiles.enable`, nothing looks for that clone
+      in `~/Projects/dotfiles`. Since 13.1 nothing in SkeinOS looks for that clone
 - [ ] 13.2 Choose the live session's graphics: full drivers or a safe mode, decided by testing (Product, 11.6)
 - [ ] 13.3 An ISO that starts in a virtual machine
 - [ ] 13.4 The installer: scan, profile, hardware, disk and user, AI switch, review, install (see the open questions)
@@ -931,4 +945,4 @@ Differences the owner approved.
 | Linux and the Mac share their visual tokens and typography where practical (Product, 6.6) | They share the themes' colours. The Mac's menus are rounded glass in Apple's font; Linux stays solid, in Geist | The owner wants Skein on the Mac to look like a part of macOS |
 | The shared shell environment stays in the dotfiles, outside Skein (Product, 8) | Skein ships its own copy of the Zsh and Hyprland settings as defaults. On Linux this repository keeps only what differs (12.27); the Mac keeps its files until phase 12c | The owner wants every Skein user to start with this setup |
 | The macOS bootstrap sets up the Mac from this repository's Flake (08, 3; 04; Roadmap, P4) | Skein gets its own Mac installer and Nix module. This repository only overrides its defaults (phase 12c) | The owner's decision. Skein has to install on any Mac |
-| Skein's interface is finished before the ISO (Roadmap, P9 and P10) | The ISO comes after 12.26, 12.2, 12.4, 12b.2 and 12.7. The rest of phases 12 and 12b, and phase 12c, follow it | The owner's priority is an ISO that installs SkeinOS |
+| Skein's interface is finished before the ISO (Roadmap, P9 and P10) | The ISO comes after 12.26, 12.2, 12.4, 12b, 12.7 and 12.27. The rest of phase 12, and phase 12c, follow it | The owner's priority is an ISO that installs SkeinOS |

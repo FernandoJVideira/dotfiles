@@ -10,6 +10,7 @@ source "$SCRIPT_DIR/../../lib/limine.sh"
 source "$SCRIPT_DIR/../../lib/secrets.sh"
 source "$SCRIPT_DIR/../../lib/profile.sh"
 source "$SCRIPT_DIR/../../lib/static-theme.sh"
+source "$SCRIPT_DIR/../../lib/skein-files.sh"
 
 # Skein or apps only; bootstrap.sh asks, a direct run reuses the saved choice
 resolve_profile
@@ -86,24 +87,31 @@ else
   log "Apps profile: skipping the login screen."
 fi
 log "Symlinking Linux-specific dotfiles..."
-# the apps profile leaves out the Hyprland and Skein parts
-distro_excl=()
+# the apps profile leaves out the Hyprland and Skein parts; the skein profile uses Skein's own Zsh and Kitty files
+distro_excl=(.config/hypr)
 common_excl=()
 if is_apps_profile; then
-  distro_excl=(.config/hypr .config/skein .config/xdg-terminals.list)
-  common_excl=(.config/hypr .config/skein .local/bin/capslock-mode .config/fontconfig)
+  distro_excl+=(.config/skein)
+  common_excl=(.config/fontconfig)
+else
+  distro_excl+=(.config/zsh)
 fi
 symlink_dotfiles "$SCRIPT_DIR" "${distro_excl[@]}"
-# what both Linux distros share (Caps Lock as Super, see linux/common/.config/hypr/capslock.lua)
-symlink_dotfiles "$SCRIPT_DIR/../common" "${common_excl[@]}"
+# what both Linux distros share
+symlink_dotfiles "$SCRIPT_DIR/../common" ${common_excl[@]+"${common_excl[@]}"}
+if is_apps_profile; then
+  symlink_dotfiles "$SCRIPT_DIR/../apps"
+else
+  setup_skein_files "$(cd "$SCRIPT_DIR/../.." && pwd)" "$SCRIPT_DIR" "$SKEIN_DIR"
+fi
 
 # Monitor layout: the fastest monitor becomes the primary at 0x0, the rest chain
-# to its right. Written into the (symlinked) monitors.lua; needs a running
+# to its right. Written into Skein's monitors.lua; needs a running
 # Hyprland to read the mode lists, so on a first install from a TTY it is
 # skipped - re-run this script from the desktop.
 if ! is_apps_profile; then
   log "Detecting monitors..."
-  sync_hypr_monitors "$SCRIPT_DIR/.config/hypr/monitors.lua" "$(detect_monitors || true)" || true
+  sync_hypr_monitors "$HOME/.config/hypr/monitors.lua" "$(detect_monitors || true)" || true
 else
   log "Apps profile: skipping the monitor layout."
 fi
@@ -221,6 +229,10 @@ if ! is_apps_profile; then
   mkdir -p "$HOME/.config/skein/defaults" "$HOME/.local/state/skein/toggles"
   echo claude >"$HOME/.config/skein/defaults/agent"
   touch "$HOME/.local/state/skein/toggles/screensaver-off"
+  # Here and not earlier: common/install.sh has just installed Dank Mono.
+  seed_skein_logo "$SKEIN_DIR" "$SCRIPT_DIR/../../common/.config/fastfetch/ascii.txt" \
+    || log "WARNING: Fastfetch's picture wasn't set (see above)."
+  seed_skein_settings "$SKEIN_DIR" || log "WARNING: Skein's settings weren't seeded (see above) - rerun ./bootstrap.sh to retry."
 else
   log "Apps profile: skipping the Skein preferences."
 fi
@@ -242,10 +254,6 @@ else
   fi
   skeinctl theme set "$theme" \
     || log "WARNING: theme re-apply failed - run: skeinctl theme set <name> from the desktop."
-
-  # Themed starship prompt: needs the shared symlinks (script + template) from above
-  log "Rendering the starship prompt for the current theme..."
-  "$HOME/.local/bin/starship-theme-sync" || log "WARNING: starship-theme-sync failed - the prompt keeps its static colors."
 
   # Zed's theme follows the OS theme too (same shared-symlinks dependency)
   log "Rendering the Zed theme for the current theme..."

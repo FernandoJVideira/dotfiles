@@ -20,6 +20,20 @@ list_dotfiles(){
     find "$dir" -type f -not -name "install.sh" -not -name "configure-monitors.sh" -not -name ".DS_Store" ${excludes[@]+"${excludes[@]}"} -print0
 }
 
+# Moves the file $1 to a free name beside it. The name ends in .bak, so that nothing loads it by its extension;
+# Skein runs every file of a hooks folder except *.sample.
+_keep_file(){
+
+    local target="$1" suffix="" n=1 backup
+    [[ $target != */hooks/*.d/* ]] || suffix=.sample
+    backup="$target.bak$suffix"
+    while [[ -e $backup || -L $backup ]]; do
+        backup="$target.bak.$((n++))$suffix"
+    done
+    log "Keeping your $target as $backup"
+    mv "$target" "$backup"
+}
+
 symlink_dotfiles(){
 
     local dir="$1"
@@ -30,6 +44,10 @@ symlink_dotfiles(){
         local target="$HOME/$relative_path"
 
         mkdir -p "$(dirname "$target")"
+
+        if [[ -f $target && ! -L $target ]] && ! cmp -s "$target" "$file"; then
+            _keep_file "$target"
+        fi
 
         log "Linking $target -> $file"
 

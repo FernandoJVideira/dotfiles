@@ -1,9 +1,8 @@
-# Home Manager configuration shared by the Mac and the NixOS VM.
+# Home Manager configuration of the Mac.
 {
   config,
   checkout,
   lib,
-  osConfig,
   pkgs,
   ...
 }:
@@ -38,17 +37,13 @@ in
   ];
 
   # Link files individually so plugins and generated files can live beside them.
-  # Only SkeinOS can turn these off (skein.dotfiles.enable), to use Skein's Zsh, Fastfetch, tmux and
-  # Neovim files.
-  home.file = lib.mkIf (osConfig.skein.dotfiles.enable or true) (
-    lib.mkMerge [
-      {
-        ".zshenv".source = link "common/.zshenv";
-        ".config/tmux/tmux.conf".source = link "common/.config/tmux/tmux.conf";
-      }
-      (removeAttrs (linkFolder "common" ".config/zsh") [ ".config/zsh/.zprofile" ])
-      (linkFolder "common" ".config/fastfetch")
-      (linkFolder "common" ".config/nvim")
-    ]
-  );
+  home.file = lib.mkMerge [
+    {
+      ".zshenv".source = link "common/.zshenv";
+      ".config/tmux/tmux.conf".source = link "common/.config/tmux/tmux.conf";
+    }
+    (removeAttrs (linkFolder "common" ".config/zsh") [ ".config/zsh/.zprofile" ])
+    (linkFolder "common" ".config/fastfetch")
+    (linkFolder "common" ".config/nvim")
+  ];
 }

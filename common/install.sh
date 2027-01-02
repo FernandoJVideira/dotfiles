@@ -21,13 +21,22 @@ source "$SCRIPT_DIR/../lib/claude.sh"
 source "$SCRIPT_DIR/../lib/ssh.sh"
 source "$SCRIPT_DIR/../lib/fonts.sh"
 source "$SCRIPT_DIR/../lib/git-filters.sh"
+source "$SCRIPT_DIR/../lib/profile.sh"
+
+resolve_profile
 
 # Clean filter that keeps Zed's ssh_connections out of the repo (see .gitattributes).
 register_git_filters || log "WARNING: the zed-ssh git filter wasn't registered (see above)."
 
 log "Symlinking shared dotfiles..."
 # The skills get one link per folder instead, in both places agents look.
-symlink_dotfiles "$SCRIPT_DIR" ".agents/skills"
+excl=(.agents/skills)
+# With Skein, these are Skein's own files (see lib/skein-files.sh).
+if ! is_apps_profile; then
+  excl+=(.zshenv .config/zsh .config/tmux .config/fastfetch .config/nvim .config/skein/hooks/theme-set.d/nvchad-sync
+    .config/skein/themed/nvchad-theme.lua.tpl .local/bin/starship-theme-sync)
+fi
+symlink_dotfiles "$SCRIPT_DIR" "${excl[@]}"
 link_skills "$SCRIPT_DIR/.agents/skills" "$(dirname "$SCRIPT_DIR")"
 link_codex_instructions "$SCRIPT_DIR/.agents/AGENTS.md" "$(dirname "$SCRIPT_DIR")"
 
